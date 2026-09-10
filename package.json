@@ -1,0 +1,26 @@
+{
+  "name": "agent-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "npm run build && npm run serve",
+    "serve": "node --env-file-if-exists=.env src/main.ts",
+    "build": "npm run check && vite build web --outDir ../dist --emptyOutDir",
+    "check": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "cordis": "^4.0.0-rc.14",
+    "openai": "^7.69.0",
+    "preact": "^11.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "5.9.3",
+    "vite": "^7.3.8"
+  }
+}
