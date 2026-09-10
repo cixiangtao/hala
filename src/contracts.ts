@@ -1,0 +1,92 @@
+import type { Context } from 'cordis'
+
+export type Profile = 'scripted' | 'model'
+
+export interface ToolRequest {
+  id: string
+  name: string
+  args: string
+}
+export interface ToolDescription {
+  name: string
+  description: string
+  parameters: Record<string, unknown>
+}
+export interface ToolService {
+  catalog: ToolDescription[]
+  execute(call: ToolRequest): Promise<string>
+}
+
+export type Message =
+  | { role: 'user' | 'assistant'; text: string }
+  | { role: 'request'; calls: ToolRequest[]; text: string }
+  | { role: 'tool'; id: string; text: string }
+
+export type Decision = { kind: 'tools'; calls: ToolRequest[]; text: string } | { kind: 'answer'; text: string }
+
+export interface ModelService {
+  decide(messages: Message[], tools: ToolDescription[], signal: AbortSignal): Promise<Decision>
+}
+
+/** Tool request batches keep the exact pairing needed to reconstruct model history. */
+export type AgentEvent =
+  | { kind: 'step'; text: string }
+  | { kind: 'request'; calls: ToolRequest[]; text: string }
+  | { kind: 'result'; id: string; text: string; failed: boolean }
+  | { kind: 'answer' | 'error' | 'cancelled'; text: string }
+
+export interface LoopInput {
+  prompt: string
+  history: Message[]
+  signal: AbortSignal
+}
+export interface LoopService {
+  run(input: LoopInput): AsyncIterable<AgentEvent>
+}
+export interface Run {
+  id: string
+  profile: Profile
+  prompt: string
+  status: 'running' | 'answer' | 'error' | 'cancelled'
+  events: AgentEvent[]
+}
+export interface Session {
+  id: string
+  runs: Run[]
+}
+export class SessionBusy extends Error {}
+
+export interface SessionStore {
+  create(): string
+  get(id: string): Session | undefined
+  begin(session: string, profile: Profile, prompt: string): string
+  append(run: string, event: AgentEvent): void
+}
+
+interface Services {
+  sessions: SessionStore
+  tools: ToolService
+  model: ModelService
+  loop: LoopService
+}
+
+/** Resolves a required Cordis service when assembling a plugin or host. */
+export function service<K extends keyof Services>(ctx: Context, key: K): Services[K] {
+  const value: Services[K] | undefined = ctx.get(key)
+  if (!value) throw new Error('未装配服务：' + key)
+  return value
+}
+
+/** Only completed turns are replayed, so interrupted tool batches never reach the model. */
+export function transcript(runs: Run[]): Message[] {
+  const messages: Message[] = []
+  for (const run of runs.filter((run) => run.status === 'answer')) {
+    messages.push({ role: 'user', text: run.prompt })
+    for (const event of run.events) {
+      if (event.kind === 'request') messages.push({ role: 'request', calls: event.calls, text: event.text })
+      if (event.kind === 'result') messages.push({ role: 'tool', id: event.id, text: event.text })
+      if (event.kind === 'answer') messages.push({ role: 'assistant', text: event.text })
+    }
+  }
+  return messages
+}
