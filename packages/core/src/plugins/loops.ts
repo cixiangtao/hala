@@ -2,7 +2,10 @@ import type { Context } from 'cordis'
 import { service } from '../contracts.ts'
 import type { AgentEvent, LoopService, Message, ToolRequest, ToolService } from '../contracts.ts'
 
-async function execute(tools: ToolService, call: ToolRequest): Promise<Extract<AgentEvent, { kind: 'result' }>> {
+async function execute(
+  tools: ToolService,
+  call: ToolRequest,
+): Promise<Extract<AgentEvent, { kind: 'result' }>> {
   try {
     return { kind: 'result', id: call.id, text: await tools.execute(call), failed: false }
   } catch (error) {
@@ -59,6 +62,20 @@ export const scriptedLoop = {
     const tools = service(ctx, 'tools')
     const loop: LoopService = {
       async *run({ prompt, signal }) {
+        const query = /^(?:搜索|查找|search)\s*[:：]?\s*(.+)/i.exec(prompt)?.[1]?.trim()
+        if (query) {
+          const call = {
+            id: crypto.randomUUID(),
+            name: 'search_text',
+            args: JSON.stringify({ path: '.', query }),
+          }
+          yield { kind: 'step', text: '搜索工作区' }
+          yield { kind: 'request', calls: [call], text: '' }
+          const result = await execute(tools, call)
+          yield result
+          yield { kind: result.failed ? 'error' : 'answer', text: result.text }
+          return
+        }
         let file = 'README.md'
         if (/不存在|missing/i.test(prompt)) file = 'missing.md'
         const steps = [
@@ -70,7 +87,7 @@ export const scriptedLoop = {
           else {
             yield {
               kind: 'answer',
-              text: '固定脚本支持三种测试：启动示例、列出目录、读取不存在的文件。自由提问请使用模型循环。',
+              text: '固定脚本支持启动说明、列出目录、搜索关键词和读取不存在的文件。自由提问请使用模型循环。',
             }
             return
           }

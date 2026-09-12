@@ -1,12 +1,7 @@
+import type { Profile, ToolRequest, Run, Session, AgentEvent, SessionSummary, Change } from '@hala/protocol'
+export type { Profile, ToolRequest, Run, Session, AgentEvent } from '@hala/protocol'
 import type { Context } from 'cordis'
 
-export type Profile = 'scripted' | 'model'
-
-export interface ToolRequest {
-  id: string
-  name: string
-  args: string
-}
 export interface ToolDescription {
   name: string
   description: string
@@ -22,18 +17,13 @@ export type Message =
   | { role: 'request'; calls: ToolRequest[]; text: string }
   | { role: 'tool'; id: string; text: string }
 
-export type Decision = { kind: 'tools'; calls: ToolRequest[]; text: string } | { kind: 'answer'; text: string }
+export type Decision =
+  | { kind: 'tools'; calls: ToolRequest[]; text: string }
+  | { kind: 'answer'; text: string }
 
 export interface ModelService {
   decide(messages: Message[], tools: ToolDescription[], signal: AbortSignal): Promise<Decision>
 }
-
-/** Tool request batches keep the exact pairing needed to reconstruct model history. */
-export type AgentEvent =
-  | { kind: 'step'; text: string }
-  | { kind: 'request'; calls: ToolRequest[]; text: string }
-  | { kind: 'result'; id: string; text: string; failed: boolean }
-  | { kind: 'answer' | 'error' | 'cancelled'; text: string }
 
 export interface LoopInput {
   prompt: string
@@ -43,20 +33,12 @@ export interface LoopInput {
 export interface LoopService {
   run(input: LoopInput): AsyncIterable<AgentEvent>
 }
-export interface Run {
-  id: string
-  profile: Profile
-  prompt: string
-  status: 'running' | 'answer' | 'error' | 'cancelled'
-  events: AgentEvent[]
-}
-export interface Session {
-  id: string
-  runs: Run[]
-}
 export class SessionBusy extends Error {}
 
 export interface SessionStore {
+  list(): SessionSummary[]
+  changes(session: string, after: number): Change[]
+  subscribe(session: string, callback: () => void): () => void
   create(): string
   get(id: string): Session | undefined
   begin(session: string, profile: Profile, prompt: string): string

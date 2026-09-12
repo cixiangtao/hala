@@ -1,0 +1,107 @@
+import type { Context } from 'cordis'
+import { readdir, readFile, realpath, stat } from 'node:fs/promises'
+import { resolve, relative, isAbsolute, join, sep } from 'node:path'
+import type { ToolService, ToolDescription } from '../contracts.ts'
+
+const pathProperty = { type: 'string', description: '工作区内的相对路径，根目录为 .' }
+const parameters = {
+  type: 'object',
+  properties: { path: pathProperty },
+  required: ['path'],
+  additionalProperties: false,
+}
+const skipped = new Set(['node_modules', 'dist', 'build', 'coverage'])
+const visible = (name: string) => !name.startsWith('.') && !skipped.has(name)
+const catalog: ToolDescription[] = [
+  { name: 'list_files', description: '列出目录中的文件和子目录', parameters },
+  { name: 'read_file', description: '读取 32 KiB 以内的 UTF-8 文本文件', parameters },
+  {
+    name: 'search_text',
+    description: '在目录中按字面量搜索文本，返回相对路径、行号和匹配行',
+    parameters: {
+      ...parameters,
+      properties: { path: pathProperty, query: { type: 'string' } },
+      required: ['path', 'query'],
+    },
+  },
+]
+
+async function search(root: string, directory: string, query: string) {
+  const dirs = [directory],
+    hits: string[] = []
+  let visited = 0
+  while (dirs.length) {
+    const here = dirs.pop()!
+    const entries = await readdir(here, { withFileTypes: true })
+    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      if (!visible(entry.name) || entry.isSymbolicLink()) continue
+      if (++visited > 2000) return [...hits, '已达到扫描上限。'].join('\n')
+      const path = join(here, entry.name)
+      if (entry.isDirectory()) {
+        dirs.push(path)
+        continue
+      }
+      if (!entry.isFile() || (await stat(path)).size > 32768) continue
+      const content = await readFile(path, 'utf8')
+      if (content.includes('\0')) continue
+      for (const [index, line] of content.split(/\r?\n/).entries()) {
+        if (line.toLowerCase().includes(query.toLowerCase()))
+          hits.push(relative(root, path) + ':' + (index + 1) + ' ' + line.slice(0, 240))
+        if (hits.length === 40) return [...hits, '已达到 40 条匹配上限。'].join('\n')
+      }
+    }
+  }
+  return hits.join('\n') || '未找到匹配文本。'
+}
+
+export const workspaceTools = {
+  name: 'workspace-tools',
+  provide: ['tools'],
+  async apply(ctx: Context, directory: string) {
+    const root = await realpath(directory)
+    const tools: ToolService = {
+      catalog,
+      async execute(call) {
+        if (!catalog.some((tool) => tool.name === call.name)) throw new Error('未知工具')
+        const args: unknown = JSON.parse(call.args)
+        if (
+          !args ||
+          typeof args !== 'object' ||
+          !('path' in args) ||
+          typeof args.path !== 'string' ||
+          !args.path ||
+          isAbsolute(args.path)
+        )
+          throw new Error('请提供相对路径')
+        const path = await realpath(resolve(root, args.path)).catch(() => {
+          throw new Error('找不到指定路径')
+        })
+        const local = relative(root, path)
+        if (isAbsolute(local) || (local && local.split(sep).some((part) => !visible(part))))
+          throw new Error('路径不在允许访问的工作区范围内')
+        const info = await stat(path)
+        if (call.name === 'read_file') {
+          if (!info.isFile() || info.size > 32768) throw new Error('只支持 32 KiB 以内的文本文件')
+          const text = await readFile(path, 'utf8')
+          if (text.includes('\0')) throw new Error('请选择文本文件')
+          return text
+        }
+        if (!info.isDirectory()) throw new Error('指定路径不是目录')
+        if (call.name === 'search_text') {
+          if (!('query' in args) || typeof args.query !== 'string' || !args.query.trim())
+            throw new Error('需要搜索词')
+          return search(root, path, args.query.trim())
+        }
+        const files = await readdir(path, { withFileTypes: true })
+        return (
+          files
+            .filter((f) => visible(f.name))
+            .map((f) => f.name + (f.isDirectory() ? '/' : ''))
+            .sort()
+            .join('\n') || '（空目录）'
+        )
+      },
+    }
+    ctx.provide('tools', tools)
+  },
+}

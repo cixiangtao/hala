@@ -7,10 +7,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { AddressInfo } from 'node:net'
-import { createRuntime, type RuntimeConfig } from '../src/runtime.ts'
-import { webServer } from '../src/http.ts'
-import { SessionBusy } from '../src/contracts.ts'
-import type { AgentEvent } from '../src/contracts.ts'
+import { createRuntime, service, type LoopService, type RuntimeConfig } from '@hala/core'
+import { webServer } from '@hala/server'
+import { SessionBusy } from '@hala/core'
+import type { AgentEvent } from '@hala/core'
 
 const directory = fileURLToPath(new URL('../examples/notes/', import.meta.url))
 const base: RuntimeConfig = { directory, database: ':memory:', profile: 'scripted' }
@@ -24,7 +24,7 @@ function close(server: Server) {
   return new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())))
 }
 
-test('固定循环的工具证据在重启后仍然存在', async (t) => {
+await test('固定循环的工具证据在重启后仍然存在', async (t) => {
   const temp = await mkdtemp(join(tmpdir(), 'hala-'))
   t.after(() => rm(temp, { recursive: true, force: true }))
   const config = { ...base, database: join(temp, 'sessions.sqlite') }
@@ -46,7 +46,7 @@ test('固定循环的工具证据在重启后仍然存在', async (t) => {
   }
 })
 
-test('网页 API 在同一契约下运行模型循环、保留工具历史并区分截断与最终回答', async (t) => {
+await test('网页 API 在同一契约下运行模型循环、保留工具历史并区分截断与最终回答', async (t) => {
   const captured: { messages: { role: string; content: string; tool_call_id?: string }[] }[] = []
   const endpoint = createServer(async (req, res) => {
     const buffers = []
@@ -59,7 +59,11 @@ test('网页 API 在同一契约下运行模型循环、保留工具历史并区
           role: 'assistant',
           content: '我先查看说明。',
           tool_calls: [
-            { type: 'function', id: 'call-read', function: { name: 'read_file', arguments: '{"path":"README.md"}' } },
+            {
+              type: 'function',
+              id: 'call-read',
+              function: { name: 'read_file', arguments: '{"path":"README.md"}' },
+            },
           ],
         }
       : { role: 'assistant', content: '依照 README 运行 node index.mjs。' }
@@ -110,7 +114,7 @@ test('网页 API 在同一契约下运行模型循环、保留工具历史并区
   assert.ok(captured[2].messages.some((m) => m.role === 'tool' && m.tool_call_id === 'call-read'))
 })
 
-test('同一会话不能同时执行两次，取消后可以再用', async () => {
+await test('同一会话不能同时执行两次，取消后可以再用', async () => {
   const runtime = await createRuntime(base)
   try {
     const id = runtime.sessions.create()
@@ -128,6 +132,51 @@ test('同一会话不能同时执行两次，取消后可以再用', async () =>
   }
 })
 
-test('模型配置缺失时报告原因', async () => {
+await test('模型配置缺失时报告原因', async () => {
   await assert.rejects(createRuntime({ ...base, profile: 'model' }), /OPENAI_MODEL/)
+})
+
+await test('自定义循环和工具可通过 Cordis 装配到同一会话服务', async () => {
+  const runtime = await createRuntime({
+    ...base,
+    plugins: {
+      tools: {
+        name: 'clock-tools',
+        provide: ['tools'],
+        apply(ctx) {
+          ctx.provide('tools', {
+            catalog: [{ name: 'clock', description: '示例时钟', parameters: {} }],
+            async execute() {
+              return '12:00'
+            },
+          })
+        },
+      },
+      loop: {
+        name: 'clock-loop',
+        provide: ['loop'],
+        inject: ['tools'],
+        apply(ctx) {
+          const tools = service(ctx, 'tools')
+          const loop: LoopService = {
+            async *run() {
+              yield {
+                kind: 'answer',
+                text: await tools.execute({ name: 'clock', args: '{}', id: 'clock-1' }),
+              }
+            },
+          }
+          ctx.provide('loop', loop)
+        },
+      },
+    },
+  })
+  try {
+    const id = runtime.sessions.create()
+    await runtime.start(id, '几点了').done
+    assert.deepEqual(runtime.sessions.get(id)?.runs[0].events, [{ kind: 'answer', text: '12:00' }])
+    assert.equal(runtime.tools[0].name, 'clock')
+  } finally {
+    await runtime.close()
+  }
 })

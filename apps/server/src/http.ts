@@ -1,8 +1,9 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { Runtime } from './runtime.ts'
-import { SessionBusy } from './contracts.ts'
+import type { Runtime } from '@hala/core'
+import { follow } from './stream.ts'
+import { SessionBusy } from '@hala/core'
 
 function send(res: ServerResponse, code: number, value: unknown) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
@@ -18,7 +19,8 @@ async function promptFrom(req: IncomingMessage) {
     chunks.push(chunk)
   }
   const prompt = JSON.parse(Buffer.concat(chunks).toString('utf8'))?.prompt
-  if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 8000) throw new Error('请输入 1 至 8000 字的问题')
+  if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 8000)
+    throw new Error('请输入 1 至 8000 字的问题')
   return prompt.trim()
 }
 
@@ -32,10 +34,30 @@ export function webServer(runtime: Runtime, assets: string) {
     const method = req.method
     try {
       if (method === 'GET' && path === '/api/config')
-        return send(res, 200, { profile: runtime.profile, model: runtime.modelName })
+        return send(res, 200, {
+          profile: runtime.profile,
+          model: runtime.modelName,
+          workspace: runtime.workspace,
+          tools: runtime.tools,
+        })
+      if (method === 'GET' && path === '/api/sessions') return send(res, 200, runtime.sessions.list())
+      const feed = /^\/api\/sessions\/([a-f0-9-]{36})\/events$/.exec(path)
+      if (method === 'GET' && feed) {
+        const session = runtime.sessions.get(feed[1])
+        if (!session) return send(res, 404, { error: '会话不存在' })
+        const after = Number(
+          req.headers['last-event-id'] ??
+            new URL(req.url || '/', 'http://localhost').searchParams.get('after') ??
+            0,
+        )
+        if (!Number.isSafeInteger(after) || after < 0 || after > session.cursor)
+          return send(res, 400, { error: '无效的事件序号' })
+        return follow(runtime, feed[1], after, res)
+      }
       if (method === 'POST' && req.headers['content-type']?.split(';')[0] !== 'application/json')
         return send(res, 415, { error: '需要 application/json' })
-      if (method === 'POST' && path === '/api/sessions') return send(res, 201, { id: runtime.sessions.create() })
+      if (method === 'POST' && path === '/api/sessions')
+        return send(res, 201, { id: runtime.sessions.create() })
       const match = /^\/api\/sessions\/([a-f0-9-]{36})(?:\/(runs)(?:\/([a-f0-9-]{36})\/cancel)?)?$/.exec(path)
       if (match) {
         const [, id, action, cancelId] = match
@@ -60,8 +82,10 @@ export function webServer(runtime: Runtime, assets: string) {
         }
       }
       if (method === 'GET' && (path === '/' || /^\/assets\/[a-zA-Z0-9_.-]+\.(js|css)$/.test(path))) {
-        const file = await readFile(join(assets, path === '/' ? 'index.html' : path.slice(1))).catch(() => undefined)
-        if (!file) return send(res, 404, { error: '资源不存在，请先运行 npm run build' })
+        const file = await readFile(join(assets, path === '/' ? 'index.html' : path.slice(1))).catch(
+          () => undefined,
+        )
+        if (!file) return send(res, 404, { error: '资源不存在，请先运行 pnpm build' })
         const mime = path === '/' ? 'text/html' : path.endsWith('.js') ? 'text/javascript' : 'text/css'
         res.writeHead(200, { 'Content-Type': mime + '; charset=utf-8', 'X-Content-Type-Options': 'nosniff' })
         return res.end(file)

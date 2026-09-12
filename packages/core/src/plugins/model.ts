@@ -28,7 +28,12 @@ export const openAIModel = {
   name: 'openai-model',
   provide: ['model'],
   apply(ctx: Context, config: ModelConfig) {
-    const client = new OpenAI({ apiKey: config.apiKey, baseURL: config.baseURL, timeout: 60000, maxRetries: 0 })
+    const client = new OpenAI({
+      apiKey: config.apiKey,
+      baseURL: config.baseURL,
+      timeout: 60000,
+      maxRetries: 0,
+    })
     const model: ModelService = {
       async decide(messages, tools, signal) {
         const completion = await client.chat.completions.create(
