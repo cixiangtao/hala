@@ -1,0 +1,15 @@
+{
+  "categories": { "correctness": "error" },
+  "overrides": [
+    {
+      "files": ["apps/web/**/*.tsx", "packages/ui/**/*.tsx"],
+      "plugins": ["react", "jsx-a11y"],
+      "rules": {
+        "react/rules-of-hooks": "error",
+        "jsx-a11y/alt-text": "error",
+        "jsx-a11y/click-events-have-key-events": "warn"
+      }
+    }
+  ],
+  "ignorePatterns": ["**/dist/**", ".data/**", "examples/**"]
+}

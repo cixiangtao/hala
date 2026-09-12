@@ -1,0 +1,42 @@
+import { fileURLToPath } from 'node:url'
+import { defineConfig, loadEnv } from 'vite'
+import tailwind from '@tailwindcss/vite'
+const root = fileURLToPath(new URL('../../', import.meta.url))
+export default defineConfig(({ command }) => {
+  const port = process.env.PORT || loadEnv('development', root, 'PORT').PORT || '4392'
+  return {
+    plugins: [tailwind()],
+    resolve: {
+      alias:
+        command === 'serve'
+          ? [
+              {
+                find: '@hala/ui/styles.css',
+                replacement: fileURLToPath(new URL('../../packages/ui/src/styles.css', import.meta.url)),
+              },
+              {
+                find: /^@hala\/ui$/,
+                replacement: fileURLToPath(new URL('../../packages/ui/src/index.ts', import.meta.url)),
+              },
+            ]
+          : [],
+    },
+    server: {
+      port: 4391,
+      strictPort: true,
+      proxy: {
+        '/api': {
+          target: 'http://127.0.0.1:' + port,
+          changeOrigin: true,
+          configure(proxy) {
+            proxy.on('proxyReq', (out, req) => {
+              // Preserve same-origin checking while translating the local development origin.
+              if (req.headers.origin === 'http://' + req.headers.host)
+                out.setHeader('origin', 'http://127.0.0.1:' + port)
+            })
+          },
+        },
+      },
+    },
+  }
+})

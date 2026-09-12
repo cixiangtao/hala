@@ -1,0 +1,14 @@
+{
+  "name": "@hala/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@hala/protocol": "workspace:*",
+    "cordis": "4.0.0-rc.14",
+    "openai": "7.69.0"
+  }
+}
