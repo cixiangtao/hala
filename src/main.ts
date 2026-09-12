@@ -18,7 +18,7 @@ const runtime = await createRuntime({
   model: apiKey && model ? { apiKey, model, baseURL: process.env.OPENAI_BASE_URL || undefined } : undefined,
 })
 const server = webServer(runtime, join(root, 'dist'))
-server.listen(port, '127.0.0.1', () => console.log('Agent Lab · ' + profile + ' · http://127.0.0.1:' + port))
+server.listen(port, '127.0.0.1', () => console.log('Hala · ' + profile + ' · http://127.0.0.1:' + port))
 async function stop() {
   server.close()
   await runtime.close()

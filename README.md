@@ -1,6 +1,8 @@
-# Agent Lab
+# Hala
 
 一个从零实现的 TypeScript 智能体，用于学习可替换的运行循环如何与模型、工具、会话协作。Cordis 装配服务，网页显示对话及逐步工具记录。
+
+项目名取自 Hala 果。许多楔形果块聚成一颗果实，就像模型、工具和运行循环这些插件共同组成一个智能体。[Hala 果的形态](https://www3.ctahr.hawaii.edu/hawnprop/plants/pan-tect.htm)
 
 ## 本地启动
 

@@ -25,7 +25,7 @@ function close(server: Server) {
 }
 
 test('固定循环的工具证据在重启后仍然存在', async (t) => {
-  const temp = await mkdtemp(join(tmpdir(), 'agent-lab-'))
+  const temp = await mkdtemp(join(tmpdir(), 'hala-'))
   t.after(() => rm(temp, { recursive: true, force: true }))
   const config = { ...base, database: join(temp, 'sessions.sqlite') }
   const runtime = await createRuntime(config)

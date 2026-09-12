@@ -177,7 +177,7 @@ function App() {
             <i />
             <i />
           </span>
-          <b>Agent Lab</b>
+          <b>Hala</b>
         </div>
         <span class="workspace">本地工作区</span>
       </header>
