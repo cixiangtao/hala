@@ -1,0 +1,81 @@
+// @vitest-environment jsdom
+import { afterEach, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { Button, Dialog, ThemeScope } from './primitives.js'
+import { Composer } from './conversation.js'
+import { Markdown } from './markdown.js'
+import { RunTimeline } from './trace.js'
+afterEach(cleanup)
+
+it('merges caller classes and preserves native button semantics', () => {
+  render(
+    <Button className="px-6" disabled>
+      发送
+    </Button>,
+  )
+  const button = screen.getByRole('button', { name: '发送' }) as HTMLButtonElement
+  expect(button.disabled).toBe(true)
+  expect(button.classList.contains('px-6')).toBe(true)
+})
+it('submits on Enter, preserves Shift+Enter and IME composition', () => {
+  const send = vi.fn()
+  render(<Composer value="运行" onChange={() => {}} onSend={send} />)
+  const input = screen.getByRole('textbox')
+  fireEvent.keyDown(input, { key: 'Enter', shiftKey: true })
+  fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
+  expect(send).not.toHaveBeenCalled()
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect(send).toHaveBeenCalledWith('运行')
+})
+it('opens a dialog inside its own theme scope', () => {
+  render(
+    <>
+      <ThemeScope theme="light">
+        <Button>浅色</Button>
+      </ThemeScope>
+      <ThemeScope theme="dark">
+        <Dialog title="详情" trigger={<Button>打开</Button>}>
+          深色内容
+        </Dialog>
+      </ThemeScope>
+    </>,
+  )
+  fireEvent.click(screen.getByRole('button', { name: '打开' }))
+  expect(screen.getByRole('dialog').closest('[data-hala-theme]')?.getAttribute('data-hala-theme')).toBe(
+    'dark',
+  )
+})
+it('pairs each result by call ID and expands its arguments', () => {
+  render(
+    <RunTimeline
+      run={{
+        id: 'r',
+        profile: 'model',
+        prompt: '读文件',
+        status: 'answer',
+        events: [
+          {
+            kind: 'request',
+            text: '',
+            calls: [
+              { id: 'a', name: 'read_file', args: '{"path":"A"}' },
+              { id: 'b', name: 'search_text', args: '{}' },
+            ],
+          },
+          { kind: 'result', id: 'b', failed: false, text: '来自 B' },
+          { kind: 'result', id: 'a', failed: false, text: '来自 A' },
+          { kind: 'answer', text: '完成' },
+        ],
+      }}
+    />,
+  )
+  const button = screen.getByRole('button', { name: /read_file/ })
+  fireEvent.click(button)
+  expect(within(button.parentElement!).getByText('来自 A')).toBeTruthy()
+  expect(within(button.parentElement!).queryByText('来自 B')).toBeNull()
+})
+
+it('renders command text as code while leaving file evidence literal', () => {
+  render(<Markdown>{'运行 `node index.mjs`。'}</Markdown>)
+  expect(screen.getByText('node index.mjs').tagName).toBe('CODE')
+})
