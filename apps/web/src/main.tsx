@@ -8,8 +8,11 @@ import {
   SplitLayout,
   Composer,
   MessageList,
+  ConversationPane,
   ConversationStart,
+  PromptSuggestions,
   Inspector,
+  type InspectorView,
   Alert,
 } from '@hala/ui'
 import '@hala/ui/styles.css'
@@ -25,6 +28,7 @@ function App() {
     [selected, select] = useState<string>()
   const [navOpen, setNav] = useState(false),
     [detailOpen, setDetail] = useState(false)
+  const [detailView, setDetailView] = useState<InspectorView>('trace')
   const [error, setError] = useState(''),
     [streamError, setStreamError] = useState(false),
     [sending, setSending] = useState(false)
@@ -46,6 +50,7 @@ function App() {
     setStreamError(false)
     setNav(false)
     setDetail(false)
+    setDetailView('trace')
     if (push) history.pushState(null, '', to ? '?session=' + to : location.pathname)
   }
   useEffect(() => {
@@ -120,15 +125,15 @@ function App() {
     }
   }
   function inspect(run: string) {
+    setDetail(!detailOpen || current?.id !== run || detailView !== 'trace')
     select(run)
-    if (matchMedia('(max-width:1099px)').matches) setDetail(true)
+    setDetailView('trace')
   }
   const current = session?.runs.find((r) => r.id === selected) ?? session?.runs.at(-1)
-  const profile = info?.profile ?? 'scripted'
   const blocked = !info || sending || Boolean(id && !session)
+  const empty = !id || session?.runs.length === 0
   const nav = (
     <Navigation
-      profile={profile}
       theme={theme}
       onNew={() => navigate(null)}
       onTheme={() => {
@@ -151,40 +156,50 @@ function App() {
     <ThemeScope theme={theme}>
       <SplitLayout
         navigation={nav}
-        detail={<Inspector key={id ?? 'new'} run={current} tools={info?.tools ?? []} />}
-        workspace={info?.workspace ?? '…'}
-        title={session?.runs[0]?.prompt ?? (id ? '会话' : '新会话')}
+        detail={
+          <Inspector run={current} tools={info?.tools ?? []} view={detailView} onViewChange={setDetailView} />
+        }
+        workspace={info?.workspace}
+        title={session?.runs[0]?.prompt ?? (empty ? '新会话' : '会话')}
         navOpen={navOpen}
         onNavChange={setNav}
         detailOpen={detailOpen}
         onDetailChange={setDetail}
       >
         {(error || streamError) && <Alert>{error || '实时连接中断，正在恢复…'}</Alert>}
-        <div className="ha-content">
-          {session?.runs.length ? (
-            <MessageList runs={session.runs} selected={current?.id} onInspect={inspect} />
-          ) : (
-            <ConversationStart
-              workspace={info?.workspace ?? '工作区'}
+        <ConversationPane
+          intro={empty ? <ConversationStart workspace={info?.workspace} /> : undefined}
+          suggestions={
+            empty ? <PromptSuggestions disabled={blocked} onSend={(text) => void send(text)} /> : undefined
+          }
+          composer={
+            <Composer
+              value={draft}
+              onChange={setDraft}
               disabled={blocked}
+              profile={info?.profile}
+              model={info?.model}
+              running={!!running}
               onSend={(text) => void send(text)}
+              onCancel={() => {
+                if (running)
+                  void api('sessions/' + id + '/runs/' + running.id + '/cancel', {}).catch((e) =>
+                    setError(message(e)),
+                  )
+              }}
             />
-          )}
-        </div>
-        <Composer
-          value={draft}
-          onChange={setDraft}
-          disabled={blocked}
-          profile={profile}
-          running={!!running}
-          onSend={(text) => void send(text)}
-          onCancel={() => {
-            if (running)
-              void api('sessions/' + id + '/runs/' + running.id + '/cancel', {}).catch((e) =>
-                setError(message(e)),
-              )
-          }}
-        />
+          }
+        >
+          {session?.runs.length ? (
+            <MessageList
+              runs={session.runs}
+              selected={detailOpen ? current?.id : undefined}
+              onInspect={inspect}
+            />
+          ) : !empty && !error ? (
+            <output className="ha-conversation-state">正在读取会话…</output>
+          ) : null}
+        </ConversationPane>
       </SplitLayout>
     </ThemeScope>
   )

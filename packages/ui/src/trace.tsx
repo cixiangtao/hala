@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import * as C from '@radix-ui/react-collapsible'
 import { cn } from 'cn'
-import { Activity, ChevronDown, Check, Code2, ListTree, Terminal, CircleAlert } from 'lucide-react'
+import { ChevronDown, Check, Code2, ListTree, Terminal, CircleAlert } from 'lucide-react'
 import type { Run, ToolRequest } from '@hala/protocol'
-import { Card } from './primitives.js'
+import { Button } from './primitives.js'
 import { statusText } from './conversation.js'
 
 export function ToolCallDetails({
@@ -25,7 +25,7 @@ export function ToolCallDetails({
     <C.Root className="ha-tool">
       <C.Trigger className="ha-tool-trigger">
         <Terminal size={14} />
-        <code>{call.name}</code>
+        <code title={call.name}>{call.name}</code>
         <span className={cn(failed && 'ha-failure')}>
           {failed ? '失败' : result === undefined ? '运行中' : '完成'}
         </span>
@@ -51,7 +51,7 @@ export function RunTimeline({ run }: { run?: Run }) {
     )
   return (
     <div className="ha-timeline">
-      <div className="ha-trace-status">
+      <div className="ha-trace-status" data-status={run.status}>
         <i className="ha-dot" />
         {statusText[run.status]}
         <span>{run.events.filter((e) => e.kind === 'step').length} 个步骤</span>
@@ -94,41 +94,49 @@ export function RunTimeline({ run }: { run?: Run }) {
     </div>
   )
 }
+export type InspectorView = 'trace' | 'tools'
+
 export function Inspector({
   run,
   tools,
+  view,
+  onViewChange,
 }: {
   run?: Run
   tools: readonly { name: string; description: string }[]
+  view?: InspectorView
+  onViewChange?: (view: InspectorView) => void
 }) {
-  const [view, setView] = useState<'trace' | 'tools'>('trace')
+  const [localView, setView] = useState<InspectorView>('trace')
+  const activeView = view ?? localView
   return (
     <div className="ha-inspector">
-      <header>
-        <Activity size={17} />
-        <h2>运行检查器</h2>
-      </header>
-      <fieldset className="ha-tabs" aria-label="检查器视图">
+      <fieldset className="ha-tabs" aria-label="运行详情视图">
         {(['trace', 'tools'] as const).map((tab) => (
-          <button type="button" key={tab} aria-pressed={view === tab} onClick={() => setView(tab)}>
+          <Button
+            variant="ghost"
+            key={tab}
+            aria-pressed={activeView === tab}
+            onClick={() => (onViewChange ?? setView)(tab)}
+          >
             {tab === 'trace' ? '执行轨迹' : '可用工具'}
-          </button>
+          </Button>
         ))}
       </fieldset>
-      {view === 'trace' ? (
-        <RunTimeline run={run} />
+      {activeView === 'trace' ? (
+        <RunTimeline key={run?.id} run={run} />
       ) : (
-        <section aria-label="可用工具" className="ha-tools">
+        <ul aria-label="可用工具" className="ha-tools">
           {tools.map((tool) => (
-            <Card key={tool.name}>
+            <li key={tool.name}>
               <div>
                 <Code2 size={15} />
                 <code>{tool.name}</code>
               </div>
               <p>{tool.description}</p>
-            </Card>
+            </li>
           ))}
-        </section>
+        </ul>
       )}
     </div>
   )
