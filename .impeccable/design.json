@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T08:47:09+00:00",
+  "title": "Hala 设计系统",
+  "extensions": {
+    "colorMeta": {
+      "surface": {
+        "displayName": "暖白纸面",
+        "role": "neutral",
+        "tonalRamp": ["#4c3900", "#856300", "#c29100", "#fabb00", "#ffcd38", "#ffdb70", "#ffebad", "#fff9e5"]
+      },
+      "sheet": {
+        "displayName": "执行详情底色",
+        "role": "neutral",
+        "tonalRamp": ["#2f2f1d", "#525233", "#77774b", "#9a9a60", "#b3b385", "#c8c8a7", "#e0e0cd", "#f5f5ef"]
+      },
+      "inset": {
+        "displayName": "内嵌内容底色",
+        "role": "neutral",
+        "tonalRamp": ["#2c2e1f", "#4c4f36", "#6f734e", "#8f9565", "#aaae89", "#c2c5aa", "#dcdece", "#f4f5f0"]
+      },
+      "text": {
+        "displayName": "正文墨色",
+        "role": "neutral",
+        "tonalRamp": ["#212b25", "#394b40", "#546e5d", "#6c8e78", "#8ea998", "#aec1b5", "#d1dcd5", "#f1f4f2"]
+      },
+      "muted": {
+        "displayName": "辅助文字",
+        "role": "neutral",
+        "tonalRamp": ["#242925", "#3e4740", "#5a675d", "#748578", "#95a298", "#b3bcb5", "#d3d9d5", "#f1f3f2"]
+      },
+      "border": {
+        "displayName": "分隔线",
+        "role": "neutral",
+        "tonalRamp": ["#262c21", "#414c39", "#606f53", "#7b8f6b", "#9aaa8d", "#b7c2ad", "#d6dcd0", "#f2f4f0"]
+      },
+      "action-bg": {
+        "displayName": "主操作绿",
+        "role": "primary",
+        "tonalRamp": ["#193427", "#2b5a43", "#3f8363", "#51a97f", "#79be9d", "#9fd1b9", "#c8e4d7", "#eef7f2"]
+      },
+      "action-fg": {
+        "displayName": "主操作文字",
+        "role": "neutral",
+        "tonalRamp": ["#262626", "#424242", "#616161", "#7d7d7d", "#9c9c9c", "#b8b8b8", "#d6d6d6", "#f2f2f2"]
+      },
+      "rail": {
+        "displayName": "会话栏墨绿",
+        "role": "secondary",
+        "tonalRamp": ["#1b3129", "#2f5646", "#457d67", "#59a185", "#7fb9a2", "#a3ccbc", "#cae2d9", "#eff6f3"]
+      },
+      "rail-item": {
+        "displayName": "当前会话底色",
+        "role": "neutral",
+        "tonalRamp": ["#1e2f26", "#335141", "#4b775f", "#61997b", "#85b29a", "#a7c8b6", "#cddfd6", "#eff5f2"]
+      },
+      "rail-fg": {
+        "displayName": "会话栏文字",
+        "role": "neutral",
+        "tonalRamp": ["#29311b", "#46562f", "#677d44", "#84a258", "#a1b97e", "#bccda3", "#d9e2ca", "#f3f6ee"]
+      },
+      "rail-sub": {
+        "displayName": "会话栏辅助文字",
+        "role": "neutral",
+        "tonalRamp": ["#232b21", "#3c4b3a", "#586d55", "#728d6d", "#93a88f", "#b1c1af", "#d3dbd1", "#f1f4f1"]
+      },
+      "error": {
+        "displayName": "失败文字",
+        "role": "error",
+        "tonalRamp": ["#3c1810", "#682a1c", "#993e29", "#c55035", "#d57762", "#e19e8e", "#eec7bf", "#faeeeb"]
+      }
+    },
+    "shadows": [
+      {
+        "name": "panel",
+        "value": "0 12px 34px #13301d11",
+        "purpose": "底部输入区"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "收起执行轨迹",
+        "value": "1099px"
+      },
+      {
+        "name": "收起会话栏",
+        "value": "719px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "普通按钮",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "普通按钮",
+      "html": "<button class=\"ds-default\">查看启动方式</button>",
+      "css": ".ds-default{font:500 13px/1.4 var(--hala-font,sans-serif);min-height:36px;padding:6px 12px;color:var(--hala-text, #232e27);background:var(--hala-surface, #fffefb);border:1px solid var(--hala-border, #d9dfd4);border-radius:var(--hala-radius,9px);cursor:pointer}.ds-default:hover:enabled{border-color:var(--hala-action-bg, #27513d)}.ds-default:focus-visible{outline:2px solid var(--hala-focus-ring,#287b5c);outline-offset:3px}.ds-default:disabled{opacity:.48;cursor:default}"
+    },
+    {
+      "name": "主要按钮",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "主要按钮",
+      "html": "<button class=\"ds-primary\">发送任务</button>",
+      "css": ".ds-primary{font:500 13px/1.4 var(--hala-font,sans-serif);min-height:36px;padding:6px 12px;color:var(--hala-action-fg, #fff);background:var(--hala-action-bg, #27513d);border:1px solid var(--hala-action-bg, #27513d);border-radius:var(--hala-radius,9px);cursor:pointer}.ds-primary:hover:enabled{border-color:var(--hala-action-bg, #27513d)}.ds-primary:focus-visible{outline:2px solid var(--hala-focus-ring,#287b5c);outline-offset:3px}.ds-primary:disabled{opacity:.48;cursor:default}"
+    },
+    {
+      "name": "轻量按钮",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "轻量按钮",
+      "html": "<button class=\"ds-ghost\">查看本轮轨迹</button>",
+      "css": ".ds-ghost{font:500 13px/1.4 var(--hala-font,sans-serif);min-height:36px;padding:6px 12px;color:var(--hala-text, #232e27);background:transparent;border:1px solid transparent;border-radius:var(--hala-radius,9px);cursor:pointer}.ds-ghost:hover:enabled{background:var(--hala-inset, #edeee6)}.ds-ghost:focus-visible{outline:2px solid var(--hala-focus-ring,#287b5c);outline-offset:3px}.ds-ghost:disabled{opacity:.48;cursor:default}"
+    },
+    {
+      "name": "文本输入框",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "文本输入框",
+      "html": "<input class=\"ds-input\" aria-label=\"任务内容\" placeholder=\"任务内容\">",
+      "css": ".ds-input{background:var(--hala-surface, #fffefb);color:var(--hala-text, #232e27);border:1px solid var(--hala-border, #d9dfd4);border-radius:var(--hala-radius,9px);padding:8px 10px;font:15px/1.55 var(--hala-font,sans-serif)}.ds-input:focus-visible{outline:2px solid var(--hala-focus-ring,#287b5c);outline-offset:3px}"
+    },
+    {
+      "name": "工具说明卡片",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "工具说明卡片",
+      "html": "<div class=\"ds-card\"><code>read_file</code><div>读取文本文件</div></div>",
+      "css": ".ds-card{padding:12px;border:1px solid var(--hala-border, #d9dfd4);border-radius:var(--hala-radius,9px);background:var(--hala-surface, #fffefb);color:var(--hala-text, #232e27);font:13px/1.7 var(--hala-font,sans-serif)}.ds-card code{font:600 12px var(--hala-mono,monospace)}"
+    },
+    {
+      "name": "会话导航行",
+      "kind": "nav",
+      "refersTo": "session-current",
+      "description": "会话导航行",
+      "html": "<nav class=\"ds-rail\"><button class=\"ds-session\" aria-current=\"true\">这个项目怎么启动？</button></nav>",
+      "css": ".ds-rail{background:var(--hala-rail, #1c332a);padding:8px}.ds-session{background:var(--hala-rail-item, #304c3d);color:var(--hala-rail-fg, #eff3e9);border:0;border-radius:7px;padding:10px 8px;width:100%;text-align:left;font:13px var(--hala-font,sans-serif)}.ds-session:focus-visible{outline:2px solid var(--hala-rail-focus,#e8b279);outline-offset:3px}"
+    },
+    {
+      "name": "工具原始返回值",
+      "kind": "custom",
+      "refersTo": "tool-result",
+      "description": "工具原始返回值",
+      "html": "<pre class=\"ds-result\">README.md\nindex.mjs</pre>",
+      "css": ".ds-result{color:var(--hala-text, #232e27);background:var(--hala-sheet, #f5f5ef);border-radius:4px;padding:7px;max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--hala-mono,monospace)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "本地智能体工作台",
+    "overview": "深绿会话导航与浅纸色工作面。对话负责阅读，执行轨迹用于检查证据。",
+    "keyCharacteristics": ["分块果实标记", "分栏查看会话与轨迹", "工具原文使用等宽字体"],
+    "rules": [
+      {
+        "name": "主题按用途取色",
+        "section": "colors",
+        "body": "组件和浮层继承所属 ThemeScope 的语义变量。"
+      }
+    ],
+    "dos": ["保留工具原文与换行。", "同时显示运行状态文字。"],
+    "donts": ["避免把工具原文按回答 Markdown 重新排版。"]
+  }
+}
