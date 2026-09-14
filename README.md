@@ -15,7 +15,7 @@ pnpm dev
 
 开发工作台位于 <http://127.0.0.1:4391>，通过 Vite 代理访问本地 API。运行 `pnpm start` 会构建全部前端产物，再从 <http://127.0.0.1:4392> 提供工作台和 API。已有构建可用 `pnpm serve` 启动。
 
-打开工作台，点击「查看启动方式」。左侧可搜索和切换会话，中间支持连续提问，右侧可以查看每轮工具调用的参数和结果。手机上通过导航和检查器按钮打开面板。复制地址栏中的会话链接即可在本机另一个标签页回看。服务端在 `.data/sessions.sqlite` 保存记录，兼容原型的会话数据。
+打开工作台，在居中的输入框填写任务，或点击「查看启动方式」运行示例。左侧可搜索和切换会话。点击回答下方的工具调用入口，可打开该轮参数和结果。手机上通过顶栏按钮或回答下方的入口打开抽屉。复制地址栏中的会话链接即可在本机另一个标签页回看。服务端在 `.data/sessions.sqlite` 保存记录，兼容原型的会话数据。
 
 ## 模型与工作区
 
@@ -79,7 +79,9 @@ export function Example() {
 ```css
 [data-hala-theme='ocean'] {
   --hala-action-bg: #075985;
+  --hala-action-hover: #0c4a6e;
   --hala-action-fg: #ffffff;
+  --hala-action-tint: #dff1fa;
   --hala-focus-ring: #036b9f;
 }
 ```
