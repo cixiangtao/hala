@@ -19,28 +19,31 @@ pnpm dev
 
 ## 模型与工作区
 
-初次配置可复制 `.env.example` 为 `.env`。编辑后重新启动服务。
+从顶栏打开「模型设置」，填入支持 Chat Completions 函数调用的模型 ID 和 OpenAI API Key。可先点击「测试连接」检查当前密钥能否读取模型元数据，再勾选「新任务使用 OpenAI」并保存。每轮开始时选定模型，之后的工具调用沿用该轮的设置。模型循环最多发出八次模型请求。[OpenAI 模型目录](https://developers.openai.com/api/docs/models)
 
-| 配置项                           | 用途                                                                                          |
-| -------------------------------- | --------------------------------------------------------------------------------------------- |
-| `AGENT_PROFILE=scripted`         | 默认离线模式，固定步骤实际访问工作区。可以试启动说明、列目录、`搜索 Node`、读取不存在的文件。 |
-| `AGENT_PROFILE=model`            | 由模型决定下一步，真实请求最多执行八轮。                                                      |
-| `OPENAI_MODEL`、`OPENAI_API_KEY` | 模型名称与服务端密钥，选择支持 Chat Completions 函数调用的模型。                              |
-| `OPENAI_BASE_URL`                | 可选。兼容服务的 API 根地址，例如提供方要求的 `/v1` 路径。                                    |
-| `HALA_WORKSPACE`                 | 允许工具访问的目录。默认 `examples/notes`，相对路径按仓库根目录解析。                         |
-| `HALA_DATA_DIR`、`PORT`          | 会话数据库目录和本地 API 端口，默认分别是 `.data` 和 `4392`。                                 |
+本机服务持久化模型设置和密钥，页面重新打开时显示已保存状态。留空会沿用已保存的 API Key。取消勾选「新任务使用 OpenAI」并保存，接下来的任务使用本地测试模式。
 
-只读工具包括列目录、读取 UTF-8 文本和按行搜索字面文本。点文件和常见依赖、构建目录不在工具范围内。使用模型模式时，模型服务将收到本轮任务、已完成轮次的问答以及相关文件证据。密钥仅在服务进程读取。
+如需调整启动参数，可将 `.env.example` 复制为 `.env`，填写下列选项并重启服务。
 
-## 五个工作区包
+| 配置项                  | 用途                                                                |
+| ----------------------- | ------------------------------------------------------------------- |
+| `HALA_WORKSPACE`        | 工具访问的目录。默认 `examples/notes`，相对路径以仓库根目录为基准。 |
+| `HALA_DATA_DIR`、`PORT` | 本机数据目录和 API 端口，默认分别为 `.data` 和 `4392`。             |
 
-| 包               | 入口和职责                                                                                                                                        |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@hala/protocol` | `packages/protocol/src/index.ts` 定义运行事件、状态、快照和增量消息。                                                                             |
-| `@hala/core`     | `packages/core/src/runtime.ts` 装配默认插件。可用 `createRuntime({ …, plugins: { tools, loop } })` 替换同名 Cordis 服务，模型与存储亦可独立替换。 |
-| `@hala/server`   | `apps/server/src/http.ts` 提供会话与任务 API。持久事件经过 SSE 推送，断线按序号续接。                                                             |
-| `@hala/ui`       | `packages/ui/src/index.ts` 导出 React 基础组件、会话组件和工具轨迹。Tailwind 编译样式，Radix 处理浮层和展开交互，`cn` 合并类名。                  |
-| `@hala/web`      | `apps/web/src/main.tsx` 管理 URL、主题偏好和网络连接，组合 UI 包完成工作台。                                                                      |
+只读工具包括列目录、读取 UTF-8 文本和按行搜索字面文本。工具范围为工作区内可见文件，忽略点文件及常见依赖、构建目录。启用模型后，OpenAI 请求会包含本轮任务、会话历史及相关工具结果。
+
+## 工作区包
+
+| 包                    | 入口和职责                                                                                                                       |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `@hala/protocol`      | 定义运行事件、状态、快照和模型设置的 API 类型。                                                                                  |
+| `@hala/core`          | 装配 Cordis 服务，管理循环、工具调用和会话。                                                                                     |
+| `@hala/plugin-openai` | `packages/plugins/openai` 提供 OpenAI 模型适配器和连接测试。                                                                     |
+| `@hala/server`        | 提供模型设置、会话和任务 API。持久事件经过 SSE 推送，断线按序号续接。                                                            |
+| `@hala/ui`            | `packages/ui/src/index.ts` 导出 React 基础组件、会话组件和工具轨迹。Tailwind 编译样式，Radix 处理浮层和展开交互，`cn` 合并类名。 |
+| `@hala/web`           | `apps/web/src/main.tsx` 管理 URL、主题偏好和网络连接，组合 UI 包完成工作台。                                                     |
+
+独立分发的插件各自使用 workspace 包。OpenAI 插件通过 Cordis 提供 `modelProvider`，核心在开跑时拿到该轮的 `ModelService`，运行循环只使用这一接口。SQLite 会话存储、工作区工具与固定循环是核心的内置插件，可在 `createRuntime` 装配时替换。
 
 ### 独立使用 UI
 
@@ -89,6 +92,8 @@ export function Example() {
 ### 本地 API
 
 - `GET /api/config` 返回生效的循环、模型名、工作区和工具说明。
+- `GET /api/model-settings` 返回模型、启用状态及密钥是否已保存。
+- `POST /api/model-settings` 保存配置并返回生效的运行配置，`POST /api/model-settings/test` 使用当前表单内容验证连接。请求字段为 `model`、`enabled` 和可选的 `apiKey`。
 - `GET /api/sessions` 列出已有任务的会话，`POST /api/sessions` 创建会话。
 - `GET /api/sessions/:id` 读取带 `cursor` 的快照。
 - `GET /api/sessions/:id/events?after=<cursor>` 先回放缺失事件，再持续推送。浏览器重连时使用 `Last-Event-ID`。
