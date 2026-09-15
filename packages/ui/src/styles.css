@@ -234,7 +234,8 @@
     white-space: nowrap;
   }
 
-  .ha-detail-toggle {
+  .ha-detail-toggle,
+  .ha-settings-trigger {
     color: var(--hala-muted);
     flex-shrink: 0;
   }
@@ -920,6 +921,88 @@
     font-weight: 660;
   }
 
+  .ha-settings {
+    display: grid;
+    gap: 14px;
+    padding: 18px;
+    color: var(--hala-text);
+    font-size: 13px;
+  }
+
+  .ha-settings-provider {
+    @apply flex items-center gap-2;
+    padding: 0 0 13px;
+    border-bottom: 1px solid var(--hala-border);
+    font-size: 14px;
+  }
+
+  .ha-settings-provider > span {
+    margin-left: auto;
+    color: var(--hala-muted);
+    font-size: 12px;
+  }
+
+  .ha-settings-field {
+    display: grid;
+    gap: 5px;
+    font-weight: 600;
+  }
+
+  .ha-settings-field .ha-input {
+    min-height: 39px;
+    font-size: 14px;
+    font-weight: 400;
+  }
+
+  .ha-settings-field .ha-input::placeholder {
+    color: var(--hala-muted);
+    opacity: 1;
+  }
+
+  .ha-settings-link {
+    @apply inline-flex items-center gap-1;
+    width: fit-content;
+    margin-top: -7px;
+    color: var(--hala-action-bg);
+    font-size: 12px;
+    text-underline-offset: 2px;
+  }
+
+  .ha-settings-hint {
+    margin-top: -7px;
+    color: var(--hala-muted);
+    font-size: 12px;
+  }
+
+  .ha-settings-enable {
+    @apply inline-flex items-center gap-2;
+    width: fit-content;
+    min-height: 28px;
+    cursor: pointer;
+  }
+
+  .ha-settings-enable input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+  }
+
+  .ha-settings .ha-alert {
+    padding: 0;
+    border: 0;
+  }
+
+  .ha-settings-success {
+    color: var(--hala-ok);
+  }
+
+  .ha-settings-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
   .ha-dialog-left .ha-brand {
     display: none;
   }
@@ -1017,6 +1100,20 @@
     .ha-detail-toggle {
       gap: 6px;
       padding-inline: 8px;
+    }
+
+    .ha-settings-trigger {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+    }
+
+    .ha-settings-trigger > span {
+      display: none;
+    }
+
+    .ha-settings-field .ha-input {
+      font-size: 16px;
     }
 
     .ha-composer-actions small {

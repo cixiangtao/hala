@@ -117,6 +117,7 @@ function useMediaQuery(query: string) {
 
 export function SplitLayout({
   navigation,
+  actions,
   detail,
   children,
   workspace,
@@ -127,6 +128,7 @@ export function SplitLayout({
   onNavChange,
 }: {
   navigation: ReactNode
+  actions?: ReactNode
   detail: ReactNode
   children: ReactNode
   workspace?: string
@@ -191,6 +193,7 @@ export function SplitLayout({
             </span>
           )}
         </div>
+        {actions}
         {dockDetails ? (
           <Button
             className="ha-detail-toggle"

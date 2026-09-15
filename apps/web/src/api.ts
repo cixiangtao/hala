@@ -1,11 +1,16 @@
 import type { Change, Run, Session } from '@hala/protocol'
 
-export async function api<T>(route: string, body?: unknown): Promise<T> {
+export async function api<T>(route: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch(
     '/api/' + route,
     body === undefined
-      ? {}
-      : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+      ? { signal }
+      : {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          signal,
+        },
   )
   if (!response.ok) {
     const data = (await response.json().catch(() => null)) as { error?: string } | null

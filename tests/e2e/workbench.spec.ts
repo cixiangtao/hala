@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import type { ModelSettings, ModelSettingsUpdate } from '@hala/protocol'
 
 test('运行、回看、切换会话及刷新', async ({ page }) => {
   await page.goto('/')
@@ -65,4 +66,57 @@ test('手机独立面板、主题与键盘退出', async ({ page }) => {
   await page.reload()
   await expect(page.locator('[data-hala-theme]')).toHaveAttribute('data-hala-theme', 'dark')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('在手机上测试并保存模型，重新打开时密钥输入为空', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 })
+  let saved: ModelSettings = { provider: 'openai', model: '', enabled: false, hasApiKey: false }
+  await page.route('**/api/model-settings**', async (route) => {
+    const request = route.request()
+    if (request.method() === 'GET') return route.fulfill({ json: saved })
+    const draft = request.postDataJSON() as ModelSettingsUpdate
+    if (request.url().endsWith('/test')) {
+      if (draft.apiKey === 'test-invalid') {
+        return route.fulfill({ status: 400, json: { error: '请检查 API Key。' } })
+      }
+      return route.fulfill({ json: { ok: true } })
+    }
+    saved = {
+      ...saved,
+      model: draft.model,
+      enabled: draft.enabled,
+      hasApiKey: Boolean(draft.apiKey || saved.hasApiKey),
+    }
+    return route.fulfill({
+      json: {
+        profile: saved.enabled ? 'model' : 'scripted',
+        model: saved.enabled ? saved.model : undefined,
+        workspace: 'notes',
+        tools: [],
+      },
+    })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: '模型设置' }).click()
+  const settings = page.getByRole('dialog', { name: '模型设置' })
+  await expect(settings.getByRole('button', { name: '保存设置' })).toBeDisabled()
+  const enabled = settings.getByRole('checkbox', { name: '新任务使用 OpenAI' })
+  await expect(enabled).not.toBeChecked()
+  await settings.getByLabel('模型 ID').fill('fixture-browser')
+  await settings.getByLabel('API Key').fill('test-invalid')
+  await settings.getByRole('button', { name: '测试连接' }).click()
+  await expect(settings.getByRole('alert')).toHaveText('请检查 API Key。')
+  await settings.getByLabel('API Key').fill('test-valid')
+  await settings.getByRole('button', { name: '测试连接' }).click()
+  await expect(settings.getByText('连接成功，可以访问该模型。')).toBeVisible()
+  await enabled.check()
+  await settings.getByRole('button', { name: '保存设置' }).click()
+  await expect(settings).toHaveCount(0)
+  await expect(page.locator('main').getByText('fixture-browser', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '模型设置' }).click()
+  await expect(settings.getByLabel('API Key')).toHaveValue('')
+  await expect(settings.getByPlaceholder('已保存，留空沿用')).toBeVisible()
+  await enabled.uncheck()
+  await settings.getByRole('button', { name: '保存设置' }).click()
+  await expect(page.getByText('本地测试模式', { exact: true })).toBeVisible()
 })

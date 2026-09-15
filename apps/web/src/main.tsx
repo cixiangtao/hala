@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { Change, RuntimeInfo, Session, SessionSummary } from '@hala/protocol'
+import type {
+  Change,
+  ModelSettings,
+  ModelSettingsUpdate,
+  RuntimeInfo,
+  Session,
+  SessionSummary,
+} from '@hala/protocol'
 import {
   ThemeScope,
   Navigation,
@@ -12,6 +19,7 @@ import {
   ConversationStart,
   PromptSuggestions,
   Inspector,
+  ModelSettingsDialog,
   type InspectorView,
   Alert,
 } from '@hala/ui'
@@ -19,6 +27,11 @@ import '@hala/ui/styles.css'
 import { api, applyChange } from './api'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : '服务连接失败')
+const loadModelSettings = (signal: AbortSignal) => api<ModelSettings>('model-settings', undefined, signal)
+async function testModelSettings(draft: ModelSettingsUpdate, signal: AbortSignal) {
+  await api('model-settings/test', draft, signal)
+}
+
 function App() {
   const [info, setInfo] = useState<RuntimeInfo>()
   const [items, setItems] = useState<SessionSummary[]>([])
@@ -156,6 +169,15 @@ function App() {
     <ThemeScope theme={theme}>
       <SplitLayout
         navigation={nav}
+        actions={
+          <ModelSettingsDialog
+            load={loadModelSettings}
+            test={testModelSettings}
+            save={async (draft, signal) => {
+              setInfo(await api<RuntimeInfo>('model-settings', draft, signal))
+            }}
+          />
+        }
         detail={
           <Inspector run={current} tools={info?.tools ?? []} view={detailView} onViewChange={setDetailView} />
         }
