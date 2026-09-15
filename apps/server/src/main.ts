@@ -2,23 +2,25 @@ import { mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join, resolve } from 'node:path'
 import { createRuntime } from '@hala/core'
+import { openAIPlugin } from '@hala/plugin-openai'
 import { webServer } from './http.ts'
+import { openModelSettings } from './model-settings.ts'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 const data = resolve(root, process.env.HALA_DATA_DIR || '.data')
 const port = Number(process.env.PORT || 4392)
-const profile = process.env.AGENT_PROFILE || 'scripted'
-if (profile !== 'scripted' && profile !== 'model') throw new Error('AGENT_PROFILE 需为 scripted 或 model')
-const { OPENAI_API_KEY: apiKey, OPENAI_MODEL: model } = process.env
-await mkdir(data, { recursive: true })
+await mkdir(data, { recursive: true, mode: 0o700 })
+const settings = await openModelSettings(join(data, '.model-settings.json'))
 const runtime = await createRuntime({
-  profile,
+  profile: 'scripted',
   database: join(data, 'sessions.sqlite'),
   directory: resolve(root, process.env.HALA_WORKSPACE || 'examples/notes'),
-  model: apiKey && model ? { apiKey, model, baseURL: process.env.OPENAI_BASE_URL || undefined } : undefined,
+  plugins: { modelProvider: openAIPlugin(() => settings.active()) },
 })
-const server = webServer(runtime, join(root, 'apps/web/dist'))
-server.listen(port, '127.0.0.1', () => console.log('Hala · ' + profile + ' · http://127.0.0.1:' + port))
+const server = webServer(runtime, join(root, 'apps/web/dist'), settings)
+server.listen(port, '127.0.0.1', () =>
+  console.log('Hala · ' + runtime.profile + ' · http://127.0.0.1:' + port),
+)
 async function stop() {
   server.close()
   server.closeAllConnections()

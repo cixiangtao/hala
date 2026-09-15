@@ -1,6 +1,13 @@
 import type { Context } from 'cordis'
 import { service } from '../contracts.ts'
-import type { AgentEvent, LoopService, Message, ToolRequest, ToolService } from '../contracts.ts'
+import type {
+  AgentEvent,
+  LoopService,
+  Message,
+  ModelService,
+  ToolRequest,
+  ToolService,
+} from '../contracts.ts'
 
 async function execute(
   tools: ToolService,
@@ -18,40 +25,33 @@ async function execute(
   }
 }
 
-export const modelLoop = {
-  name: 'model-driven-loop',
-  inject: ['model', 'tools'],
-  provide: ['loop'],
-  apply(ctx: Context) {
-    const model = service(ctx, 'model')
-    const tools = service(ctx, 'tools')
-    const loop: LoopService = {
-      async *run({ prompt, history, signal }) {
-        const messages: Message[] = [...history, { role: 'user', text: prompt }]
-        for (let step = 1; step <= 8; step++) {
-          signal.throwIfAborted()
-          yield { kind: 'step', text: '模型请求 ' + step }
-          const decision = await model.decide(messages, tools.catalog, signal)
-          signal.throwIfAborted()
-          if (decision.kind === 'answer') {
-            yield decision
-            return
-          }
-          const batch = { kind: 'request' as const, calls: decision.calls, text: decision.text }
-          yield batch
-          messages.push({ role: 'request', calls: batch.calls, text: batch.text })
-          for (const call of decision.calls) {
-            signal.throwIfAborted()
-            const result = await execute(tools, call)
-            messages.push({ role: 'tool', id: call.id, text: result.text })
-            yield result
-          }
+/** Binds a model to the complete tool-call loop for a single run. */
+export function createModelLoop(model: ModelService, tools: ToolService): LoopService {
+  return {
+    async *run({ prompt, history, signal }) {
+      const messages: Message[] = [...history, { role: 'user', text: prompt }]
+      for (let step = 1; step <= 8; step++) {
+        signal.throwIfAborted()
+        yield { kind: 'step', text: '模型请求 ' + step }
+        const decision = await model.decide(messages, tools.catalog, signal)
+        signal.throwIfAborted()
+        if (decision.kind === 'answer') {
+          yield decision
+          return
         }
-        yield { kind: 'error', text: '已达到八次模型请求上限' }
-      },
-    }
-    ctx.provide('loop', loop)
-  },
+        const batch = { kind: 'request' as const, calls: decision.calls, text: decision.text }
+        yield batch
+        messages.push({ role: 'request', calls: batch.calls, text: batch.text })
+        for (const call of decision.calls) {
+          signal.throwIfAborted()
+          const result = await execute(tools, call)
+          messages.push({ role: 'tool', id: call.id, text: result.text })
+          yield result
+        }
+      }
+      yield { kind: 'error', text: '已达到八次模型请求上限' }
+    },
+  }
 }
 
 export const scriptedLoop = {

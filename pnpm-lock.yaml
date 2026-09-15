@@ -11,6 +11,9 @@ importers:
       '@hala/core':
         specifier: workspace:*
         version: link:packages/core
+      '@hala/plugin-openai':
+        specifier: workspace:*
+        version: link:packages/plugins/openai
       '@hala/protocol':
         specifier: workspace:*
         version: link:packages/protocol
@@ -41,6 +44,9 @@ importers:
       '@hala/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@hala/plugin-openai':
+        specifier: workspace:*
+        version: link:../../packages/plugins/openai
       '@hala/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
@@ -81,6 +87,15 @@ importers:
       '@hala/protocol':
         specifier: workspace:*
         version: link:../protocol
+      cordis:
+        specifier: 4.0.0-rc.14
+        version: 4.0.0-rc.14
+
+  packages/plugins/openai:
+    dependencies:
+      '@hala/core':
+        specifier: workspace:*
+        version: link:../../core
       cordis:
         specifier: 4.0.0-rc.14
         version: 4.0.0-rc.14

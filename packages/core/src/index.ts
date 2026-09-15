@@ -7,6 +7,8 @@ export {
   type LoopService,
   type LoopInput,
   type ModelService,
+  type ModelProvider,
+  type ModelSelection,
   type ToolService,
   type SessionStore,
   type Decision,

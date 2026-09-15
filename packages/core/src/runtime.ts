@@ -1,34 +1,48 @@
 import { basename } from 'node:path'
 import { Context, type Component } from 'cordis'
-import { service, transcript, type AgentEvent, type Profile } from './contracts.ts'
+import {
+  service,
+  transcript,
+  type AgentEvent,
+  type LoopInput,
+  type LoopService,
+  type ModelSelection,
+  type Profile,
+} from './contracts.ts'
 import { sqliteSessions } from './plugins/sessions.ts'
 import { workspaceTools } from './plugins/tools.ts'
-import { openAIModel, type ModelConfig } from './plugins/model.ts'
-import { modelLoop, scriptedLoop } from './plugins/loops.ts'
+import { createModelLoop, scriptedLoop } from './plugins/loops.ts'
 
 export interface RuntimeConfig {
   profile: Profile
   directory: string
   database: string
-  model?: ModelConfig
   /** Each replacement provides the named service through Cordis. */
-  plugins?: Partial<Record<'sessions' | 'tools' | 'loop' | 'model', Component<void>>>
+  plugins?: Partial<Record<'sessions' | 'tools' | 'loop' | 'model' | 'modelProvider', Component<void>>>
 }
 
 /** The web host consumes the same session and loop contracts in either profile. */
 export async function createRuntime(config: RuntimeConfig) {
   const plugins = config.plugins ?? {}
   const ctx = new Context()
+  let selectModel: () => ModelSelection | undefined = () => undefined
   try {
     if (plugins.sessions) await ctx.use(plugins.sessions)
     else await ctx.use(sqliteSessions, config.database)
     if (plugins.tools) await ctx.use(plugins.tools)
     else await ctx.use(workspaceTools, config.directory)
     if (plugins.model) await ctx.use(plugins.model)
-    else if (config.profile === 'model' && config.model) await ctx.use(openAIModel, config.model)
-    else if (config.profile === 'model' && !plugins.loop)
-      throw new Error('模型循环需要 OPENAI_API_KEY 和 OPENAI_MODEL')
-    await ctx.use(plugins.loop ?? (config.profile === 'model' ? modelLoop : scriptedLoop))
+    if (plugins.modelProvider) {
+      await ctx.use(plugins.modelProvider)
+      const provider = service(ctx, 'modelProvider')
+      selectModel = () => provider.current()
+    } else if (config.profile === 'model' && plugins.model) {
+      const model = service(ctx, 'model')
+      selectModel = () => ({ service: model })
+    }
+    if (config.profile === 'model' && !plugins.loop && !selectModel())
+      throw new Error('模型循环需要已配置的模型插件')
+    await ctx.use(plugins.loop ?? scriptedLoop)
     for (const key of ['sessions', 'tools', 'loop'] as const) service(ctx, key)
   } catch (error) {
     await ctx.fiber.dispose()
@@ -36,9 +50,11 @@ export async function createRuntime(config: RuntimeConfig) {
   }
 
   const sessions = service(ctx, 'sessions')
-  const loop = service(ctx, 'loop')
+  const defaultLoop = service(ctx, 'loop')
+  const defaultProfile = plugins.loop ? config.profile : 'scripted'
+  const tools = service(ctx, 'tools')
   const jobs = new Map<string, { controller: AbortController; done: Promise<void> }>()
-  async function drive(id: string, input: Parameters<typeof loop.run>[0]) {
+  async function drive(id: string, loop: LoopService, input: LoopInput) {
     try {
       for await (const event of loop.run(input)) {
         input.signal.throwIfAborted()
@@ -62,18 +78,26 @@ export async function createRuntime(config: RuntimeConfig) {
     }
   }
   return {
-    profile: config.profile,
-    tools: service(ctx, 'tools').catalog.map(({ name, description }) => ({ name, description })),
+    get profile(): Profile {
+      return selectModel() ? 'model' : defaultProfile
+    },
+    tools: tools.catalog.map(({ name, description }) => ({ name, description })),
     workspace: basename(config.directory),
-    modelName: config.profile === 'model' ? config.model?.model : undefined,
+    get modelName() {
+      return selectModel()?.name
+    },
     sessions,
     start(session: string, prompt: string) {
       const snapshot = sessions.get(session)
       if (!snapshot) throw new Error('会话不存在')
       const history = transcript(snapshot.runs)
-      const id = sessions.begin(session, config.profile, prompt)
+      const selected = selectModel()
+      const loop = selected && !plugins.loop ? createModelLoop(selected.service, tools) : defaultLoop
+      const id = sessions.begin(session, selected ? 'model' : defaultProfile, prompt)
       const controller = new AbortController()
-      const done = drive(id, { prompt, history, signal: controller.signal }).finally(() => jobs.delete(id))
+      const done = drive(id, loop, { prompt, history, signal: controller.signal }).finally(() =>
+        jobs.delete(id),
+      )
       jobs.set(id, { controller, done })
       return { id, done }
     },

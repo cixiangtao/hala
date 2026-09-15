@@ -25,6 +25,17 @@ export interface ModelService {
   decide(messages: Message[], tools: ToolDescription[], signal: AbortSignal): Promise<Decision>
 }
 
+/** A model instance and its public identifier, held for the full duration of one run. */
+export interface ModelSelection {
+  name?: string
+  service: ModelService
+}
+
+/** Selects the configured model for a new run, or delegates to the default loop when unset. */
+export interface ModelProvider {
+  current(): ModelSelection | undefined
+}
+
 export interface LoopInput {
   prompt: string
   history: Message[]
@@ -49,6 +60,7 @@ interface Services {
   sessions: SessionStore
   tools: ToolService
   model: ModelService
+  modelProvider: ModelProvider
   loop: LoopService
 }
 

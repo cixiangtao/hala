@@ -16,6 +16,7 @@
   },
   "devDependencies": {
     "@hala/core": "workspace:*",
+    "@hala/plugin-openai": "workspace:*",
     "@hala/protocol": "workspace:*",
     "@hala/server": "workspace:*",
     "@playwright/test": "^1.65.2",

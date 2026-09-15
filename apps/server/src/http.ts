@@ -2,15 +2,17 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Runtime } from '@hala/core'
+import type { RuntimeInfo } from '@hala/protocol'
 import { follow } from './stream.ts'
 import { SessionBusy } from '@hala/core'
+import { ModelSettingsError, type ModelSettingsStore } from './model-settings.ts'
 
 function send(res: ServerResponse, code: number, value: unknown) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
   res.end(JSON.stringify(value))
 }
 
-async function promptFrom(req: IncomingMessage) {
+async function readJson(req: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of req) {
@@ -18,13 +20,30 @@ async function promptFrom(req: IncomingMessage) {
     if (size > 48 * 1024) throw new Error('请求过大')
     chunks.push(chunk)
   }
-  const prompt = JSON.parse(Buffer.concat(chunks).toString('utf8'))?.prompt
-  if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 8000)
-    throw new Error('请输入 1 至 8000 字的问题')
-  return prompt.trim()
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
 
-export function webServer(runtime: Runtime, assets: string) {
+async function promptFrom(req: IncomingMessage) {
+  const value = await readJson(req)
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    !('prompt' in value) ||
+    typeof value.prompt !== 'string' ||
+    !value.prompt.trim() ||
+    value.prompt.length > 8000
+  )
+    throw new Error('请输入 1 至 8000 字的问题')
+  return value.prompt.trim()
+}
+
+export function webServer(runtime: Runtime, assets: string, settings?: ModelSettingsStore) {
+  const config = (): RuntimeInfo => ({
+    profile: runtime.profile,
+    model: runtime.modelName,
+    workspace: runtime.workspace,
+    tools: runtime.tools,
+  })
   return createServer(async (req, res) => {
     const host = req.headers.host
     const allowed = ['127.0.0.1:' + req.socket.localPort, 'localhost:' + req.socket.localPort]
@@ -33,13 +52,9 @@ export function webServer(runtime: Runtime, assets: string) {
     const path = req.url?.split('?')[0] ?? ''
     const method = req.method
     try {
-      if (method === 'GET' && path === '/api/config')
-        return send(res, 200, {
-          profile: runtime.profile,
-          model: runtime.modelName,
-          workspace: runtime.workspace,
-          tools: runtime.tools,
-        })
+      if (method === 'GET' && path === '/api/config') return send(res, 200, config())
+      if (settings && method === 'GET' && path === '/api/model-settings')
+        return send(res, 200, settings.public())
       if (method === 'GET' && path === '/api/sessions') return send(res, 200, runtime.sessions.list())
       const feed = /^\/api\/sessions\/([a-f0-9-]{36})\/events$/.exec(path)
       if (method === 'GET' && feed) {
@@ -56,6 +71,21 @@ export function webServer(runtime: Runtime, assets: string) {
       }
       if (method === 'POST' && req.headers['content-type']?.split(';')[0] !== 'application/json')
         return send(res, 415, { error: '需要 application/json' })
+      if (
+        settings &&
+        method === 'POST' &&
+        (path === '/api/model-settings' || path === '/api/model-settings/test')
+      ) {
+        const draft = await readJson(req).catch(() => {
+          throw new ModelSettingsError('模型设置格式无效。')
+        })
+        if (path === '/api/model-settings/test') {
+          await settings.test(draft)
+          return send(res, 200, { ok: true })
+        }
+        await settings.save(draft)
+        return send(res, 200, config())
+      }
       if (method === 'POST' && path === '/api/sessions')
         return send(res, 201, { id: runtime.sessions.create() })
       const match = /^\/api\/sessions\/([a-f0-9-]{36})(?:\/(runs)(?:\/([a-f0-9-]{36})\/cancel)?)?$/.exec(path)
@@ -93,6 +123,7 @@ export function webServer(runtime: Runtime, assets: string) {
       return send(res, 404, { error: '未找到' })
     } catch (error) {
       if (error instanceof SessionBusy) return send(res, 409, { error: error.message })
+      if (error instanceof ModelSettingsError) return send(res, 400, { error: error.message })
       console.error('请求处理失败', error)
       return send(res, 500, { error: '服务处理失败' })
     }
