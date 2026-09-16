@@ -41,16 +41,23 @@ export interface RuntimeInfo {
 /** Public settings for the workbench. The stored API key is represented by its presence. */
 export interface ModelSettings {
   provider: 'openai'
-  model: string
   hasApiKey: boolean
-  enabled: boolean
 }
 
 /** A blank or omitted key keeps the server's last saved key. */
 export interface ModelSettingsUpdate {
-  model: string
   apiKey?: string
-  enabled: boolean
+}
+
+export interface ModelCatalog {
+  configured: boolean
+  models: string[]
+}
+
+/** An explicit null selects the local loop. An omitted ID uses the runtime default. */
+export interface RunRequest {
+  prompt: string
+  model?: string | null
 }
 
 export interface Change {

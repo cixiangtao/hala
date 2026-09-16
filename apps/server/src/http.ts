@@ -2,9 +2,9 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Runtime } from '@hala/core'
-import type { RuntimeInfo } from '@hala/protocol'
+import type { RunRequest, RuntimeInfo } from '@hala/protocol'
 import { follow } from './stream.ts'
-import { SessionBusy } from '@hala/core'
+import { ModelUnavailable, SessionBusy } from '@hala/core'
 import { ModelSettingsError, type ModelSettingsStore } from './model-settings.ts'
 
 function send(res: ServerResponse, code: number, value: unknown) {
@@ -23,8 +23,10 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
 
-async function promptFrom(req: IncomingMessage) {
-  const value = await readJson(req)
+async function runFrom(req: IncomingMessage): Promise<RunRequest> {
+  const value = await readJson(req).catch(() => {
+    throw new ModelSettingsError('任务格式无效。')
+  })
   if (
     !value ||
     typeof value !== 'object' ||
@@ -33,8 +35,11 @@ async function promptFrom(req: IncomingMessage) {
     !value.prompt.trim() ||
     value.prompt.length > 8000
   )
-    throw new Error('请输入 1 至 8000 字的问题')
-  return value.prompt.trim()
+    throw new ModelSettingsError('请输入 1 至 8000 字的问题')
+  const model = 'model' in value ? value.model : undefined
+  if (model !== undefined && model !== null && (typeof model !== 'string' || !/^[\w.:-]{1,200}$/.test(model)))
+    throw new ModelSettingsError('模型选择无效。')
+  return { prompt: value.prompt.trim(), model }
 }
 
 export function webServer(runtime: Runtime, assets: string, settings?: ModelSettingsStore) {
@@ -55,6 +60,8 @@ export function webServer(runtime: Runtime, assets: string, settings?: ModelSett
       if (method === 'GET' && path === '/api/config') return send(res, 200, config())
       if (settings && method === 'GET' && path === '/api/model-settings')
         return send(res, 200, settings.public())
+      if (settings && method === 'GET' && path === '/api/models')
+        return send(res, 200, await settings.catalog())
       if (method === 'GET' && path === '/api/sessions') return send(res, 200, runtime.sessions.list())
       const feed = /^\/api\/sessions\/([a-f0-9-]{36})\/events$/.exec(path)
       if (method === 'GET' && feed) {
@@ -95,13 +102,8 @@ export function webServer(runtime: Runtime, assets: string, settings?: ModelSett
         if (!session) return send(res, 404, { error: '会话不存在' })
         if (method === 'GET' && !action) return send(res, 200, session)
         if (method === 'POST' && action === 'runs' && !cancelId) {
-          let prompt: string
-          try {
-            prompt = await promptFrom(req)
-          } catch {
-            return send(res, 400, { error: '请输入 1 至 8000 字的问题' })
-          }
-          const job = runtime.start(id, prompt)
+          const { prompt, model } = await runFrom(req)
+          const job = runtime.start(id, prompt, model)
           job.done.catch((error) => console.error('会话写入失败', error))
           return send(res, 202, { id: job.id })
         }
@@ -122,7 +124,8 @@ export function webServer(runtime: Runtime, assets: string, settings?: ModelSett
       }
       return send(res, 404, { error: '未找到' })
     } catch (error) {
-      if (error instanceof SessionBusy) return send(res, 409, { error: error.message })
+      if (error instanceof SessionBusy || error instanceof ModelUnavailable)
+        return send(res, 409, { error: error.message })
       if (error instanceof ModelSettingsError) return send(res, 400, { error: error.message })
       console.error('请求处理失败', error)
       return send(res, 500, { error: '服务处理失败' })

@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type {
   Change,
+  ModelCatalog,
   ModelSettings,
   ModelSettingsUpdate,
   RuntimeInfo,
+  RunRequest,
   Session,
   SessionSummary,
 } from '@hala/protocol'
@@ -19,6 +21,7 @@ import {
   ConversationStart,
   PromptSuggestions,
   Inspector,
+  ModelPicker,
   ModelSettingsDialog,
   type InspectorView,
   Alert,
@@ -27,6 +30,7 @@ import '@hala/ui/styles.css'
 import { api, applyChange } from './api'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : '服务连接失败')
+const loadModels = (signal: AbortSignal) => api<ModelCatalog>('models', undefined, signal)
 const loadModelSettings = (signal: AbortSignal) => api<ModelSettings>('model-settings', undefined, signal)
 async function testModelSettings(draft: ModelSettingsUpdate, signal: AbortSignal) {
   await api('model-settings/test', draft, signal)
@@ -34,6 +38,8 @@ async function testModelSettings(draft: ModelSettingsUpdate, signal: AbortSignal
 
 function App() {
   const [info, setInfo] = useState<RuntimeInfo>()
+  const [modelPreference, setModelPreference] = useState(() => localStorage.getItem('hala.model'))
+  const model = (modelPreference ?? info?.model) || null
   const [items, setItems] = useState<SessionSummary[]>([])
   const [id, setId] = useState(() => new URL(location.href).searchParams.get('session'))
   const [session, setSession] = useState<Session>()
@@ -123,7 +129,8 @@ function App() {
     try {
       const target = origin ?? (await api<{ id: string }>('sessions', {})).id
       if (activeId.current !== origin) return
-      const job = await api<{ id: string }>('sessions/' + target + '/runs', { prompt: text })
+      const request: RunRequest = { prompt: text, model }
+      const job = await api<{ id: string }>('sessions/' + target + '/runs', request)
       if (activeId.current === origin) {
         if (!origin) navigate(target)
         select(job.id)
@@ -199,8 +206,17 @@ function App() {
               value={draft}
               onChange={setDraft}
               disabled={blocked}
-              profile={info?.profile}
-              model={info?.model}
+              leadingControl={
+                <ModelPicker
+                  value={model}
+                  load={loadModels}
+                  onChange={(next) => {
+                    const preference = next ?? ''
+                    localStorage.setItem('hala.model', preference)
+                    setModelPreference(preference)
+                  }}
+                />
+              }
               running={!!running}
               onSend={(text) => void send(text)}
               onCancel={() => {

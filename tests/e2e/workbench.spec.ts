@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import type { ModelSettings, ModelSettingsUpdate } from '@hala/protocol'
+import type { ModelSettings, ModelSettingsUpdate, RunRequest } from '@hala/protocol'
 
 test('运行、回看、切换会话及刷新', async ({ page }) => {
   await page.goto('/')
@@ -68,55 +68,80 @@ test('手机独立面板、主题与键盘退出', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
-test('在手机上测试并保存模型，重新打开时密钥输入为空', async ({ page }) => {
+test('在手机上保存密钥，从输入框选择并切换本轮模型', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 })
-  let saved: ModelSettings = { provider: 'openai', model: '', enabled: false, hasApiKey: false }
+  let saved: ModelSettings = { provider: 'openai', hasApiKey: false }
+  const sent: RunRequest[] = []
   await page.route('**/api/model-settings**', async (route) => {
     const request = route.request()
     if (request.method() === 'GET') return route.fulfill({ json: saved })
     const draft = request.postDataJSON() as ModelSettingsUpdate
     if (request.url().endsWith('/test')) {
-      if (draft.apiKey === 'test-invalid') {
+      if (draft.apiKey === 'test-invalid')
         return route.fulfill({ status: 400, json: { error: '请检查 API Key。' } })
-      }
       return route.fulfill({ json: { ok: true } })
     }
-    saved = {
-      ...saved,
-      model: draft.model,
-      enabled: draft.enabled,
-      hasApiKey: Boolean(draft.apiKey || saved.hasApiKey),
-    }
-    return route.fulfill({
+    saved = { ...saved, hasApiKey: Boolean(draft.apiKey || saved.hasApiKey) }
+    return route.fulfill({ json: { profile: 'scripted', workspace: 'notes', tools: [] } })
+  })
+  await page.route('**/api/models', (route) =>
+    route.fulfill({
       json: {
-        profile: saved.enabled ? 'model' : 'scripted',
-        model: saved.enabled ? saved.model : undefined,
-        workspace: 'notes',
-        tools: [],
+        configured: saved.hasApiKey,
+        models: saved.hasApiKey ? ['fixture-first', 'fixture-second', 'fixture-second-snapshot'] : [],
       },
-    })
+    }),
+  )
+  await page.route('**/api/sessions/*/runs', (route) => {
+    sent.push(route.request().postDataJSON() as RunRequest)
+    return route.fulfill({ status: 202, json: { id: 'fixture-run-' + sent.length } })
   })
   await page.goto('/')
+  const picker = page.getByRole('button', { name: /选择模型，当前/ })
+  await picker.click()
+  await expect(page.getByText('在顶栏「模型设置」填写 OpenAI API Key。')).toBeVisible()
+  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: '模型设置' }).click()
   const settings = page.getByRole('dialog', { name: '模型设置' })
   await expect(settings.getByRole('button', { name: '保存设置' })).toBeDisabled()
-  const enabled = settings.getByRole('checkbox', { name: '新任务使用 OpenAI' })
-  await expect(enabled).not.toBeChecked()
-  await settings.getByLabel('模型 ID').fill('fixture-browser')
+  await expect(settings.getByLabel('模型 ID')).toHaveCount(0)
   await settings.getByLabel('API Key').fill('test-invalid')
   await settings.getByRole('button', { name: '测试连接' }).click()
   await expect(settings.getByRole('alert')).toHaveText('请检查 API Key。')
   await settings.getByLabel('API Key').fill('test-valid')
   await settings.getByRole('button', { name: '测试连接' }).click()
-  await expect(settings.getByText('连接成功，可以访问该模型。')).toBeVisible()
-  await enabled.check()
+  await expect(settings.getByText('连接成功，可以读取 OpenAI 模型列表。')).toBeVisible()
   await settings.getByRole('button', { name: '保存设置' }).click()
   await expect(settings).toHaveCount(0)
-  await expect(page.locator('main').getByText('fixture-browser', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: '模型设置' }).click()
   await expect(settings.getByLabel('API Key')).toHaveValue('')
   await expect(settings.getByPlaceholder('已保存，留空沿用')).toBeVisible()
-  await enabled.uncheck()
-  await settings.getByRole('button', { name: '保存设置' }).click()
-  await expect(page.getByText('本地测试模式', { exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  await picker.click()
+  const menu = page.getByRole('dialog', { name: '选择模型' })
+  await menu.getByRole('button', { name: 'fixture-first', exact: true }).click()
+  await page.getByRole('textbox', { name: '任务内容' }).fill('第一轮')
+  await page.getByRole('button', { name: '发送任务' }).click()
+  await expect.poll(() => sent[0]?.model).toBe('fixture-first')
+  await expect(page).toHaveURL(/session=/)
+  await picker.click()
+  const search = menu.getByRole('searchbox', { name: '搜索模型' })
+  await search.fill('second')
+  await expect(menu.getByRole('button', { name: 'fixture-second', exact: true })).toBeVisible()
+  await search.press('Enter')
+  await expect(menu).toBeVisible()
+  await search.fill('fixture-second')
+  await search.press('Enter')
+  await expect(picker).toContainText('fixture-second')
+  expect(sent).toHaveLength(1)
+  await page.getByRole('textbox', { name: '任务内容' }).fill('第二轮')
+  await page.getByRole('button', { name: '发送任务' }).click()
+  await expect.poll(() => sent[1]?.model).toBe('fixture-second')
+
+  await page.reload()
+  await expect(picker).toContainText('fixture-second')
+  await picker.click()
+  await menu.getByRole('button', { name: '本地测试模式', exact: true }).click()
+  await expect(picker).toContainText('本地测试模式')
 })

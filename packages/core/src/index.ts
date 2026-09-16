@@ -1,5 +1,5 @@
 export { createRuntime, type Runtime, type RuntimeConfig } from './runtime.ts'
-export { SessionBusy } from './contracts.ts'
+export { ModelUnavailable, SessionBusy } from './contracts.ts'
 export type { AgentEvent } from '@hala/protocol'
 
 export {

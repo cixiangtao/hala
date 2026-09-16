@@ -2,13 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer, type Server } from 'node:http'
 import { EventEmitter, once } from 'node:events'
-import { mkdtemp, rm, stat } from 'node:fs/promises'
+import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { AddressInfo } from 'node:net'
 import { createRuntime, service, type LoopService, type RuntimeConfig } from '@hala/core'
-import { openAIPlugin, testOpenAIConnection } from '@hala/plugin-openai'
+import { listOpenAIModels, openAIPlugin } from '@hala/plugin-openai'
 import { webServer } from '@hala/server'
 import { SessionBusy } from '@hala/core'
 import type { AgentEvent } from '@hala/core'
@@ -48,158 +48,180 @@ await test('固定循环的工具证据在重启后仍然存在', async (t) => {
   }
 })
 
-await test(
-  '网页设置持久化并在下一轮切换 OpenAI，当前工具批次使用同一模型和密钥',
-  { timeout: 8000 },
-  async (t) => {
-    const temp = await mkdtemp(join(tmpdir(), 'hala-model-'))
-    const settingsPath = join(temp, '.model-settings.json')
-    const gate = new EventEmitter()
-    const firstRequest = once(gate, 'request')
-    const resumeRun = once(gate, 'resume')
-    const checks: { path?: string; auth?: string }[] = []
-    const captured: {
-      model: string
-      auth?: string
-      messages: { role: string; content: string; tool_call_id?: string }[]
-    }[] = []
-    const endpoint = createServer(async (req, res) => {
-      if (req.method === 'GET') {
-        checks.push({ path: req.url, auth: req.headers.authorization })
-        if (req.headers.authorization === 'Bearer fixture-invalid-key') {
-          res.writeHead(401, { 'content-type': 'application/json' })
-          res.end(JSON.stringify({ error: { message: 'Rejected fixture-invalid-key' } }))
-          return
-        }
-        res.writeHead(200, { 'content-type': 'application/json' })
-        res.end(JSON.stringify({ id: 'fixture', object: 'model', owned_by: 'test', created: 0 }))
+await test('网页选择每轮的 OpenAI 模型，当前工具批次使用同一模型和密钥', { timeout: 8000 }, async (t) => {
+  const temp = await mkdtemp(join(tmpdir(), 'hala-model-'))
+  const settingsPath = join(temp, '.model-settings.json')
+  const gate = new EventEmitter()
+  const firstRequest = once(gate, 'request')
+  const resumeRun = once(gate, 'resume')
+  const checks: { path?: string; auth?: string }[] = []
+  const captured: {
+    model: string
+    auth?: string
+    messages: { role: string; content: string; tool_call_id?: string }[]
+  }[] = []
+  const endpoint = createServer(async (req, res) => {
+    if (req.method === 'GET') {
+      checks.push({ path: req.url, auth: req.headers.authorization })
+      if (req.headers.authorization === 'Bearer fixture-invalid-key') {
+        res.writeHead(401, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({ error: { message: 'Rejected fixture-invalid-key' } }))
         return
       }
-      const buffers = []
-      for await (const chunk of req) buffers.push(chunk)
-      const body = JSON.parse(Buffer.concat(buffers).toString())
-      captured.push({ ...body, auth: req.headers.authorization })
-      const request = captured.length === 1
-      if (request) {
-        gate.emit('request')
-        await resumeRun
-      }
-      const message = request
-        ? {
-            role: 'assistant',
-            content: '我先查看说明。',
-            tool_calls: [
-              {
-                type: 'function',
-                id: 'call-read',
-                function: { name: 'read_file', arguments: '{"path":"README.md"}' },
-              },
-            ],
-          }
-        : { role: 'assistant', content: '依照 README 运行 node index.mjs。' }
-      const reason = request ? 'tool_calls' : captured.length === 3 ? 'length' : 'stop'
       res.writeHead(200, { 'content-type': 'application/json' })
-      res.end(JSON.stringify({ choices: [{ index: 0, message, finish_reason: reason }] }))
-    })
-    const apiBase = await listen(endpoint)
-    const transport = {
-      fetch(input: RequestInfo | URL, init?: RequestInit) {
-        const source = new URL(input instanceof Request ? input.url : input)
-        assert.equal(source.origin, 'https://api.openai.com')
-        return fetch(new URL(source.pathname, apiBase), init)
-      },
+      res.end(
+        JSON.stringify({
+          object: 'list',
+          data: ['fixture', 'fixture-new', 'text-embedding-3-small'].map((id) => ({
+            id,
+            object: 'model',
+            owned_by: 'test',
+            created: 0,
+          })),
+        }),
+      )
+      return
     }
-    const settings = await openModelSettings(settingsPath, (config) =>
-      testOpenAIConnection(config, transport),
-    )
-    const runtime = await createRuntime({
-      ...base,
-      plugins: { modelProvider: openAIPlugin(() => settings.active(), transport) },
-    })
-    const server = webServer(runtime, directory, settings)
-    const url = await listen(server)
-    t.after(async () => {
-      gate.emit('resume')
-      await close(server)
-      await runtime.close()
-      await close(endpoint)
-      await rm(temp, { recursive: true, force: true })
-    })
-    const post = (path: string, data: unknown, origin = url) =>
-      fetch(url + path, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', origin },
-        body: JSON.stringify(data),
-      })
-    const route = '/api/model-settings'
-    const initial = { enabled: true, model: 'fixture', apiKey: 'fixture-original-key' }
-    assert.equal((await post(route, initial, 'https://example.invalid')).status, 403)
-    assert.equal((await post(route, { enabled: true, model: initial.model })).status, 400)
-    const failed = await post(route + '/test', { ...initial, apiKey: 'fixture-invalid-key' })
-    assert.equal(failed.status, 400)
-    assert.deepEqual(await failed.json(), { error: 'OpenAI 拒绝了 API Key，请检查密钥。' })
-    assert.equal((await post(route + '/test', initial)).status, 200)
-    assert.deepEqual(checks.at(-1), { path: '/v1/models/fixture', auth: 'Bearer fixture-original-key' })
-    assert.equal(runtime.profile, 'scripted')
-    const applied = await post(route, initial)
-    assert.equal(applied.status, 200)
-    assert.equal((await applied.json()).model, 'fixture')
-    assert.equal((await stat(settingsPath)).mode & 0o777, 0o600)
-    assert.deepEqual(await (await fetch(url + route)).json(), {
-      provider: 'openai',
-      model: 'fixture',
-      enabled: true,
-      hasApiKey: true,
-    })
-
-    const session = await (await post('/api/sessions', {})).json()
-    const path = '/api/sessions/' + session.id
-    assert.equal((await post(path + '/runs', { prompt: '这个项目怎么启动？' })).status, 202)
-    await firstRequest
-    assert.equal(
-      (await post(route, { enabled: true, model: 'fixture-new', apiKey: 'fixture-rotated-key' })).status,
-      200,
-    )
-    gate.emit('resume')
-    await new Promise<void>((resolve, reject) => {
-      const deadline = Date.now() + 3000
-      const timer = setInterval(() => {
-        if (runtime.sessions.get(session.id)?.runs[0].status !== 'running') {
-          clearInterval(timer)
-          resolve()
-        } else if (Date.now() > deadline) {
-          clearInterval(timer)
-          reject(new Error('模型循环超时'))
+    const buffers = []
+    for await (const chunk of req) buffers.push(chunk)
+    const body = JSON.parse(Buffer.concat(buffers).toString())
+    captured.push({ ...body, auth: req.headers.authorization })
+    const request = captured.length === 1
+    if (request) {
+      gate.emit('request')
+      await resumeRun
+    }
+    const message = request
+      ? {
+          role: 'assistant',
+          content: '我先查看说明。',
+          tool_calls: [
+            {
+              type: 'function',
+              id: 'call-read',
+              function: { name: 'read_file', arguments: '{"path":"README.md"}' },
+            },
+          ],
         }
-      }, 10)
+      : { role: 'assistant', content: '依照 README 运行 node index.mjs。' }
+    const reason = request ? 'tool_calls' : captured.length === 3 ? 'length' : 'stop'
+    res.writeHead(200, { 'content-type': 'application/json' })
+    res.end(JSON.stringify({ choices: [{ index: 0, message, finish_reason: reason }] }))
+  })
+  const apiBase = await listen(endpoint)
+  const transport = {
+    fetch(input: RequestInfo | URL, init?: RequestInit) {
+      const source = new URL(input instanceof Request ? input.url : input)
+      assert.equal(source.origin, 'https://api.openai.com')
+      return fetch(new URL(source.pathname, apiBase), init)
+    },
+  }
+  const settings = await openModelSettings(settingsPath, (key) => listOpenAIModels(key, transport))
+  const runtime = await createRuntime({
+    ...base,
+    plugins: { modelProvider: openAIPlugin(() => settings.active(), transport) },
+  })
+  const server = webServer(runtime, directory, settings)
+  const url = await listen(server)
+  t.after(async () => {
+    gate.emit('resume')
+    await close(server)
+    await runtime.close()
+    await close(endpoint)
+    await rm(temp, { recursive: true, force: true })
+  })
+  const post = (path: string, data: unknown, origin = url) =>
+    fetch(url + path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin },
+      body: JSON.stringify(data),
     })
-    const result = await (await fetch(url + path)).json()
-    assert.equal(result.runs[0].status, 'answer')
-    assert.equal(result.runs[0].profile, 'model')
-    assert.equal(captured[1].messages.at(-1)?.tool_call_id, 'call-read')
-    assert.match(captured[1].messages.at(-1)!.content, /node index.mjs/)
-    await runtime.start(session.id, '再确认一下').done
-    assert.equal(runtime.sessions.get(session.id)!.runs[1].status, 'error')
-    assert.ok(captured[2].messages.some((m) => m.role === 'tool' && m.tool_call_id === 'call-read'))
-    assert.deepEqual(
-      captured.map(({ model, auth }) => [model, auth]),
-      [
-        ['fixture', 'Bearer fixture-original-key'],
-        ['fixture', 'Bearer fixture-original-key'],
-        ['fixture-new', 'Bearer fixture-rotated-key'],
-      ],
-    )
-    assert.equal((await post(route, { enabled: false, model: 'fixture-new', apiKey: '' })).status, 200)
-    const reopened = await openModelSettings(settingsPath)
-    assert.deepEqual(reopened.public(), {
-      provider: 'openai',
-      model: 'fixture-new',
-      enabled: false,
-      hasApiKey: true,
-    })
-    assert.equal(runtime.profile, 'scripted')
-  },
-)
+  const route = '/api/model-settings'
+  const initial = { apiKey: 'fixture-original-key' }
+  const modelRoute = url + '/api/models'
+  assert.deepEqual(await (await fetch(modelRoute)).json(), { configured: false, models: [] })
+  assert.equal((await post(route, initial, 'https://example.invalid')).status, 403)
+  assert.equal((await post(route, {})).status, 400)
+  const failed = await post(route + '/test', { ...initial, apiKey: 'fixture-invalid-key' })
+  assert.equal(failed.status, 400)
+  assert.deepEqual(await failed.json(), { error: 'OpenAI 拒绝了 API Key，请检查密钥。' })
+  assert.equal((await post(route + '/test', initial)).status, 200)
+  assert.deepEqual(checks.at(-1), { path: '/v1/models', auth: 'Bearer fixture-original-key' })
+  assert.equal(runtime.profile, 'scripted')
+  const applied = await post(route, initial)
+  assert.equal(applied.status, 200)
+  assert.equal((await applied.json()).profile, 'scripted')
+  assert.equal((await stat(settingsPath)).mode & 0o777, 0o600)
+  assert.deepEqual(await (await fetch(url + route)).json(), {
+    provider: 'openai',
+    hasApiKey: true,
+  })
+  assert.deepEqual(await (await fetch(modelRoute)).json(), {
+    configured: true,
+    models: ['fixture', 'fixture-new'],
+  })
+
+  const session = await (await post('/api/sessions', {})).json()
+  const path = '/api/sessions/' + session.id
+  assert.equal((await post(path + '/runs', { prompt: '这个项目怎么启动？', model: 'fixture' })).status, 202)
+  await firstRequest
+  assert.equal((await post(route, { apiKey: 'fixture-rotated-key' })).status, 200)
+  gate.emit('resume')
+  await new Promise<void>((resolve, reject) => {
+    const deadline = Date.now() + 3000
+    const timer = setInterval(() => {
+      if (runtime.sessions.get(session.id)?.runs[0].status !== 'running') {
+        clearInterval(timer)
+        resolve()
+      } else if (Date.now() > deadline) {
+        clearInterval(timer)
+        reject(new Error('模型循环超时'))
+      }
+    }, 10)
+  })
+  const result = await (await fetch(url + path)).json()
+  assert.equal(result.runs[0].status, 'answer')
+  assert.equal(result.runs[0].profile, 'model')
+  assert.ok(
+    result.runs[0].events.some(
+      (event: AgentEvent) => event.kind === 'step' && event.text.endsWith(' · fixture'),
+    ),
+  )
+  assert.equal(captured[1].messages.at(-1)?.tool_call_id, 'call-read')
+  assert.match(captured[1].messages.at(-1)!.content, /node index.mjs/)
+  await runtime.start(session.id, '再确认一下', 'fixture-new').done
+  assert.equal(runtime.sessions.get(session.id)!.runs[1].status, 'error')
+  assert.ok(captured[2].messages.some((m) => m.role === 'tool' && m.tool_call_id === 'call-read'))
+  assert.deepEqual(
+    captured.map(({ model, auth }) => [model, auth]),
+    [
+      ['fixture', 'Bearer fixture-original-key'],
+      ['fixture', 'Bearer fixture-original-key'],
+      ['fixture-new', 'Bearer fixture-rotated-key'],
+    ],
+  )
+  await runtime.start(session.id, '列出工作区目录', null).done
+  assert.equal(runtime.sessions.get(session.id)?.runs[2].profile, 'scripted')
+  assert.equal(captured.length, 3)
+  const reopened = await openModelSettings(settingsPath)
+  assert.deepEqual(reopened.public(), {
+    provider: 'openai',
+    hasApiKey: true,
+  })
+  assert.equal(runtime.profile, 'scripted')
+})
+
+await test('旧版设置的密钥可以迁移，启用过的模型保留为默认项', async (t) => {
+  const temp = await mkdtemp(join(tmpdir(), 'hala-model-legacy-'))
+  t.after(() => rm(temp, { recursive: true, force: true }))
+  const path = join(temp, '.model-settings.json')
+  for (const enabled of [false, true]) {
+    await writeFile(path, JSON.stringify({ model: enabled ? 'fixture' : '', enabled, apiKey: 'fixture-key' }))
+    const store = await openModelSettings(path)
+    assert.equal(store.public().hasApiKey, true)
+    assert.equal(store.active()?.defaultModel, enabled ? 'fixture' : undefined)
+  }
+})
 
 await test('同一会话不能同时执行两次，取消后可以再用', async () => {
   const runtime = await createRuntime(base)

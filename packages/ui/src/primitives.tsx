@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useId, type ComponentProps, type ReactNode } from 'react'
 import * as D from '@radix-ui/react-dialog'
+import * as P from '@radix-ui/react-popover'
 import * as T from '@radix-ui/react-tooltip'
 import { X } from 'lucide-react'
 import { cn } from 'cn'
@@ -77,6 +78,41 @@ export function Tooltip({ label, children }: { label: string; children: ReactNod
     </T.Provider>
   )
 }
+
+/** Renders anchored content within the trigger's theme scope. */
+export function Popover({
+  trigger,
+  children,
+  open,
+  onOpenChange,
+  label,
+}: {
+  trigger: ReactNode
+  children: ReactNode
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  label: string
+}) {
+  const container = useContext(PortalTarget)
+  return (
+    <P.Root open={open} onOpenChange={onOpenChange}>
+      <P.Trigger asChild>{trigger}</P.Trigger>
+      <P.Portal container={container}>
+        <P.Content
+          className="ha-popover"
+          aria-label={label}
+          side="top"
+          align="start"
+          sideOffset={7}
+          collisionPadding={12}
+        >
+          {children}
+        </P.Content>
+      </P.Portal>
+    </P.Root>
+  )
+}
+
 export function Dialog({
   title,
   trigger,

@@ -3,6 +3,7 @@ import { Context, type Component } from 'cordis'
 import {
   service,
   transcript,
+  ModelUnavailable,
   type AgentEvent,
   type LoopInput,
   type LoopService,
@@ -25,7 +26,7 @@ export interface RuntimeConfig {
 export async function createRuntime(config: RuntimeConfig) {
   const plugins = config.plugins ?? {}
   const ctx = new Context()
-  let selectModel: () => ModelSelection | undefined = () => undefined
+  let selectModel: (name?: string) => ModelSelection | undefined = () => undefined
   try {
     if (plugins.sessions) await ctx.use(plugins.sessions)
     else await ctx.use(sqliteSessions, config.database)
@@ -35,10 +36,10 @@ export async function createRuntime(config: RuntimeConfig) {
     if (plugins.modelProvider) {
       await ctx.use(plugins.modelProvider)
       const provider = service(ctx, 'modelProvider')
-      selectModel = () => provider.current()
+      selectModel = (name) => provider.current(name)
     } else if (config.profile === 'model' && plugins.model) {
       const model = service(ctx, 'model')
-      selectModel = () => ({ service: model })
+      selectModel = (name) => (name === undefined ? { service: model } : undefined)
     }
     if (config.profile === 'model' && !plugins.loop && !selectModel())
       throw new Error('模型循环需要已配置的模型插件')
@@ -87,12 +88,13 @@ export async function createRuntime(config: RuntimeConfig) {
       return selectModel()?.name
     },
     sessions,
-    start(session: string, prompt: string) {
+    start(session: string, prompt: string, model?: string | null) {
       const snapshot = sessions.get(session)
       if (!snapshot) throw new Error('会话不存在')
       const history = transcript(snapshot.runs)
-      const selected = selectModel()
-      const loop = selected && !plugins.loop ? createModelLoop(selected.service, tools) : defaultLoop
+      const selected = model === null ? undefined : selectModel(model)
+      if (model && !selected) throw new ModelUnavailable('所选模型不可用，请检查模型设置。')
+      const loop = selected && !plugins.loop ? createModelLoop(selected, tools) : defaultLoop
       const id = sessions.begin(session, selected ? 'model' : defaultProfile, prompt)
       const controller = new AbortController()
       const done = drive(id, loop, { prompt, history, signal: controller.signal }).finally(() =>

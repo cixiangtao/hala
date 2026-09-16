@@ -33,7 +33,7 @@ export interface ModelSelection {
 
 /** Selects the configured model for a new run, or delegates to the default loop when unset. */
 export interface ModelProvider {
-  current(): ModelSelection | undefined
+  current(name?: string): ModelSelection | undefined
 }
 
 export interface LoopInput {
@@ -45,6 +45,7 @@ export interface LoopService {
   run(input: LoopInput): AsyncIterable<AgentEvent>
 }
 export class SessionBusy extends Error {}
+export class ModelUnavailable extends Error {}
 
 export interface SessionStore {
   list(): SessionSummary[]

@@ -1,21 +1,21 @@
 import type { Component } from 'cordis'
 import OpenAI from 'openai'
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions'
-import type { Message, ModelProvider, ModelSelection, ModelService } from '@hala/core'
+import type { Message, ModelProvider, ModelService } from '@hala/core'
 
-/** Server-side credentials for one model on the official OpenAI API. */
+/** Server-side credentials and an optional default on the official OpenAI API. */
 export interface OpenAIConfig {
   readonly apiKey: string
-  readonly model: string
+  readonly defaultModel?: string
 }
 
 interface Transport {
   fetch?: typeof globalThis.fetch
 }
 
-function clientFor(config: OpenAIConfig, timeout: number, transport?: Transport) {
+function clientFor(apiKey: string, timeout: number, transport?: Transport) {
   return new OpenAI({
-    apiKey: config.apiKey,
+    apiKey,
     baseURL: 'https://api.openai.com/v1',
     organization: null,
     project: null,
@@ -41,13 +41,12 @@ function serialize(message: Message): ChatCompletionMessageParam {
   return { role: message.role, content: message.text }
 }
 
-function modelFor(config: OpenAIConfig, transport?: Transport): ModelService {
-  const client = clientFor(config, 60000, transport)
+function modelFor(client: OpenAI, model: string): ModelService {
   return {
     async decide(messages, tools, signal) {
       const completion = await client.chat.completions.create(
         {
-          model: config.model,
+          model,
           messages: [
             {
               role: 'system',
@@ -86,15 +85,18 @@ export function openAIPlugin(read: () => OpenAIConfig | undefined, transport?: T
     provide: ['modelProvider'],
     apply(ctx) {
       let previous: OpenAIConfig | undefined
-      let selected: ModelSelection | undefined
+      let client: OpenAI | undefined
       const provider: ModelProvider = {
-        current() {
+        current(requested) {
           const config = read()
           if (config !== previous) {
-            selected = config ? { name: config.model, service: modelFor(config, transport) } : undefined
             previous = config
+            client = undefined
           }
-          return selected
+          const model = requested ?? config?.defaultModel
+          if (!config || !model) return
+          client ??= clientFor(config.apiKey, 60000, transport)
+          return { name: model, service: modelFor(client, model) }
         },
       }
       ctx.provide('modelProvider', provider)
@@ -102,27 +104,32 @@ export function openAIPlugin(read: () => OpenAIConfig | undefined, transport?: T
   }
 }
 
-/** Checks whether the API key can retrieve model metadata. Errors are safe to display. */
-export async function testOpenAIConnection(
-  config: OpenAIConfig,
+// The catalog does not publish endpoint capabilities. Omit dedicated modality families.
+const specializedModel =
+  /(?:^|[-:])(?:embedding|moderation|whisper|tts|transcribe|audio|realtime|image|dall-e|sora|search-preview|computer-use)(?:$|[-:])/i
+
+/** Lists models visible to the key. Errors are safe to display. */
+export async function listOpenAIModels(
+  apiKey: string,
   transport?: Transport,
-): Promise<{ ok: true } | { ok: false; message: string }> {
+): Promise<{ ok: true; models: string[] } | { ok: false; message: string }> {
   try {
-    await clientFor(config, 10000, transport).models.retrieve(config.model)
-    return { ok: true }
+    const { data } = await clientFor(apiKey, 10000, transport).models.list()
+    const models = [...new Set(data.map(({ id }) => id))]
+      .filter((id) => !specializedModel.test(id))
+      .sort((first, second) => first.localeCompare(second, 'en', { numeric: true }))
+    return { ok: true, models }
   } catch (error) {
     if (error instanceof OpenAI.APIError) {
       switch (error.status) {
         case 401:
           return { ok: false, message: 'OpenAI 拒绝了 API Key，请检查密钥。' }
         case 403:
-          return { ok: false, message: '此 API Key 没有访问该模型的权限。' }
-        case 404:
-          return { ok: false, message: '找不到该模型，请检查模型 ID 和项目权限。' }
+          return { ok: false, message: '此 API Key 没有读取 OpenAI 模型列表的权限。' }
         case 429:
           return { ok: false, message: 'OpenAI 暂时限制了请求，请稍后重试。' }
       }
     }
-    return { ok: false, message: '暂时无法验证 OpenAI 连接，请检查网络后重试。' }
+    return { ok: false, message: '暂时无法读取 OpenAI 模型列表，请检查连接后重试。' }
   }
 }

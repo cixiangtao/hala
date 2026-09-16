@@ -1,68 +1,76 @@
 import { readFile, rename, rm, writeFile } from 'node:fs/promises'
-import { testOpenAIConnection, type OpenAIConfig } from '@hala/plugin-openai'
-import type { ModelSettings } from '@hala/protocol'
-
-interface StoredSettings extends OpenAIConfig {
-  readonly enabled: boolean
-}
-
-const empty: StoredSettings = { model: '', apiKey: '', enabled: false }
+import { listOpenAIModels, type OpenAIConfig } from '@hala/plugin-openai'
+import type { ModelCatalog, ModelSettings } from '@hala/protocol'
 
 export class ModelSettingsError extends Error {}
 
-function credentials(settings: StoredSettings): OpenAIConfig {
-  if (!settings.model) throw new ModelSettingsError('请填写模型 ID。')
-  if (!settings.apiKey) throw new ModelSettingsError('请填写 OpenAI API Key。')
-  return settings
+function readKey(input: unknown): string {
+  if (!input || typeof input !== 'object') throw new ModelSettingsError('模型设置格式无效。')
+  if (!('apiKey' in input)) return ''
+  if (typeof input.apiKey !== 'string') throw new ModelSettingsError('模型设置格式无效。')
+  const key = input.apiKey.trim()
+  if (key && !/^[!-~]{1,4096}$/.test(key)) throw new ModelSettingsError('API Key 格式无效。')
+  return key
 }
 
-function resolveSettings(input: unknown, saved: StoredSettings): StoredSettings {
-  if (
-    !input ||
-    typeof input !== 'object' ||
-    !('model' in input) ||
-    typeof input.model !== 'string' ||
-    !('enabled' in input) ||
-    typeof input.enabled !== 'boolean' ||
-    ('apiKey' in input && typeof input.apiKey !== 'string')
-  ) {
-    throw new ModelSettingsError('模型设置格式无效。')
+function restore(input: unknown): OpenAIConfig {
+  const apiKey = readKey(input)
+  // Existing installations may still have a saved default for older API clients.
+  if (input && typeof input === 'object') {
+    const model =
+      'defaultModel' in input
+        ? input.defaultModel
+        : 'enabled' in input && input.enabled === true && 'model' in input
+          ? input.model
+          : undefined
+    if (apiKey && typeof model === 'string' && /^[\w.:-]{1,200}$/.test(model))
+      return { apiKey, defaultModel: model }
   }
-  const model = input.model.trim()
-  const entered = 'apiKey' in input && typeof input.apiKey === 'string' ? input.apiKey.trim() : ''
-  const apiKey = entered || saved.apiKey
-  if (model && !/^[\w.:-]{1,200}$/.test(model)) throw new ModelSettingsError('请填写有效的模型 ID。')
-  if (apiKey && !/^[!-~]{1,4096}$/.test(apiKey)) throw new ModelSettingsError('API Key 格式无效。')
-  const settings = { model, apiKey, enabled: input.enabled }
-  if (settings.enabled) credentials(settings)
-  return settings
+  return { apiKey }
 }
 
-/** Opens the local settings store. Keys are only exposed to the provider snapshot. */
+/** Opens the local credential store. Model choices are supplied with individual runs. */
 export async function openModelSettings(
   path: string,
-  testConnection: (config: OpenAIConfig) => ReturnType<typeof testOpenAIConnection> = testOpenAIConnection,
+  list: (apiKey: string) => ReturnType<typeof listOpenAIModels> = listOpenAIModels,
 ) {
-  let current = empty
+  let current: OpenAIConfig = { apiKey: '' }
   try {
-    current = resolveSettings(JSON.parse(await readFile(path, 'utf8')), empty)
+    current = restore(JSON.parse(await readFile(path, 'utf8')))
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw new Error('无法读取本机模型设置。')
+  }
+
+  function keyFor(input: unknown) {
+    const key = readKey(input) || current.apiKey
+    if (!key) throw new ModelSettingsError('请填写 OpenAI API Key。')
+    return key
+  }
+
+  async function modelsFor(key: string) {
+    const result = await list(key)
+    if (!result.ok) throw new ModelSettingsError(result.message)
+    return result.models
   }
 
   let pending = Promise.resolve()
   return {
     public(): ModelSettings {
-      const { model, enabled, apiKey } = current
-      return { provider: 'openai', model, enabled, hasApiKey: Boolean(apiKey) }
+      return { provider: 'openai', hasApiKey: Boolean(current.apiKey) }
     },
     active(): OpenAIConfig | undefined {
-      return current.enabled ? current : undefined
+      return current.apiKey ? current : undefined
+    },
+    async catalog(): Promise<ModelCatalog> {
+      const { apiKey } = current
+      return apiKey
+        ? { configured: true, models: await modelsFor(apiKey) }
+        : { configured: false, models: [] }
     },
     save(input: unknown) {
-      // Resolve omitted keys after prior writes have committed, then atomically publish the new snapshot.
       const write = pending.then(async () => {
-        const next = resolveSettings(input, current)
+        const apiKey = keyFor(input)
+        const next = apiKey === current.apiKey ? current : { apiKey }
         const temp = path + '.' + crypto.randomUUID()
         try {
           await writeFile(temp, JSON.stringify(next), { mode: 0o600, flag: 'wx' })
@@ -77,9 +85,7 @@ export async function openModelSettings(
       return write
     },
     async test(input: unknown) {
-      const candidate = credentials(resolveSettings(input, current))
-      const tested = await testConnection(candidate)
-      if (!tested.ok) throw new ModelSettingsError(tested.message)
+      await modelsFor(keyFor(input))
     },
   }
 }

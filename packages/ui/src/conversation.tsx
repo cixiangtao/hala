@@ -47,6 +47,7 @@ export function Composer({
   disabled = false,
   profile,
   model,
+  leadingControl,
 }: {
   value: string
   onChange: (text: string) => void
@@ -56,6 +57,7 @@ export function Composer({
   disabled?: boolean
   profile?: Profile
   model?: string
+  leadingControl?: ReactNode
 }) {
   const mode = model || (profile ? profileText(profile) : undefined)
   const send = () => {
@@ -83,12 +85,13 @@ export function Composer({
         }}
       />
       <div className="ha-composer-foot">
-        {mode && (
-          <span className="ha-mode" title={mode}>
-            <Terminal size={15} />
-            <span>{mode}</span>
-          </span>
-        )}
+        {leadingControl ??
+          (mode && (
+            <span className="ha-mode" title={mode}>
+              <Terminal size={15} />
+              <span>{mode}</span>
+            </span>
+          ))}
         <div className="ha-composer-actions">
           {!running && (
             <small>

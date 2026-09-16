@@ -4,7 +4,7 @@ import type {
   AgentEvent,
   LoopService,
   Message,
-  ModelService,
+  ModelSelection,
   ToolRequest,
   ToolService,
 } from '../contracts.ts'
@@ -26,13 +26,13 @@ async function execute(
 }
 
 /** Binds a model to the complete tool-call loop for a single run. */
-export function createModelLoop(model: ModelService, tools: ToolService): LoopService {
+export function createModelLoop({ service: model, name }: ModelSelection, tools: ToolService): LoopService {
   return {
     async *run({ prompt, history, signal }) {
       const messages: Message[] = [...history, { role: 'user', text: prompt }]
       for (let step = 1; step <= 8; step++) {
         signal.throwIfAborted()
-        yield { kind: 'step', text: '模型请求 ' + step }
+        yield { kind: 'step', text: '模型请求 ' + step + (step === 1 && name ? ' · ' + name : '') }
         const decision = await model.decide(messages, tools.catalog, signal)
         signal.throwIfAborted()
         if (decision.kind === 'answer') {

@@ -30,11 +30,10 @@ export function ModelSettingsDialog(actions: ModelSettingsActions) {
   )
 }
 
-type Draft = Required<ModelSettingsUpdate>
 type FormState =
   | { kind: 'loading' }
   | { kind: 'failed'; message: string }
-  | { kind: 'ready'; saved: ModelSettings; draft: Draft }
+  | { kind: 'ready'; saved: ModelSettings }
 
 function errorMessage(error: unknown) {
   return error instanceof Error && !(error instanceof TypeError)
@@ -47,9 +46,9 @@ function ModelSettingsForm({ load, save, test, onSaved }: ModelSettingsActions &
   const [attempt, retry] = useState(0)
   const [busy, setBusy] = useState<'test' | 'save'>()
   const [notice, setNotice] = useState<{ ok: boolean; text: string }>()
+  const [apiKey, setApiKey] = useState('')
   const lifecycle = useRef<AbortController | null>(null)
   const id = useId()
-  const modelId = id + '-model'
   const keyId = id + '-key'
   const keyHint = id + '-key-hint'
 
@@ -58,12 +57,7 @@ function ModelSettingsForm({ load, save, test, onSaved }: ModelSettingsActions &
     lifecycle.current = controller
     void load(controller.signal).then(
       (saved) => {
-        if (!controller.signal.aborted)
-          setState({
-            kind: 'ready',
-            saved,
-            draft: { model: saved.model, apiKey: '', enabled: saved.enabled },
-          })
+        if (!controller.signal.aborted) setState({ kind: 'ready', saved })
       },
       (error: unknown) => {
         if (!controller.signal.aborted) setState({ kind: 'failed', message: errorMessage(error) })
@@ -94,17 +88,8 @@ function ModelSettingsForm({ load, save, test, onSaved }: ModelSettingsActions &
     )
   }
 
-  const { draft, saved } = state
-  const { hasApiKey } = saved
-  const canConnect = Boolean(draft.model.trim() && (hasApiKey || draft.apiKey.trim()))
-  const changed =
-    draft.model.trim() !== saved.model || draft.enabled !== saved.enabled || Boolean(draft.apiKey.trim())
-  const canSave = changed && (!draft.enabled || canConnect)
-
-  function edit(next: Partial<Draft>) {
-    if (state.kind === 'ready') setState({ ...state, draft: { ...draft, ...next } })
-    setNotice(undefined)
-  }
+  const { hasApiKey } = state.saved
+  const canSave = Boolean(apiKey.trim())
 
   async function submit(action: 'test' | 'save') {
     const signal = lifecycle.current?.signal
@@ -113,10 +98,10 @@ function ModelSettingsForm({ load, save, test, onSaved }: ModelSettingsActions &
     setNotice(undefined)
     try {
       if (action === 'test') {
-        await test(draft, signal)
-        if (!signal.aborted) setNotice({ ok: true, text: '连接成功，可以访问该模型。' })
+        await test({ apiKey }, signal)
+        if (!signal.aborted) setNotice({ ok: true, text: '连接成功，可以读取 OpenAI 模型列表。' })
       } else {
-        await save(draft, signal)
+        await save({ apiKey }, signal)
         if (!signal.aborted) onSaved()
       }
     } catch (error) {
@@ -140,54 +125,35 @@ function ModelSettingsForm({ load, save, test, onSaved }: ModelSettingsActions &
         <strong>OpenAI</strong>
         <span>官方 API</span>
       </div>
-      <label className="ha-settings-field" htmlFor={modelId}>
-        模型 ID
-        <Input
-          id={modelId}
-          value={draft.model}
-          placeholder="填写模型 ID"
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={200}
-          disabled={Boolean(busy)}
-          onChange={(e) => edit({ model: e.target.value })}
-        />
-      </label>
-      <a
-        className="ha-settings-link"
-        href="https://developers.openai.com/api/docs/models"
-        target="_blank"
-        rel="noreferrer"
-      >
-        查看 OpenAI 模型 <ExternalLink size={12} />
-      </a>
       <label className="ha-settings-field" htmlFor={keyId}>
         API Key
         <Input
           id={keyId}
           type="password"
-          value={draft.apiKey}
+          value={apiKey}
           placeholder={hasApiKey ? '已保存，留空沿用' : '输入 OpenAI API Key'}
           autoComplete="off"
           spellCheck={false}
           aria-describedby={keyHint}
           maxLength={4096}
           disabled={Boolean(busy)}
-          onChange={(e) => edit({ apiKey: e.target.value })}
+          onChange={(e) => {
+            setApiKey(e.target.value)
+            setNotice(undefined)
+          }}
         />
       </label>
       <p className="ha-settings-hint" id={keyHint}>
-        密钥保存在本机 Hala 服务中。
+        密钥保存在本机。保存后可在输入框左下角选择模型。
       </p>
-      <label className="ha-settings-enable">
-        <input
-          type="checkbox"
-          checked={draft.enabled}
-          disabled={Boolean(busy)}
-          onChange={(e) => edit({ enabled: e.target.checked })}
-        />
-        新任务使用 OpenAI
-      </label>
+      <a
+        className="ha-settings-link"
+        href="https://platform.openai.com/api-keys"
+        target="_blank"
+        rel="noreferrer"
+      >
+        获取 OpenAI API Key <ExternalLink size={12} />
+      </a>
       {notice &&
         (notice.ok ? (
           <output className="ha-settings-success">{notice.text}</output>
@@ -195,7 +161,7 @@ function ModelSettingsForm({ load, save, test, onSaved }: ModelSettingsActions &
           <Alert>{notice.text}</Alert>
         ))}
       <div className="ha-settings-actions">
-        <Button disabled={!canConnect || Boolean(busy)} onClick={() => void submit('test')}>
+        <Button disabled={(!hasApiKey && !canSave) || Boolean(busy)} onClick={() => void submit('test')}>
           {busy === 'test' ? '正在测试…' : '测试连接'}
         </Button>
         <Button type="submit" variant="primary" disabled={!canSave || Boolean(busy)}>
