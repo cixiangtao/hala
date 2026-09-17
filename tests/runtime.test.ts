@@ -12,6 +12,7 @@ import { listOpenAIModels, openAIPlugin } from '@hala/plugin-openai'
 import { webServer } from '@hala/server'
 import { SessionBusy } from '@hala/core'
 import type { AgentEvent } from '@hala/core'
+import type { RuntimeInfo } from '@hala/protocol'
 import { openModelSettings } from '../apps/server/src/model-settings.ts'
 
 const directory = fileURLToPath(new URL('../examples/notes/', import.meta.url))
@@ -150,7 +151,9 @@ await test('网页选择每轮的 OpenAI 模型，当前工具批次使用同一
   assert.equal(runtime.profile, 'scripted')
   const applied = await post(route, initial)
   assert.equal(applied.status, 200)
-  assert.equal((await applied.json()).profile, 'scripted')
+  const configured = (await applied.json()) as RuntimeInfo
+  assert.equal(configured.profile, 'scripted')
+  assert.deepEqual(configured.modelSettings, { provider: 'openai', hasApiKey: true })
   assert.equal((await stat(settingsPath)).mode & 0o777, 0o600)
   assert.deepEqual(await (await fetch(url + route)).json(), {
     provider: 'openai',

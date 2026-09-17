@@ -650,9 +650,29 @@
     font-size: 12px;
   }
 
-  .ha-model-message .ha-button {
-    margin-top: 6px;
-    min-height: 30px;
+  .ha-model-footer {
+    padding-top: 5px;
+    border-top: 1px solid var(--hala-border);
+  }
+
+  .ha-model-extra {
+    align-self: flex-start;
+    min-height: 32px;
+    color: var(--hala-muted);
+    font-size: 12px;
+  }
+
+  .ha-model-custom {
+    gap: 8px;
+    padding: 9px;
+  }
+
+  .ha-model-custom label {
+    font-weight: 600;
+  }
+
+  .ha-model-custom .ha-primary {
+    align-self: flex-end;
   }
 
   .ha-composer-actions {
@@ -1210,7 +1230,8 @@
     }
 
     .ha-settings-field .ha-input,
-    .ha-model-search .ha-input {
+    .ha-model-search .ha-input,
+    .ha-model-custom .ha-input {
       font-size: 16px;
     }
 

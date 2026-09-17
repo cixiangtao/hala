@@ -1,6 +1,6 @@
 import { readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { listOpenAIModels, type OpenAIConfig } from '@hala/plugin-openai'
-import type { ModelCatalog, ModelSettings } from '@hala/protocol'
+import { isModelId, type ModelCatalog, type ModelSettings } from '@hala/protocol'
 
 export class ModelSettingsError extends Error {}
 
@@ -23,8 +23,7 @@ function restore(input: unknown): OpenAIConfig {
         : 'enabled' in input && input.enabled === true && 'model' in input
           ? input.model
           : undefined
-    if (apiKey && typeof model === 'string' && /^[\w.:-]{1,200}$/.test(model))
-      return { apiKey, defaultModel: model }
+    if (apiKey && isModelId(model)) return { apiKey, defaultModel: model }
   }
   return { apiKey }
 }

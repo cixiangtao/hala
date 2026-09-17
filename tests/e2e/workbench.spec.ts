@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import type { ModelSettings, ModelSettingsUpdate, RunRequest } from '@hala/protocol'
+import type { ModelSettings, ModelSettingsUpdate, RunRequest, RuntimeInfo } from '@hala/protocol'
 
 test('运行、回看、切换会话及刷新', async ({ page }) => {
   await page.goto('/')
@@ -68,10 +68,18 @@ test('手机独立面板、主题与键盘退出', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
-test('在手机上保存密钥，从输入框选择并切换本轮模型', async ({ page }) => {
+test('在手机上保存密钥，使用本地预设和自定义模型切换本轮', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 })
   let saved: ModelSettings = { provider: 'openai', hasApiKey: false }
   const sent: RunRequest[] = []
+  let remoteCatalogRequests = 0
+  const runtimeInfo = (): RuntimeInfo => ({
+    profile: 'scripted',
+    modelSettings: saved,
+    workspace: 'notes',
+    tools: [],
+  })
+  await page.route('**/api/config', (route) => route.fulfill({ json: runtimeInfo() }))
   await page.route('**/api/model-settings**', async (route) => {
     const request = route.request()
     if (request.method() === 'GET') return route.fulfill({ json: saved })
@@ -82,16 +90,12 @@ test('在手机上保存密钥，从输入框选择并切换本轮模型', async
       return route.fulfill({ json: { ok: true } })
     }
     saved = { ...saved, hasApiKey: Boolean(draft.apiKey || saved.hasApiKey) }
-    return route.fulfill({ json: { profile: 'scripted', workspace: 'notes', tools: [] } })
+    return route.fulfill({ json: runtimeInfo() })
   })
-  await page.route('**/api/models', (route) =>
-    route.fulfill({
-      json: {
-        configured: saved.hasApiKey,
-        models: saved.hasApiKey ? ['fixture-first', 'fixture-second', 'fixture-second-snapshot'] : [],
-      },
-    }),
-  )
+  await page.route('**/api/models', (route) => {
+    remoteCatalogRequests++
+    return route.abort()
+  })
   await page.route('**/api/sessions/*/runs', (route) => {
     sent.push(route.request().postDataJSON() as RunRequest)
     return route.fulfill({ status: 202, json: { id: 'fixture-run-' + sent.length } })
@@ -120,28 +124,39 @@ test('在手机上保存密钥，从输入框选择并切换本轮模型', async
 
   await picker.click()
   const menu = page.getByRole('dialog', { name: '选择模型' })
-  await menu.getByRole('button', { name: 'fixture-first', exact: true }).click()
+  await menu.getByRole('button', { name: 'GPT-5.4', exact: true }).click()
   await page.getByRole('textbox', { name: '任务内容' }).fill('第一轮')
   await page.getByRole('button', { name: '发送任务' }).click()
-  await expect.poll(() => sent[0]?.model).toBe('fixture-first')
+  await expect.poll(() => sent[0]?.model).toBe('gpt-5.4')
   await expect(page).toHaveURL(/session=/)
   await picker.click()
   const search = menu.getByRole('searchbox', { name: '搜索模型' })
-  await search.fill('second')
-  await expect(menu.getByRole('button', { name: 'fixture-second', exact: true })).toBeVisible()
+  await search.fill('5.4')
+  await expect(menu.getByRole('button', { name: 'GPT-5.4 mini', exact: true })).toBeVisible()
   await search.press('Enter')
   await expect(menu).toBeVisible()
-  await search.fill('fixture-second')
+  await search.fill('gpt-5.4-mini')
   await search.press('Enter')
-  await expect(picker).toContainText('fixture-second')
+  await expect(picker).toContainText('GPT-5.4 mini')
   expect(sent).toHaveLength(1)
   await page.getByRole('textbox', { name: '任务内容' }).fill('第二轮')
   await page.getByRole('button', { name: '发送任务' }).click()
-  await expect.poll(() => sent[1]?.model).toBe('fixture-second')
+  await expect.poll(() => sent[1]?.model).toBe('gpt-5.4-mini')
 
   await page.reload()
-  await expect(picker).toContainText('fixture-second')
+  await expect(picker).toContainText('GPT-5.4 mini')
+  await picker.click()
+  await menu.getByRole('button', { name: '其他模型 ID' }).click()
+  const custom = menu.getByLabel('OpenAI 模型 ID')
+  await expect(custom).toBeFocused()
+  await custom.fill('ft:gpt-4.1-mini:fixture-team::example')
+  await custom.press('Enter')
+  await expect(picker).toContainText('ft:gpt-4.1-mini:fixture-team::example')
+  await page.getByRole('textbox', { name: '任务内容' }).fill('第三轮')
+  await page.getByRole('button', { name: '发送任务' }).click()
+  await expect.poll(() => sent[2]?.model).toBe('ft:gpt-4.1-mini:fixture-team::example')
   await picker.click()
   await menu.getByRole('button', { name: '本地测试模式', exact: true }).click()
   await expect(picker).toContainText('本地测试模式')
+  expect(remoteCatalogRequests).toBe(0)
 })

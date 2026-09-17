@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Runtime } from '@hala/core'
-import type { RunRequest, RuntimeInfo } from '@hala/protocol'
+import { isModelId, type RunRequest, type RuntimeInfo } from '@hala/protocol'
 import { follow } from './stream.ts'
 import { ModelUnavailable, SessionBusy } from '@hala/core'
 import { ModelSettingsError, type ModelSettingsStore } from './model-settings.ts'
@@ -37,7 +37,7 @@ async function runFrom(req: IncomingMessage): Promise<RunRequest> {
   )
     throw new ModelSettingsError('请输入 1 至 8000 字的问题')
   const model = 'model' in value ? value.model : undefined
-  if (model !== undefined && model !== null && (typeof model !== 'string' || !/^[\w.:-]{1,200}$/.test(model)))
+  if (model !== undefined && model !== null && !isModelId(model))
     throw new ModelSettingsError('模型选择无效。')
   return { prompt: value.prompt.trim(), model }
 }
@@ -46,6 +46,7 @@ export function webServer(runtime: Runtime, assets: string, settings?: ModelSett
   const config = (): RuntimeInfo => ({
     profile: runtime.profile,
     model: runtime.modelName,
+    modelSettings: settings?.public(),
     workspace: runtime.workspace,
     tools: runtime.tools,
   })

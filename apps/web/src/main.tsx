@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type {
   Change,
-  ModelCatalog,
   ModelSettings,
   ModelSettingsUpdate,
   RuntimeInfo,
@@ -28,9 +27,9 @@ import {
 } from '@hala/ui'
 import '@hala/ui/styles.css'
 import { api, applyChange } from './api'
+import { openAIModels } from './model-catalog'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : '服务连接失败')
-const loadModels = (signal: AbortSignal) => api<ModelCatalog>('models', undefined, signal)
 const loadModelSettings = (signal: AbortSignal) => api<ModelSettings>('model-settings', undefined, signal)
 async function testModelSettings(draft: ModelSettingsUpdate, signal: AbortSignal) {
   await api('model-settings/test', draft, signal)
@@ -39,7 +38,8 @@ async function testModelSettings(draft: ModelSettingsUpdate, signal: AbortSignal
 function App() {
   const [info, setInfo] = useState<RuntimeInfo>()
   const [modelPreference, setModelPreference] = useState(() => localStorage.getItem('hala.model'))
-  const model = (modelPreference ?? info?.model) || null
+  const modelsConfigured = info?.modelSettings?.hasApiKey === true
+  const model = modelsConfigured ? (modelPreference ?? info?.model) || null : null
   const [items, setItems] = useState<SessionSummary[]>([])
   const [id, setId] = useState(() => new URL(location.href).searchParams.get('session'))
   const [session, setSession] = useState<Session>()
@@ -209,7 +209,8 @@ function App() {
               leadingControl={
                 <ModelPicker
                   value={model}
-                  load={loadModels}
+                  configured={modelsConfigured}
+                  models={openAIModels}
                   onChange={(next) => {
                     const preference = next ?? ''
                     localStorage.setItem('hala.model', preference)

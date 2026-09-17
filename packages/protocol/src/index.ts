@@ -34,6 +34,7 @@ export interface SessionSummary {
 export interface RuntimeInfo {
   profile: Profile
   model?: string
+  modelSettings?: ModelSettings
   workspace: string
   tools: { name: string; description: string }[]
 }
@@ -58,6 +59,11 @@ export interface ModelCatalog {
 export interface RunRequest {
   prompt: string
   model?: string | null
+}
+
+/** The model ID syntax accepted by the run API, including OpenAI fine-tuned IDs. */
+export function isModelId(value: unknown): value is string {
+  return typeof value === 'string' && /^[\w.:-]{1,200}$/.test(value)
 }
 
 export interface Change {
