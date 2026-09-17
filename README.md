@@ -19,9 +19,9 @@ pnpm dev
 
 ## 模型与工作区
 
-从顶栏打开「模型设置」，填入支持 Chat Completions 函数调用的模型 ID 和 OpenAI API Key。可先点击「测试连接」检查当前密钥能否读取模型元数据，再勾选「新任务使用 OpenAI」并保存。每轮开始时选定模型，之后的工具调用沿用该轮的设置。模型循环最多发出八次模型请求。[OpenAI 模型目录](https://developers.openai.com/api/docs/models)
+从顶栏打开「模型设置」，填写 OpenAI API Key。可点击「测试连接」检查密钥能否读取模型列表。保存后，点击输入框左下角的模型菜单，搜索并选择模型。工作台记住当前浏览器的选择，也可在同一会话里随时切换。每轮任务及其工具调用使用发送时选定的模型。模型循环最多发出八次模型请求。[OpenAI 模型列表接口](https://developers.openai.com/api/reference/resources/models/methods/list)
 
-本机服务持久化模型设置和密钥，页面重新打开时显示已保存状态。留空会沿用已保存的 API Key。取消勾选「新任务使用 OpenAI」并保存，接下来的任务使用本地测试模式。
+本机服务持久化密钥，页面重新打开时显示已保存状态。模型菜单提供「本地测试模式」。实际调用需选择支持 Chat Completions 函数调用的 OpenAI 模型。
 
 如需调整启动参数，可将 `.env.example` 复制为 `.env`，填写下列选项并重启服务。
 
@@ -92,12 +92,13 @@ export function Example() {
 ### 本地 API
 
 - `GET /api/config` 返回生效的循环、模型名、工作区和工具说明。
-- `GET /api/model-settings` 返回模型、启用状态及密钥是否已保存。
-- `POST /api/model-settings` 保存配置并返回生效的运行配置，`POST /api/model-settings/test` 使用当前表单内容验证连接。请求字段为 `model`、`enabled` 和可选的 `apiKey`。
+- `GET /api/model-settings` 返回服务商及密钥是否已保存。
+- `POST /api/model-settings` 保存 `apiKey` 并返回运行配置，`POST /api/model-settings/test` 测试密钥能否读取列表。
+- `GET /api/models` 返回当前密钥可见的对话模型。
 - `GET /api/sessions` 列出已有任务的会话，`POST /api/sessions` 创建会话。
 - `GET /api/sessions/:id` 读取带 `cursor` 的快照。
 - `GET /api/sessions/:id/events?after=<cursor>` 先回放缺失事件，再持续推送。浏览器重连时使用 `Last-Event-ID`。
-- `POST /api/sessions/:id/runs` 接受 `{"prompt":"这个项目怎么启动？"}`，返回 HTTP 202 和运行 ID。
+- `POST /api/sessions/:id/runs` 接受 `prompt` 和可选的 `model`，返回 HTTP 202 和运行 ID。传模型 ID 指定本轮模型，传 `null` 使用本地测试，省略则使用运行时默认值。
 - `POST /api/sessions/:id/runs/:runId/cancel` 停止指定运行。同一会话同一时间只执行一个任务。
 
 POST 使用 `application/json`。运行记录区分完整回答、工具返回、失败和取消。模型中途输出文字并请求工具时，循环会执行工具，再把结果交回模型。
