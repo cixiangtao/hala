@@ -86,12 +86,14 @@ export function Popover({
   open,
   onOpenChange,
   label,
+  className,
 }: {
   trigger: ReactNode
   children: ReactNode
   open: boolean
   onOpenChange: (open: boolean) => void
   label: string
+  className?: string
 }) {
   const container = useContext(PortalTarget)
   return (
@@ -99,7 +101,7 @@ export function Popover({
       <P.Trigger asChild>{trigger}</P.Trigger>
       <P.Portal container={container}>
         <P.Content
-          className="ha-popover"
+          className={cn('ha-popover', className)}
           aria-label={label}
           side="top"
           align="start"

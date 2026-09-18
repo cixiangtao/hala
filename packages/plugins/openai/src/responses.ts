@@ -1,0 +1,71 @@
+import type OpenAI from 'openai'
+import type { ResponseInput } from 'openai/resources/responses/responses'
+import { toResponseInputItems } from 'openai/lib/responses/ResponseInputItems'
+import type { Message, ModelService, ReasoningEffort } from '@hala/core'
+
+function serialize(message: Message): ResponseInput {
+  switch (message.role) {
+    case 'user':
+      return [{ role: 'user', content: message.text }]
+    case 'assistant':
+      return [{ role: 'assistant', phase: 'final_answer', content: message.text }]
+    case 'tool':
+      return [{ type: 'function_call_output', call_id: message.id, output: message.text }]
+    case 'request': {
+      const items: ResponseInput = []
+      if (message.text) items.push({ role: 'assistant', phase: 'commentary', content: message.text })
+      for (const call of message.calls) {
+        items.push({ type: 'function_call', call_id: call.id, name: call.name, arguments: call.args })
+      }
+      return items
+    }
+  }
+}
+
+/** Keeps native response items in memory for the tool loop of one run. */
+export function responsesModel(
+  client: OpenAI,
+  model: string,
+  instructions: string,
+  reasoningEffort?: ReasoningEffort,
+): ModelService {
+  const input: ResponseInput = []
+  let nextMessage = 0
+  return {
+    async decide(messages, tools, signal) {
+      input.push(...messages.slice(nextMessage).flatMap(serialize))
+      const response = await client.responses.create(
+        {
+          model,
+          instructions,
+          store: false,
+          reasoning: reasoningEffort ? { effort: reasoningEffort } : undefined,
+          input,
+          tools: tools.map((tool) => ({ type: 'function', strict: false, ...tool })),
+        },
+        { signal, timeout: 300_000 },
+      )
+      if (response.status !== 'completed') {
+        const reason = response.incomplete_details?.reason ?? response.status ?? '未知'
+        throw new Error('模型未返回完整回答，结束原因：' + reason)
+      }
+      const calls = response.output
+        .filter((item) => item.type === 'function_call')
+        .map(({ call_id, name, arguments: args }) => ({ id: call_id, name, args }))
+      const text = response.output
+        .flatMap((item) => {
+          if (item.type !== 'message' || (!calls.length && item.phase === 'commentary')) return []
+          return item.content.map((part) => (part.type === 'output_text' ? part.text : part.refusal))
+        })
+        .join('\n')
+      if (calls.length) {
+        // Preserve encrypted reasoning and assistant phases. The core's next message is the same tool batch.
+        input.push(...toResponseInputItems(response.output))
+        nextMessage = messages.length + 1
+        return { kind: 'tools', text, calls }
+      }
+      if (text.trim()) return { kind: 'answer', text }
+      throw new Error('模型未返回最终回答。')
+    },
+  }
+}

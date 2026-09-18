@@ -26,13 +26,20 @@ async function execute(
 }
 
 /** Binds a model to the complete tool-call loop for a single run. */
-export function createModelLoop({ service: model, name }: ModelSelection, tools: ToolService): LoopService {
+export function createModelLoop(
+  { service: model, name, reasoningEffort }: ModelSelection,
+  tools: ToolService,
+): LoopService {
+  const modelDetails = [name, reasoningEffort && '推理 ' + reasoningEffort].filter(Boolean).join(' · ')
   return {
     async *run({ prompt, history, signal }) {
       const messages: Message[] = [...history, { role: 'user', text: prompt }]
       for (let step = 1; step <= 8; step++) {
         signal.throwIfAborted()
-        yield { kind: 'step', text: '模型请求 ' + step + (step === 1 && name ? ' · ' + name : '') }
+        yield {
+          kind: 'step',
+          text: '模型请求 ' + step + (step === 1 && modelDetails ? ' · ' + modelDetails : ''),
+        }
         const decision = await model.decide(messages, tools.catalog, signal)
         signal.throwIfAborted()
         if (decision.kind === 'answer') {

@@ -1,4 +1,14 @@
-import type { Profile, ToolRequest, Run, Session, AgentEvent, SessionSummary, Change } from '@hala/protocol'
+import type {
+  Profile,
+  ToolRequest,
+  Run,
+  Session,
+  AgentEvent,
+  SessionSummary,
+  Change,
+  ReasoningEffort,
+  ModelRunOptions,
+} from '@hala/protocol'
 export type { Profile, ToolRequest, Run, Session, AgentEvent } from '@hala/protocol'
 import type { Context } from 'cordis'
 
@@ -28,12 +38,13 @@ export interface ModelService {
 /** A model instance and its public identifier, held for the full duration of one run. */
 export interface ModelSelection {
   name?: string
+  reasoningEffort?: ReasoningEffort
   service: ModelService
 }
 
 /** Selects the configured model for a new run, or delegates to the default loop when unset. */
 export interface ModelProvider {
-  current(name?: string): ModelSelection | undefined
+  current(name?: string, options?: ModelRunOptions): ModelSelection | undefined
 }
 
 export interface LoopInput {

@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Runtime } from '@hala/core'
-import { isModelId, type RunRequest, type RuntimeInfo } from '@hala/protocol'
+import { isModelId, isReasoningEffort, type RunRequest, type RuntimeInfo } from '@hala/protocol'
 import { follow } from './stream.ts'
 import { ModelUnavailable, SessionBusy } from '@hala/core'
 import { ModelSettingsError, type ModelSettingsStore } from './model-settings.ts'
@@ -39,7 +39,10 @@ async function runFrom(req: IncomingMessage): Promise<RunRequest> {
   const model = 'model' in value ? value.model : undefined
   if (model !== undefined && model !== null && !isModelId(model))
     throw new ModelSettingsError('模型选择无效。')
-  return { prompt: value.prompt.trim(), model }
+  const reasoningEffort = 'reasoningEffort' in value ? value.reasoningEffort : undefined
+  if (reasoningEffort !== undefined && (model === null || !isReasoningEffort(reasoningEffort)))
+    throw new ModelSettingsError('推理强度无效。')
+  return { prompt: value.prompt.trim(), model, reasoningEffort }
 }
 
 export function webServer(runtime: Runtime, assets: string, settings?: ModelSettingsStore) {
@@ -103,8 +106,8 @@ export function webServer(runtime: Runtime, assets: string, settings?: ModelSett
         if (!session) return send(res, 404, { error: '会话不存在' })
         if (method === 'GET' && !action) return send(res, 200, session)
         if (method === 'POST' && action === 'runs' && !cancelId) {
-          const { prompt, model } = await runFrom(req)
-          const job = runtime.start(id, prompt, model)
+          const { prompt, model, reasoningEffort } = await runFrom(req)
+          const job = runtime.start(id, prompt, model, { reasoningEffort })
           job.done.catch((error) => console.error('会话写入失败', error))
           return send(res, 202, { id: job.id })
         }

@@ -1,12 +1,14 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { ArrowLeft, Check, ChevronDown, Cpu, Plus, Search, Terminal } from 'lucide-react'
-import { isModelId } from '@hala/protocol'
+import { isModelId, type ReasoningEffort } from '@hala/protocol'
 import { Button, Input, Popover } from './primitives.js'
 
-/** A model alias and its display label. The host supplies the catalog. */
+/** A model alias and the capabilities available to the composer. The host supplies the catalog. */
 export interface ModelOption {
   id: string
   label: string
+  description?: string
+  reasoningEfforts?: readonly ReasoningEffort[]
 }
 
 interface ModelPickerProps {
@@ -18,38 +20,132 @@ interface ModelPickerProps {
 
 const localMode = '本地测试模式'
 
+function moveOptionFocus(event: KeyboardEvent<HTMLButtonElement>, beforeFirst?: () => void) {
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+  event.preventDefault()
+  const item = event.currentTarget.parentElement
+  const next = event.key === 'ArrowDown' ? item?.nextElementSibling : item?.previousElementSibling
+  if (next) next.querySelector('button')?.focus()
+  else if (event.key === 'ArrowUp') beforeFirst?.()
+}
+
 /** Selects the model for the next submitted task. Null means the local test loop. */
-export function ModelPicker({ value, models, configured, onChange }: ModelPickerProps) {
+export function ModelPicker({
+  value,
+  models,
+  configured,
+  onChange,
+  reasoningEffort,
+  onReasoningEffortChange,
+}: ModelPickerProps & {
+  reasoningEffort?: ReasoningEffort
+  onReasoningEffortChange?: (value?: ReasoningEffort) => void
+}) {
   const [open, setOpen] = useState(false)
-  const label = models.find(({ id }) => id === value)?.label ?? value ?? localMode
+  const selected = models.find(({ id }) => id === value)
+  const label = selected?.label ?? value ?? localMode
+  const efforts = selected?.reasoningEfforts
+  return (
+    <div className="ha-model-controls">
+      <Popover
+        label="选择模型"
+        open={open}
+        onOpenChange={setOpen}
+        trigger={
+          <Button
+            className="ha-model-trigger"
+            variant="ghost"
+            aria-label={'选择模型，当前 ' + label}
+            title={value ?? label}
+          >
+            {value ? <Cpu size={15} /> : <Terminal size={15} />}
+            <span>{label}</span>
+            <ChevronDown size={13} />
+          </Button>
+        }
+      >
+        {open && (
+          <ModelOptions
+            value={value}
+            models={models}
+            configured={configured}
+            onChange={(id) => {
+              onChange(id)
+              setOpen(false)
+            }}
+          />
+        )}
+      </Popover>
+      {configured && efforts?.length && onReasoningEffortChange ? (
+        <ReasoningPicker
+          key={value}
+          value={reasoningEffort && efforts.includes(reasoningEffort) ? reasoningEffort : undefined}
+          options={efforts}
+          onChange={onReasoningEffortChange}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+const effortLabels: Record<ReasoningEffort, string> = {
+  none: '关闭',
+  minimal: '最小',
+  low: '低',
+  medium: '中',
+  high: '高',
+  xhigh: '极高',
+  max: '最高',
+}
+
+function ReasoningPicker({
+  value,
+  options,
+  onChange,
+}: {
+  value?: ReasoningEffort
+  options: readonly ReasoningEffort[]
+  onChange: (value?: ReasoningEffort) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const label = value ? effortLabels[value] : '默认'
   return (
     <Popover
-      label="选择模型"
+      label="推理强度"
+      className="ha-reasoning-popover"
       open={open}
       onOpenChange={setOpen}
       trigger={
         <Button
-          className="ha-model-trigger"
+          className="ha-model-trigger ha-reasoning-trigger"
           variant="ghost"
-          aria-label={'选择模型，当前 ' + label}
-          title={value ?? label}
+          aria-label={'推理强度，当前 ' + label}
         >
-          {value ? <Cpu size={15} /> : <Terminal size={15} />}
-          <span>{label}</span>
+          <span>推理 · {label}</span>
           <ChevronDown size={13} />
         </Button>
       }
     >
       {open && (
-        <ModelOptions
-          value={value}
-          models={models}
-          configured={configured}
-          onChange={(id) => {
-            onChange(id)
-            setOpen(false)
-          }}
-        />
+        <ul className="ha-model-options ha-reasoning-options" aria-label="可选推理档位">
+          {[undefined, ...options].map((effort) => (
+            <li key={effort ?? 'default'}>
+              <Button
+                variant="ghost"
+                className="ha-model-option"
+                aria-pressed={value === effort}
+                onKeyDown={moveOptionFocus}
+                onClick={() => {
+                  onChange(effort)
+                  setOpen(false)
+                }}
+              >
+                <span>{effort ? effortLabels[effort] : '默认'}</span>
+                {value === effort && <Check size={15} />}
+              </Button>
+            </li>
+          ))}
+        </ul>
       )}
     </Popover>
   )
@@ -92,15 +188,6 @@ function ModelOptions({ value, models, configured, onChange }: ModelPickerProps)
     }
   }
 
-  function moveOption(event: KeyboardEvent<HTMLButtonElement>) {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-    event.preventDefault()
-    const item = event.currentTarget.parentElement
-    const next = event.key === 'ArrowDown' ? item?.nextElementSibling : item?.previousElementSibling
-    if (next) next.querySelector('button')?.focus()
-    else if (event.key === 'ArrowUp') input.current?.focus()
-  }
-
   if (custom)
     return (
       <CustomModel
@@ -126,7 +213,7 @@ function ModelOptions({ value, models, configured, onChange }: ModelPickerProps)
       </div>
       <div className="ha-model-results">
         <ul ref={options} className="ha-model-options" aria-label="可选模型">
-          {visible.map(({ id, label }) => (
+          {visible.map(({ id, label, description }) => (
             <li key={id ?? ''}>
               <Button
                 variant="ghost"
@@ -134,10 +221,13 @@ function ModelOptions({ value, models, configured, onChange }: ModelPickerProps)
                 title={id ?? label}
                 aria-pressed={value === id}
                 onClick={() => onChange(id)}
-                onKeyDown={moveOption}
+                onKeyDown={(event) => moveOptionFocus(event, () => input.current?.focus())}
               >
                 {id ? <Cpu size={14} /> : <Terminal size={14} />}
-                <span>{label}</span>
+                <span className="ha-model-option-label">
+                  <span>{label}</span>
+                  {description && <small>{description}</small>}
+                </span>
                 {value === id && <Check size={15} />}
               </Button>
             </li>
@@ -193,7 +283,7 @@ function CustomModel({
         autoComplete="off"
         spellCheck={false}
         maxLength={200}
-        placeholder="例如 gpt-5.2"
+        placeholder="例如 gpt-6.2-sol"
       />
       <Button variant="primary" disabled={!valid} onClick={() => onChoose(model)}>
         使用模型

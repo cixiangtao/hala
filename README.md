@@ -20,8 +20,8 @@ corepack pnpm start
 ### 使用 OpenAI
 
 1. 打开顶栏「模型设置」，填写 OpenAI API Key。点击「测试连接」可验证密钥能否访问 OpenAI 的模型列表，再保存设置。
-2. 在输入框左下角选择模型，或用「其他模型 ID」输入你的账号可用的模型。所选模型需要支持 Chat Completions 函数调用。
-3. 发送任务。模型在任务提交时确定，同一会话可在下一轮切换模型。
+2. 在输入框左下角选择模型。预设包含 GPT-6.2 Astra、GPT-6.2 Sol、GPT-6.1 Terra 和 GPT-6 Luna。也可以用「其他模型 ID」输入账号有权访问、支持函数调用的模型。[OpenAI 模型目录](https://developers.openai.com/api/docs/models)
+3. 在模型旁边选择推理强度。预设仅显示模型支持的档位，选「默认」时由 OpenAI 决定档位。浏览器按模型记住选择，提交任务时固定本轮的模型和强度。
 
 密钥保存在本机数据目录的 `.model-settings.json`，设置接口只向网页返回配置状态。模型菜单读取[随前端发布的预设](apps/web/src/model-catalog.ts)，浏览器会记住上次选择。使用 OpenAI 时，请求会包含当前任务、此前成功完成的对话轮次和本轮相关工具结果。
 
@@ -59,7 +59,7 @@ flowchart TB
     Runtime --> Loop
     Loop <-->|"模型模式 · 请求决策"| Adapter
     Loop <-->|"工具调用与结果"| Tools
-    Adapter -->|"Chat Completions"| OpenAI["OpenAI API"]
+    Adapter -->|"Responses 或 Chat Completions"| OpenAI["OpenAI API"]
     Tools -->|"只读访问"| Workspace["本地工作区"]
 ```
 
@@ -67,7 +67,7 @@ flowchart TB
 
 1. **提交与订阅。** 网页通过 HTTP 提交任务，并通过 SSE 接收运行事件。服务端先持久化事件，浏览器重连时按事件游标补齐缺失记录。
 2. **决策与执行。** 在模型模式下，OpenAI 适配器把模型响应转换为工具请求或回答。模型请求工具时，运行循环执行调用、记录参数和结果，再把结果交回模型。
-3. **结束任务。** 适配器收到带非空文本、无工具请求的 `stop` 响应后，循环写入最终回答。八次模型请求后仍未得到最终回答时，运行以错误结束。同一会话一次只执行一个任务，也可以取消当前任务。
+3. **结束任务。** OpenAI 返回完成状态和非空的最终文本，且当前没有工具请求时，适配器交回最终回答。八次请求后仍未得到最终回答时，运行以错误结束。同一会话一次只执行一个任务，也可以取消当前任务。
 
 ### 仓库结构
 
@@ -85,7 +85,7 @@ flowchart TB
 服务端在[启动入口](apps/server/src/main.ts)装配插件。核心的 [`createRuntime`](packages/core/src/runtime.ts) 通过 `plugins` 配置将以下服务注入 Cordis。
 
 - `sessions`、`tools`、`loop` 分别替换会话存储、工具集和运行循环。默认实现使用 SQLite、只读工作区工具和固定测试循环。
-- `modelProvider` 按模型 ID 提供本轮的 `ModelService`。OpenAI 适配器是一个独立的 workspace 包，可参考它的[实现](packages/plugins/openai/src/index.ts)接入其他服务商。使用 `model` 也可以为模型模式注入单个模型服务。
+- `modelProvider` 按模型 ID 和生成设置提供本轮的 `ModelService`。OpenAI 插件对 GPT-6 系列使用 Responses API，其余模型沿用 Chat Completions。使用 `model` 也可以为模型模式注入单个模型服务。[OpenAI 适配器](packages/plugins/openai/src/index.ts)
 
 安装依赖后，将下面的示例保存为仓库根目录的 `example.ts`，运行 `node example.ts` 即可查看一轮任务的完整事件。
 
@@ -128,7 +128,7 @@ try {
 | `POST /api/sessions/:id/runs`                 | 提交任务，返回 HTTP 202 和运行 ID              |
 | `POST /api/sessions/:id/runs/:runId/cancel`   | 取消正在执行的任务                             |
 
-POST 使用 `application/json`。提交任务时传入 `prompt` 和可选的 `model`。模型 ID 字符串指定本轮模型，`null` 启用本地测试模式，省略则使用运行时默认值。
+POST 使用 `application/json`。提交任务时传入 `prompt` 和可选的 `model`。模型 ID 字符串指定本轮模型，`null` 启用本地测试模式，省略则使用运行时默认值。模型模式可选传入 `reasoningEffort`，例如 `high`，档位需与所选模型兼容。
 
 </details>
 

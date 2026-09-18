@@ -546,6 +546,12 @@
     padding-inline: 4px;
   }
 
+  .ha-model-controls {
+    @apply flex items-center;
+    min-width: 0;
+    gap: 2px;
+  }
+
   .ha-model-trigger {
     min-width: 0;
     min-height: 34px;
@@ -560,6 +566,10 @@
     color: var(--hala-text);
   }
 
+  .ha-reasoning-trigger {
+    flex: none;
+  }
+
   .ha-popover {
     z-index: 25;
     display: flex;
@@ -570,6 +580,10 @@
     border-radius: var(--hala-card-radius);
     background: var(--hala-surface);
     color: var(--hala-text);
+  }
+
+  .ha-reasoning-popover {
+    width: min(156px, 100vw - 24px);
   }
 
   .ha-model-menu {
@@ -626,6 +640,13 @@
     list-style: none;
   }
 
+  .ha-reasoning-options {
+    width: 100%;
+    min-height: 0;
+    padding: 7px;
+    overflow: auto;
+  }
+
   .ha-model-option {
     justify-content: flex-start;
     width: 100%;
@@ -641,6 +662,18 @@
     flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+
+  .ha-model-option-label {
+    display: grid;
+    gap: 2px;
+    padding-block: 2px;
+  }
+
+  .ha-model-option-label small {
+    color: var(--hala-muted);
+    font-size: 11px;
+    font-weight: 400;
   }
 
   .ha-model-message {

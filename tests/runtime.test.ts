@@ -12,7 +12,7 @@ import { listOpenAIModels, openAIPlugin } from '@hala/plugin-openai'
 import { webServer } from '@hala/server'
 import { SessionBusy } from '@hala/core'
 import type { AgentEvent } from '@hala/core'
-import type { RuntimeInfo } from '@hala/protocol'
+import type { Run, RuntimeInfo } from '@hala/protocol'
 import { openModelSettings } from '../apps/server/src/model-settings.ts'
 
 const directory = fileURLToPath(new URL('../examples/notes/', import.meta.url))
@@ -59,6 +59,7 @@ await test('网页选择每轮的 OpenAI 模型，当前工具批次使用同一
   const captured: {
     model: string
     auth?: string
+    reasoning_effort?: string
     messages: { role: string; content: string; tool_call_id?: string }[]
   }[] = []
   const endpoint = createServer(async (req, res) => {
@@ -192,9 +193,13 @@ await test('网页选择每轮的 OpenAI 模型，当前工具批次使用同一
   )
   assert.equal(captured[1].messages.at(-1)?.tool_call_id, 'call-read')
   assert.match(captured[1].messages.at(-1)!.content, /node index.mjs/)
-  await runtime.start(session.id, '再确认一下', 'fixture-new').done
+  await runtime.start(session.id, '再确认一下', 'fixture-new', { reasoningEffort: 'low' }).done
   assert.equal(runtime.sessions.get(session.id)!.runs[1].status, 'error')
   assert.ok(captured[2].messages.some((m) => m.role === 'tool' && m.tool_call_id === 'call-read'))
+  assert.deepEqual(
+    captured.map(({ reasoning_effort }) => reasoning_effort),
+    [undefined, undefined, 'low'],
+  )
   assert.deepEqual(
     captured.map(({ model, auth }) => [model, auth]),
     [
@@ -212,6 +217,132 @@ await test('网页选择每轮的 OpenAI 模型，当前工具批次使用同一
     hasApiKey: true,
   })
   assert.equal(runtime.profile, 'scripted')
+})
+
+await test('GPT-6.2 通过 Responses 保持本轮强度、工具结果及加密推理上下文', { timeout: 8000 }, async (t) => {
+  const reasoning = {
+    type: 'reasoning',
+    id: 'rs-fixture',
+    encrypted_content: 'encrypted-fixture',
+    summary: [],
+  }
+  const message = (phase: 'commentary' | 'final_answer', text: string) => ({
+    type: 'message',
+    id: 'msg-' + phase,
+    role: 'assistant',
+    status: 'completed',
+    phase,
+    content: [{ type: 'output_text', text, annotations: [] }],
+  })
+  const call = {
+    type: 'function_call',
+    id: 'fc-fixture',
+    call_id: 'call-read',
+    name: 'read_file',
+    arguments: '{"path":"README.md"}',
+    status: 'completed',
+  }
+  const requests: {
+    model: string
+    store: boolean
+    reasoning?: { effort: string }
+    input: { type?: string; call_id?: string; role?: string; phase?: string; output?: string }[]
+    tools: { type: string; name: string; strict: boolean }[]
+  }[] = []
+  const runtime = await createRuntime({
+    ...base,
+    plugins: {
+      modelProvider: openAIPlugin(() => ({ apiKey: 'fixture-key' }), {
+        async fetch(input, init) {
+          const request = new Request(input, init)
+          assert.equal(request.url, 'https://api.openai.com/v1/responses')
+          requests.push(await request.json())
+          if (requests.length === 1)
+            return Response.json({
+              status: 'completed',
+              output: [reasoning, message('commentary', '读取说明'), call],
+            })
+          if (requests.length === 2)
+            return Response.json({
+              status: 'completed',
+              output: [message('commentary', '正在整理'), message('final_answer', '运行 node index.mjs。')],
+            })
+          return Response.json({
+            status: 'incomplete',
+            incomplete_details: { reason: 'max_output_tokens' },
+            output: [message('final_answer', '尚未完成')],
+          })
+        },
+      }),
+    },
+  })
+  const server = webServer(runtime, directory)
+  const url = await listen(server)
+  t.after(async () => {
+    await close(server)
+    await runtime.close()
+  })
+  const session = runtime.sessions.create()
+  const submit = (data: unknown) =>
+    fetch(url + '/api/sessions/' + session + '/runs', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(data),
+    })
+  assert.equal(
+    (await submit({ prompt: '启动方式', model: 'gpt-6.2-astra', reasoningEffort: 'ultra' })).status,
+    400,
+  )
+  assert.equal((await submit({ prompt: '启动方式', model: null, reasoningEffort: 'high' })).status, 400)
+  assert.equal(requests.length, 0)
+
+  const started = await submit({ prompt: '启动方式', model: 'gpt-6.2-astra', reasoningEffort: 'max' })
+  assert.equal(started.status, 202)
+  const { id } = (await started.json()) as { id: string }
+  const run = await new Promise<Run>((resolve) => {
+    function check() {
+      const latest = runtime.sessions.get(session)?.runs.find((item) => item.id === id)
+      if (latest && latest.status !== 'running') {
+        unsubscribe()
+        resolve(latest)
+      }
+    }
+    const unsubscribe = runtime.sessions.subscribe(session, check)
+    check()
+  })
+  assert.equal(run.status, 'answer')
+  assert.deepEqual(run.events.at(-1), { kind: 'answer', text: '运行 node index.mjs。' })
+  assert.match(run.events[0].text, /gpt-6\.2-astra · 推理 max/)
+  assert.equal(requests.length, 2)
+  for (const request of requests) {
+    assert.equal(request.model, 'gpt-6.2-astra')
+    assert.equal(request.store, false)
+    assert.deepEqual(request.reasoning, { effort: 'max' })
+    assert.ok(
+      request.tools.some((tool) => tool.name === 'read_file' && tool.type === 'function' && !tool.strict),
+    )
+  }
+  const continuation = requests[1].input
+  assert.deepEqual(
+    continuation.find((item) => item.type === 'reasoning'),
+    reasoning,
+  )
+  assert.ok(continuation.some((item) => item.role === 'assistant' && item.phase === 'commentary'))
+  assert.deepEqual(
+    continuation.filter((item) => item.type === 'function_call'),
+    [call],
+  )
+  assert.equal(continuation.at(-1)?.call_id, call.call_id)
+  assert.match(continuation.at(-1)!.output!, /node index.mjs/)
+
+  await runtime.start(session, '再确认一次', 'gpt-6.2-sol').done
+  assert.equal(requests[2].reasoning, undefined)
+  assert.ok(requests[2].input.some((item) => item.phase === 'final_answer'))
+  assert.ok(
+    requests[2].input.some((item) => item.type === 'function_call_output' && item.call_id === call.call_id),
+  )
+  assert.equal(runtime.sessions.get(session)?.runs[1].status, 'error')
+  assert.match(runtime.sessions.get(session)!.runs[1].events.at(-1)!.text, /max_output_tokens/)
 })
 
 await test('旧版设置的密钥可以迁移，启用过的模型保留为默认项', async (t) => {

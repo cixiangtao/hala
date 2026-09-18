@@ -55,10 +55,24 @@ export interface ModelCatalog {
   models: string[]
 }
 
+const reasoningEfforts = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const
+
+export type ReasoningEffort = (typeof reasoningEfforts)[number]
+
+/** Generation settings captured when a run starts. Omitted values use provider defaults. */
+export interface ModelRunOptions {
+  reasoningEffort?: ReasoningEffort
+}
+
 /** An explicit null selects the local loop. An omitted ID uses the runtime default. */
-export interface RunRequest {
+export interface RunRequest extends ModelRunOptions {
   prompt: string
   model?: string | null
+}
+
+/** Checks the wire value. Each model can support a subset of these levels. */
+export function isReasoningEffort(value: unknown): value is ReasoningEffort {
+  return reasoningEfforts.some((effort) => effort === value)
 }
 
 /** The model ID syntax accepted by the run API, including OpenAI fine-tuned IDs. */

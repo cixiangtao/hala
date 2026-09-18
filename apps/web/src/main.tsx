@@ -4,11 +4,13 @@ import type {
   Change,
   ModelSettings,
   ModelSettingsUpdate,
+  ReasoningEffort,
   RuntimeInfo,
   RunRequest,
   Session,
   SessionSummary,
 } from '@hala/protocol'
+import { isReasoningEffort } from '@hala/protocol'
 import {
   ThemeScope,
   Navigation,
@@ -30,6 +32,23 @@ import { api, applyChange } from './api'
 import { openAIModels } from './model-catalog'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : '服务连接失败')
+const effortPreferenceKey = 'hala.reasoningEfforts'
+
+function readEffortPreferences() {
+  const preferences: Partial<Record<string, ReasoningEffort>> = {}
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(effortPreferenceKey) ?? '{}')
+    if (!saved || typeof saved !== 'object') return preferences
+    for (const { id, reasoningEfforts } of openAIModels) {
+      const value = (saved as Record<string, unknown>)[id]
+      if (isReasoningEffort(value) && reasoningEfforts.includes(value)) preferences[id] = value
+    }
+  } catch {
+    // A missing or invalid preference uses the provider default.
+  }
+  return preferences
+}
+
 const loadModelSettings = (signal: AbortSignal) => api<ModelSettings>('model-settings', undefined, signal)
 async function testModelSettings(draft: ModelSettingsUpdate, signal: AbortSignal) {
   await api('model-settings/test', draft, signal)
@@ -38,8 +57,11 @@ async function testModelSettings(draft: ModelSettingsUpdate, signal: AbortSignal
 function App() {
   const [info, setInfo] = useState<RuntimeInfo>()
   const [modelPreference, setModelPreference] = useState(() => localStorage.getItem('hala.model'))
+  const [effortPreferences, setEffortPreferences] = useState(readEffortPreferences)
   const modelsConfigured = info?.modelSettings?.hasApiKey === true
   const model = modelsConfigured ? (modelPreference ?? info?.model) || null : null
+  const preset = openAIModels.find(({ id }) => id === model)
+  const reasoningEffort = preset ? effortPreferences[preset.id] : undefined
   const [items, setItems] = useState<SessionSummary[]>([])
   const [id, setId] = useState(() => new URL(location.href).searchParams.get('session'))
   const [session, setSession] = useState<Session>()
@@ -129,7 +151,7 @@ function App() {
     try {
       const target = origin ?? (await api<{ id: string }>('sessions', {})).id
       if (activeId.current !== origin) return
-      const request: RunRequest = { prompt: text, model }
+      const request: RunRequest = { prompt: text, model, reasoningEffort }
       const job = await api<{ id: string }>('sessions/' + target + '/runs', request)
       if (activeId.current === origin) {
         if (!origin) navigate(target)
@@ -211,6 +233,13 @@ function App() {
                   value={model}
                   configured={modelsConfigured}
                   models={openAIModels}
+                  reasoningEffort={reasoningEffort}
+                  onReasoningEffortChange={(value) => {
+                    if (!preset) return
+                    const next = { ...effortPreferences, [preset.id]: value }
+                    localStorage.setItem(effortPreferenceKey, JSON.stringify(next))
+                    setEffortPreferences(next)
+                  }}
                   onChange={(next) => {
                     const preference = next ?? ''
                     localStorage.setItem('hala.model', preference)
