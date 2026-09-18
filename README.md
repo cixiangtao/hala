@@ -19,9 +19,9 @@ pnpm dev
 
 ## 模型与工作区
 
-从顶栏打开「模型设置」，填写 OpenAI API Key。可点击「测试连接」检查密钥能否读取模型列表。保存后，点击输入框左下角的模型菜单，搜索并选择模型。工作台记住当前浏览器的选择，也可在同一会话里随时切换。每轮任务及其工具调用使用发送时选定的模型。模型循环最多发出八次模型请求。[OpenAI 模型列表接口](https://developers.openai.com/api/reference/resources/models/methods/list)
+从顶栏打开「模型设置」，填写 OpenAI API Key。可点击「测试连接」检查密钥能否读取模型列表。保存后，点击输入框左下角的模型菜单，从随前端发布的常用模型里选择，也可以通过「其他模型 ID」使用账号上的其他模型。工作台记住当前浏览器的选择。同一会话可以随时切换，单轮任务及其工具调用使用发送时选定的模型。模型循环最多发出八次模型请求。[OpenAI 模型列表接口](https://developers.openai.com/api/reference/resources/models/methods/list)
 
-本机服务持久化密钥，页面重新打开时显示已保存状态。模型菜单提供「本地测试模式」。实际调用需选择支持 Chat Completions 函数调用的 OpenAI 模型。
+本机服务持久化密钥，页面重新打开时显示已保存状态。模型菜单提供「本地测试模式」。前端在 `apps/web/src/model-catalog.ts` 维护常用模型和显示名称，打开菜单直接读取这份列表。实际调用需使用账号有权访问且支持 Chat Completions 函数调用的模型。
 
 如需调整启动参数，可将 `.env.example` 复制为 `.env`，填写下列选项并重启服务。
 
@@ -91,10 +91,10 @@ export function Example() {
 
 ### 本地 API
 
-- `GET /api/config` 返回生效的循环、模型名、工作区和工具说明。
+- `GET /api/config` 返回生效的循环、模型名、工作区、工具说明和密钥配置状态。
 - `GET /api/model-settings` 返回服务商及密钥是否已保存。
 - `POST /api/model-settings` 保存 `apiKey` 并返回运行配置，`POST /api/model-settings/test` 测试密钥能否读取列表。
-- `GET /api/models` 返回当前密钥可见的对话模型。
+- `GET /api/models` 查询当前密钥可见的对话模型，供 API 客户端主动发现。
 - `GET /api/sessions` 列出已有任务的会话，`POST /api/sessions` 创建会话。
 - `GET /api/sessions/:id` 读取带 `cursor` 的快照。
 - `GET /api/sessions/:id/events?after=<cursor>` 先回放缺失事件，再持续推送。浏览器重连时使用 `Last-Event-ID`。

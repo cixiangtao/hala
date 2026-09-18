@@ -26,6 +26,12 @@ typography:
     fontWeight: 690
     lineHeight: 1.25
     letterSpacing: '-0.028em'
+  heading-mobile:
+    fontSize: '28px'
+  brand:
+    fontSize: '22px'
+  input-mobile:
+    fontSize: '16px'
   body:
     fontFamily: "-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif"
     fontSize: '15px'
@@ -33,12 +39,16 @@ typography:
   answer:
     fontSize: '15px'
     lineHeight: 1.75
+  subtitle:
+    fontSize: '14px'
   button:
     fontSize: '13px'
     fontWeight: 550
     lineHeight: 1.4
   label:
     fontSize: '12px'
+  caption:
+    fontSize: '11px'
   evidence:
     fontFamily: "'SFMono-Regular', Consolas, ui-monospace, monospace"
     fontSize: '12px'
@@ -48,6 +58,9 @@ rounded:
   card: '14px'
   composer: '19px'
   inset: '6px'
+  composer-action: '11px'
+  user-bubble: '15px'
+  inline-code: '4px'
 spacing:
   gap: '8px'
   block: '12px'
@@ -138,7 +151,7 @@ Hala 果标由六块暖铜色果瓣构成，出现在导航、欢迎页和回答
 
 正文使用包含苹方、Segoe UI 与微软雅黑的无衬线回退栈（15 px，行高 1.55），回答用更宽的行距（1.75）。按钮用 13 px，工作区、模式与运行状态等辅助文字多用 12 px。工具名、参数、返回值和代码使用等宽字体。
 
-欢迎标题为 34 px，行高 1.25、字重 690。719 px 及以下收至 28 px。
+欢迎标题为 34 px，行高 1.25、字重 690。719 px 及以下收至 28 px。字标为 22 px。顶栏标题、面板小标题和桌面设置输入框用 14 px，手机输入框用 16 px。键盘提示和单项工具状态用 11 px。
 
 ## Layout
 

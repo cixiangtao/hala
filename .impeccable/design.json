@@ -262,6 +262,15 @@
         "displayName": "欢迎标题",
         "purpose": "空会话标题。719 px 及以下收至 28 px。"
       },
+      "heading-mobile": {
+        "displayName": "手机欢迎标题"
+      },
+      "brand": {
+        "displayName": "会话栏字标"
+      },
+      "input-mobile": {
+        "displayName": "手机输入框"
+      },
       "body": {
         "displayName": "正文字体",
         "purpose": "任务、界面说明与基础字段。"
@@ -270,6 +279,9 @@
         "displayName": "回答正文",
         "purpose": "对话中的回答使用较宽行距。"
       },
+      "subtitle": {
+        "displayName": "顶栏、面板小标题与桌面设置输入框"
+      },
       "button": {
         "displayName": "按钮",
         "purpose": "默认操作与导航控件。"
@@ -277,6 +289,9 @@
       "label": {
         "displayName": "辅助状态",
         "purpose": "工作区、模式和运行状态等短标签。"
+      },
+      "caption": {
+        "displayName": "键盘提示与工具状态"
       },
       "evidence": {
         "displayName": "原始证据",
