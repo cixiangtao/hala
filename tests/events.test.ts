@@ -1,4 +1,4 @@
-import test from 'node:test'
+import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
@@ -7,7 +7,7 @@ import { createRuntime } from '@hala/core'
 import { webServer } from '@hala/server'
 import type { Change, Session } from '@hala/protocol'
 
-await test('SSE replays missed events and follows new turns on the same connection', async (t) => {
+test('SSE replays missed events and follows new turns on the same connection', async (context) => {
   const directory = fileURLToPath(new URL('../examples/notes', import.meta.url))
   const rt = await createRuntime({ profile: 'scripted', directory, database: ':memory:' })
   const server = webServer(rt, directory)
@@ -15,7 +15,7 @@ await test('SSE replays missed events and follows new turns on the same connecti
   await once(server, 'listening')
   const url = 'http://127.0.0.1:' + (server.address() as AddressInfo).port
   const controller = new AbortController()
-  t.after(async () => {
+  context.onTestFinished(async () => {
     controller.abort()
     server.closeAllConnections()
     await new Promise<void>((resolve) => server.close(() => resolve()))

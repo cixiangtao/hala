@@ -138,10 +138,10 @@ POST 使用 `application/json`。提交任务时传入 `prompt` 和可选的 `mo
 
 ```sh
 corepack pnpm check                    # Oxfmt、类型感知 Oxlint 和 TypeScript 检查
-corepack pnpm test                     # 运行时、HTTP、SSE 和 React 组件测试
+corepack pnpm test                     # Vitest 执行运行时、HTTP、SSE 和 React 组件测试
 corepack pnpm build
 corepack pnpm exec playwright install chromium
-corepack pnpm test:e2e                 # 桌面与移动视口的工作台测试
+corepack pnpm test:e2e                 # Playwright 桌面和移动视口测试
 ```
 
 测试使用固定循环和模型替身，运行时无需 OpenAI API Key。浏览器测试使用独立的临时数据库。

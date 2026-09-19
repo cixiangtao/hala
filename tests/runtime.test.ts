@@ -1,4 +1,4 @@
-import test from 'node:test'
+import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { createServer, type Server } from 'node:http'
 import { EventEmitter, once } from 'node:events'
@@ -27,9 +27,9 @@ function close(server: Server) {
   return new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())))
 }
 
-await test('固定循环的工具证据在重启后仍然存在', async (t) => {
+test('固定循环的工具证据在重启后仍然存在', async (context) => {
   const temp = await mkdtemp(join(tmpdir(), 'hala-'))
-  t.after(() => rm(temp, { recursive: true, force: true }))
+  context.onTestFinished(() => rm(temp, { recursive: true, force: true }))
   const config = { ...base, database: join(temp, 'sessions.sqlite') }
   const runtime = await createRuntime(config)
   const id = runtime.sessions.create()
@@ -49,7 +49,7 @@ await test('固定循环的工具证据在重启后仍然存在', async (t) => {
   }
 })
 
-await test('网页选择每轮的 OpenAI 模型，当前工具批次使用同一模型和密钥', { timeout: 8000 }, async (t) => {
+test('网页选择每轮的 OpenAI 模型，当前工具批次使用同一模型和密钥', { timeout: 8000 }, async (context) => {
   const temp = await mkdtemp(join(tmpdir(), 'hala-model-'))
   const settingsPath = join(temp, '.model-settings.json')
   const gate = new EventEmitter()
@@ -125,7 +125,7 @@ await test('网页选择每轮的 OpenAI 模型，当前工具批次使用同一
   })
   const server = webServer(runtime, directory, settings)
   const url = await listen(server)
-  t.after(async () => {
+  context.onTestFinished(async () => {
     gate.emit('resume')
     await close(server)
     await runtime.close()
@@ -219,7 +219,7 @@ await test('网页选择每轮的 OpenAI 模型，当前工具批次使用同一
   assert.equal(runtime.profile, 'scripted')
 })
 
-await test('GPT-6.2 通过 Responses 保持本轮强度、工具结果及加密推理上下文', { timeout: 8000 }, async (t) => {
+test('GPT-6.2 通过 Responses 保持本轮强度、工具结果及加密推理上下文', { timeout: 8000 }, async (context) => {
   const reasoning = {
     type: 'reasoning',
     id: 'rs-fixture',
@@ -278,7 +278,7 @@ await test('GPT-6.2 通过 Responses 保持本轮强度、工具结果及加密�
   })
   const server = webServer(runtime, directory)
   const url = await listen(server)
-  t.after(async () => {
+  context.onTestFinished(async () => {
     await close(server)
     await runtime.close()
   })
@@ -349,9 +349,9 @@ await test('GPT-6.2 通过 Responses 保持本轮强度、工具结果及加密�
   assert.deepEqual(requests[3].reasoning, { effort: 'none' })
 })
 
-await test('旧版设置的密钥可以迁移，启用过的模型保留为默认项', async (t) => {
+test('旧版设置的密钥可以迁移，启用过的模型保留为默认项', async (context) => {
   const temp = await mkdtemp(join(tmpdir(), 'hala-model-legacy-'))
-  t.after(() => rm(temp, { recursive: true, force: true }))
+  context.onTestFinished(() => rm(temp, { recursive: true, force: true }))
   const path = join(temp, '.model-settings.json')
   for (const enabled of [false, true]) {
     await writeFile(path, JSON.stringify({ model: enabled ? 'fixture' : '', enabled, apiKey: 'fixture-key' }))
@@ -361,7 +361,7 @@ await test('旧版设置的密钥可以迁移，启用过的模型保留为默�
   }
 })
 
-await test('同一会话不能同时执行两次，取消后可以再用', async () => {
+test('同一会话不能同时执行两次，取消后可以再用', async () => {
   const runtime = await createRuntime(base)
   try {
     const id = runtime.sessions.create()
@@ -379,11 +379,11 @@ await test('同一会话不能同时执行两次，取消后可以再用', async
   }
 })
 
-await test('模型配置缺失时报告原因', async () => {
+test('模型配置缺失时报告原因', async () => {
   await assert.rejects(createRuntime({ ...base, profile: 'model' }), /模型插件/)
 })
 
-await test('自定义循环和工具可通过 Cordis 装配到同一会话服务', async () => {
+test('自定义循环和工具可通过 Cordis 装配到同一会话服务', async () => {
   const runtime = await createRuntime({
     ...base,
     plugins: {

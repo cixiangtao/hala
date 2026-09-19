@@ -26,6 +26,9 @@ importers:
       '@types/node':
         specifier: ^24
         version: 24.19.4
+      jsdom:
+        specifier: ^26
+        version: 26.1.0
       oxfmt:
         specifier: 0.81.0
         version: 0.81.0
@@ -38,6 +41,9 @@ importers:
       typescript:
         specifier: 5.9.3
         version: 5.9.3
+      vitest:
+        specifier: ^3
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.19.4)(jiti@2.7.0)(jsdom@26.1.0)(lightningcss@1.33.0)
 
   apps/server:
     dependencies:
