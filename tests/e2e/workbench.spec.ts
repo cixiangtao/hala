@@ -1,7 +1,28 @@
-import { test, expect } from '@playwright/test'
+import { chromium, type Browser, type Page } from 'playwright'
+import { expect } from 'playwright/test'
+import { beforeAll, inject, test as baseTest } from 'vitest'
 import type { ModelSettings, ModelSettingsUpdate, RunRequest, RuntimeInfo } from '@hala/protocol'
 
-test('运行、回看、切换会话及刷新', async ({ page }) => {
+let browser: Browser
+
+beforeAll(async () => {
+  browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL })
+  return () => browser.close()
+})
+
+const test = baseTest.extend<{ page: Page }>({
+  page: async ({ onTestFinished }, use) => {
+    const context = await browser.newContext({
+      baseURL: inject('e2eBaseURL'),
+      viewport: { width: 1360, height: 850 },
+    })
+    onTestFinished(() => context.close())
+    context.setDefaultTimeout(10_000)
+    await use(await context.newPage())
+  },
+})
+
+test.concurrent('运行、回看、切换会话及刷新', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: '今天想做什么？' })).toBeVisible()
   await expect(page.getByRole('complementary', { name: '运行详情' })).toHaveCount(0)
@@ -37,7 +58,7 @@ test('运行、回看、切换会话及刷新', async ({ page }) => {
   await inspect.click()
   await expect(details.getByText('返回最终回答')).toBeVisible()
 })
-test('手机独立面板、主题与键盘退出', async ({ page }) => {
+test.concurrent('手机独立面板、主题与键盘退出', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   await page.getByRole('button', { name: '打开会话导航' }).click()
@@ -68,7 +89,7 @@ test('手机独立面板、主题与键盘退出', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
-test('从设置列表管理连接，并在手机上挑选近期模型和推理档位', async ({ page }) => {
+test.concurrent('从设置列表管理连接，并在手机上挑选近期模型和推理档位', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 })
   let saved: ModelSettings = { provider: 'openai', hasApiKey: false }
   let failNextConnectionRead = true

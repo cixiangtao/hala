@@ -141,10 +141,10 @@ corepack pnpm check                    # Oxfmt、类型感知 Oxlint 和 TypeScr
 corepack pnpm test                     # Vitest 执行运行时、HTTP、SSE 和 React 组件测试
 corepack pnpm build
 corepack pnpm exec playwright install chromium
-corepack pnpm test:e2e                 # Playwright 桌面和移动视口测试
+corepack pnpm test:e2e                 # Vitest 运行 Playwright 桌面和移动视口测试
 ```
 
-测试使用固定循环和模型替身，运行时无需 OpenAI API Key。浏览器测试使用独立的临时数据库。
+测试使用固定循环和模型替身，运行时无需 OpenAI API Key。浏览器测试使用独立的临时数据库。本机已安装 Chrome 时，可用 `PLAYWRIGHT_CHANNEL=chrome corepack pnpm test:e2e` 运行。
 
 ## 设计参考
 

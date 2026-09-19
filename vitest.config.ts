@@ -10,6 +10,14 @@ export default defineConfig({
         },
       },
       './packages/ui/vite.config.ts',
+      {
+        test: {
+          name: 'e2e',
+          include: ['tests/e2e/**/*.spec.ts'],
+          globalSetup: './tests/e2e/server.ts',
+          testTimeout: 20_000,
+        },
+      },
     ],
   },
 })

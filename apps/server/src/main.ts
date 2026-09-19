@@ -18,9 +18,11 @@ const runtime = await createRuntime({
   plugins: { modelProvider: openAIPlugin(() => settings.active()) },
 })
 const server = webServer(runtime, join(root, 'apps/web/dist'), settings)
-server.listen(port, '127.0.0.1', () =>
-  console.log('Hala · ' + runtime.profile + ' · http://127.0.0.1:' + port),
-)
+server.listen(port, '127.0.0.1', () => {
+  const address = server.address()
+  const boundPort = address && typeof address === 'object' ? address.port : port
+  console.log('Hala · ' + runtime.profile + ' · http://127.0.0.1:' + boundPort)
+})
 async function stop() {
   server.close()
   server.closeAllConnections()

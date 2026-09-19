@@ -11,20 +11,20 @@
     "fmt": "oxfmt --write .",
     "lint": "oxlint .",
     "check": "oxfmt --check . && oxlint --type-aware --type-check .",
-    "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test": "vitest run --project runtime --project @hala/ui",
+    "test:e2e": "vitest run --project e2e"
   },
   "devDependencies": {
     "@hala/core": "workspace:*",
     "@hala/plugin-openai": "workspace:*",
     "@hala/protocol": "workspace:*",
     "@hala/server": "workspace:*",
-    "@playwright/test": "^1.65.2",
     "@types/node": "^24",
     "jsdom": "^26",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",
+    "playwright": "^1.65.2",
     "typescript": "5.9.3",
     "vitest": "^3"
   },
