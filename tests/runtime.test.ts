@@ -343,6 +343,10 @@ await test('GPT-6.2 通过 Responses 保持本轮强度、工具结果及加密�
   )
   assert.equal(runtime.sessions.get(session)?.runs[1].status, 'error')
   assert.match(runtime.sessions.get(session)!.runs[1].events.at(-1)!.text, /max_output_tokens/)
+
+  await runtime.start(session, '用另一个模型重试', 'gpt-5.6-luna', { reasoningEffort: 'none' }).done
+  assert.equal(requests[3].model, 'gpt-5.6-luna')
+  assert.deepEqual(requests[3].reasoning, { effort: 'none' })
 })
 
 await test('旧版设置的密钥可以迁移，启用过的模型保留为默认项', async (t) => {

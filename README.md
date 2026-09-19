@@ -19,11 +19,11 @@ corepack pnpm start
 
 ### 使用 OpenAI
 
-1. 打开顶栏「模型设置」，填写 OpenAI API Key。点击「测试连接」可验证密钥能否访问 OpenAI 的模型列表，再保存设置。
-2. 在输入框左下角选择模型。预设包含 GPT-6.2 Astra、GPT-6.2 Sol、GPT-6.1 Terra 和 GPT-6 Luna。也可以用「其他模型 ID」输入账号有权访问、支持函数调用的模型。[OpenAI 模型目录](https://developers.openai.com/api/docs/models)
+1. 打开顶栏「设置」，在「模型接入」列表中配置 OpenAI。填写 API Key 后，可用「测试连接」检查密钥，再点击「保存连接」。已配置的连接可以从同一列表管理。
+2. 在输入框左下角选择模型。工作台提供从 GPT-6.2 Sol 到 GPT-5.6 Luna 的八个近期预设，可按名称或 ID 搜索。也可以通过「其他模型 ID」使用账号有权访问、支持函数调用的模型。[OpenAI 模型目录](https://developers.openai.com/api/docs/models)
 3. 在模型旁边选择推理强度。预设仅显示模型支持的档位，选「默认」时由 OpenAI 决定档位。浏览器按模型记住选择，提交任务时固定本轮的模型和强度。
 
-密钥保存在本机数据目录的 `.model-settings.json`，设置接口只向网页返回配置状态。模型菜单读取[随前端发布的预设](apps/web/src/model-catalog.ts)，浏览器会记住上次选择。使用 OpenAI 时，请求会包含当前任务、此前成功完成的对话轮次和本轮相关工具结果。
+密钥保存在本机数据目录的 `.model-settings.json`，设置接口只向网页返回配置状态。模型菜单读取[随前端发布的预设](apps/web/src/model-catalog.ts)。候选顺序参考 Codex，推理档位依据公开 API 文档，账号的实际访问权限由 OpenAI 决定。使用 OpenAI 时，请求会包含当前任务、此前成功完成的对话轮次和本轮相关工具结果。[Codex 模型管理源码](https://github.com/openai/codex/blob/main/codex-rs/models-manager/src/manager.rs)
 
 ### 工作区和本机数据
 
@@ -85,7 +85,7 @@ flowchart TB
 服务端在[启动入口](apps/server/src/main.ts)装配插件。核心的 [`createRuntime`](packages/core/src/runtime.ts) 通过 `plugins` 配置将以下服务注入 Cordis。
 
 - `sessions`、`tools`、`loop` 分别替换会话存储、工具集和运行循环。默认实现使用 SQLite、只读工作区工具和固定测试循环。
-- `modelProvider` 按模型 ID 和生成设置提供本轮的 `ModelService`。OpenAI 插件对 GPT-6 系列使用 Responses API，其余模型沿用 Chat Completions。使用 `model` 也可以为模型模式注入单个模型服务。[OpenAI 适配器](packages/plugins/openai/src/index.ts)
+- `modelProvider` 按模型 ID 和生成设置提供本轮的 `ModelService`。OpenAI 插件为 GPT-6 系列和 GPT-5.6 Luna 使用 Responses API，并提供 Chat Completions 适配。使用 `model` 也可以为模型模式注入单个模型服务。[OpenAI 适配器](packages/plugins/openai/src/index.ts)
 
 安装依赖后，将下面的示例保存为仓库根目录的 `example.ts`，运行 `node example.ts` 即可查看一轮任务的完整事件。
 

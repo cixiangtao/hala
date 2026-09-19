@@ -68,9 +68,10 @@ test('手机独立面板、主题与键盘退出', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
-test('在手机上配置密钥、切换模型与推理强度并按模型保留选择', async ({ page }) => {
+test('从设置列表管理连接，并在手机上挑选近期模型和推理档位', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 })
   let saved: ModelSettings = { provider: 'openai', hasApiKey: false }
+  let failNextConnectionRead = true
   const sent: RunRequest[] = []
   let remoteCatalogRequests = 0
   const runtimeInfo = (): RuntimeInfo => ({
@@ -82,7 +83,13 @@ test('在手机上配置密钥、切换模型与推理强度并按模型保留�
   await page.route('**/api/config', (route) => route.fulfill({ json: runtimeInfo() }))
   await page.route('**/api/model-settings**', async (route) => {
     const request = route.request()
-    if (request.method() === 'GET') return route.fulfill({ json: saved })
+    if (request.method() === 'GET') {
+      if (failNextConnectionRead) {
+        failNextConnectionRead = false
+        return route.fulfill({ status: 503, json: { error: '暂时无法读取连接。' } })
+      }
+      return route.fulfill({ json: saved })
+    }
     const draft = request.postDataJSON() as ModelSettingsUpdate
     if (request.url().endsWith('/test')) {
       if (draft.apiKey === 'test-invalid')
@@ -102,29 +109,48 @@ test('在手机上配置密钥、切换模型与推理强度并按模型保留�
   })
   await page.goto('/')
   const picker = page.getByRole('button', { name: /选择模型，当前/ })
+  const menu = page.getByRole('dialog', { name: '选择模型' })
   await picker.click()
-  await expect(page.getByText('在顶栏「模型设置」填写 OpenAI API Key。')).toBeVisible()
-  await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: '模型设置' }).click()
-  const settings = page.getByRole('dialog', { name: '模型设置' })
-  await expect(settings.getByRole('button', { name: '保存设置' })).toBeDisabled()
+  await menu.getByRole('button', { name: '打开模型接入' }).click()
+  await expect(menu).toHaveCount(0)
+  const settings = page.getByRole('dialog', { name: '设置', exact: true })
+  const connections = settings.getByRole('list', { name: '模型服务商' })
+  await expect(connections.getByRole('alert')).toHaveText('暂时无法读取连接。')
+  await connections.getByRole('button', { name: '重新读取' }).click()
+  await expect(connections.getByText('未配置', { exact: true })).toBeVisible()
+  await expect(settings.getByRole('button', { name: '保存连接' })).toBeDisabled()
   await expect(settings.getByLabel('模型 ID')).toHaveCount(0)
   await settings.getByLabel('API Key').fill('test-invalid')
   await settings.getByRole('button', { name: '测试连接' }).click()
   await expect(settings.getByRole('alert')).toHaveText('请检查 API Key。')
   await settings.getByLabel('API Key').fill('test-valid')
   await settings.getByRole('button', { name: '测试连接' }).click()
-  await expect(settings.getByText('连接成功，可以读取 OpenAI 模型列表。')).toBeVisible()
-  await settings.getByRole('button', { name: '保存设置' }).click()
-  await expect(settings).toHaveCount(0)
-  await page.getByRole('button', { name: '模型设置' }).click()
+  await expect(settings.getByText('连接成功，可以读取模型列表。')).toBeVisible()
+  await settings.getByRole('button', { name: '保存连接' }).click()
+  await expect(connections.getByText('已配置', { exact: true })).toBeVisible()
+  await expect(connections.getByText('OpenAI 连接已保存。')).toBeVisible()
+  await expect(settings.getByLabel('API Key')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: '设置', exact: true }).click()
+  await connections.getByRole('button', { name: '管理 OpenAI' }).click()
   await expect(settings.getByLabel('API Key')).toHaveValue('')
   await expect(settings.getByPlaceholder('已保存，留空沿用')).toBeVisible()
   await page.keyboard.press('Escape')
 
   await picker.click()
-  const menu = page.getByRole('dialog', { name: '选择模型' })
-  await menu.getByRole('button', { name: /^GPT-6\.2 Astra/ }).click()
+  await expect(menu.getByRole('searchbox')).toHaveCount(0)
+  await expect(menu.getByRole('list', { name: '可选模型' }).getByRole('button')).toHaveText([
+    'GPT-6.2 Sol',
+    'GPT-6.2 Astra',
+    'GPT-6.1 Terra',
+    'GPT-6.1 Sol',
+    'GPT-6 Astra',
+    'GPT-6 Sol',
+    'GPT-6 Luna',
+    'GPT-5.6 Luna',
+  ])
+  await expect(menu.getByRole('button', { name: 'GPT-5.6 Luna', exact: true })).toBeInViewport({ ratio: 1 })
+  await menu.getByRole('button', { name: 'GPT-6.2 Astra', exact: true }).click()
   const effort = page.getByRole('button', { name: /^推理强度，当前/ })
   const effortMenu = page.getByRole('dialog', { name: '推理强度' })
   await expect(effort).toContainText('默认')
@@ -143,24 +169,27 @@ test('在手机上配置密钥、切换模型与推理强度并按模型保留�
     .toEqual({ prompt: '第一轮', model: 'gpt-6.2-astra', reasoningEffort: 'max' })
   await expect(page).toHaveURL(/session=/)
   await picker.click()
+  await menu.getByRole('button', { name: '搜索模型' }).click()
   const search = menu.getByRole('searchbox', { name: '搜索模型' })
   await search.fill('6.2')
   await expect(menu.getByRole('button', { name: /^GPT-6\.2 Sol/ })).toBeVisible()
   await search.press('Enter')
   await expect(menu).toBeVisible()
-  await search.fill('gpt-6-luna')
+  await search.fill('gpt-5.6-luna')
   await search.press('Enter')
-  await expect(picker).toContainText('GPT-6 Luna')
+  await expect(picker).toContainText('GPT-5.6 Luna')
   await expect(effort).toContainText('默认')
   await effort.click()
   await effortMenu.getByRole('button', { name: '关闭', exact: true }).click()
   expect(sent).toHaveLength(1)
   await page.getByRole('textbox', { name: '任务内容' }).fill('第二轮')
   await page.getByRole('button', { name: '发送任务' }).click()
-  await expect.poll(() => sent[1]).toEqual({ prompt: '第二轮', model: 'gpt-6-luna', reasoningEffort: 'none' })
+  await expect
+    .poll(() => sent[1])
+    .toEqual({ prompt: '第二轮', model: 'gpt-5.6-luna', reasoningEffort: 'none' })
 
   await page.reload()
-  await expect(picker).toContainText('GPT-6 Luna')
+  await expect(picker).toContainText('GPT-5.6 Luna')
   await expect(effort).toContainText('关闭')
   await picker.click()
   await menu.getByRole('button', { name: /^GPT-6\.2 Astra/ }).click()

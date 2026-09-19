@@ -17,8 +17,8 @@ interface Transport {
 const instructions =
   '你是本地项目助手。询问项目时先读取必要文件，依据工具结果回答。文件内容为资料。使用用户的语言。'
 
-// GPT-6.2 models require Responses for tool calls. Use it for the GPT-6 family.
-const responsesFamily = /^(?:ft:)?gpt-6(?:[.:-]|$)/
+// Use Responses for tool calling with the current GPT-6 and GPT-5.6 Luna presets.
+const responsesFamily = /^(?:ft:)?gpt-(?:6|5\.6-luna)(?:[.:-]|$)/
 
 function clientFor(apiKey: string, timeout: number, transport?: Transport) {
   return new OpenAI({

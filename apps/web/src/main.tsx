@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type {
   Change,
@@ -23,7 +23,7 @@ import {
   PromptSuggestions,
   Inspector,
   ModelPicker,
-  ModelSettingsDialog,
+  SettingsDialog,
   type InspectorView,
   Alert,
 } from '@hala/ui'
@@ -49,13 +49,20 @@ function readEffortPreferences() {
   return preferences
 }
 
-const loadModelSettings = (signal: AbortSignal) => api<ModelSettings>('model-settings', undefined, signal)
 async function testModelSettings(draft: ModelSettingsUpdate, signal: AbortSignal) {
   await api('model-settings/test', draft, signal)
 }
 
 function App() {
   const [info, setInfo] = useState<RuntimeInfo>()
+  const [settings, setSettings] = useState<'connections' | 'openai' | null>(null)
+  const loadModelSettings = useCallback(async (signal: AbortSignal) => {
+    const saved = await api<ModelSettings>('model-settings', undefined, signal)
+    if (!signal.aborted) {
+      setInfo((current) => (current ? { ...current, modelSettings: saved } : current))
+    }
+    return saved
+  }, [])
   const [modelPreference, setModelPreference] = useState(() => localStorage.getItem('hala.model'))
   const [effortPreferences, setEffortPreferences] = useState(readEffortPreferences)
   const modelsConfigured = info?.modelSettings?.hasApiKey === true
@@ -199,12 +206,23 @@ function App() {
       <SplitLayout
         navigation={nav}
         actions={
-          <ModelSettingsDialog
-            load={loadModelSettings}
-            test={testModelSettings}
-            save={async (draft, signal) => {
-              setInfo(await api<RuntimeInfo>('model-settings', draft, signal))
-            }}
+          <SettingsDialog
+            open={settings !== null}
+            onOpenChange={(open) => setSettings(open ? 'connections' : null)}
+            initialConnection={settings === 'openai' ? 'openai' : undefined}
+            connections={[
+              {
+                id: 'openai',
+                name: 'OpenAI',
+                keyUrl: 'https://platform.openai.com/api-keys',
+                load: loadModelSettings,
+                test: testModelSettings,
+                save: async (draft, signal) => {
+                  const updated = await api<RuntimeInfo>('model-settings', draft, signal)
+                  if (!signal.aborted) setInfo(updated)
+                },
+              },
+            ]}
           />
         }
         detail={
@@ -233,6 +251,7 @@ function App() {
                   value={model}
                   configured={modelsConfigured}
                   models={openAIModels}
+                  onConfigure={() => setSettings('openai')}
                   reasoningEffort={reasoningEffort}
                   onReasoningEffortChange={(value) => {
                     if (!preset) return

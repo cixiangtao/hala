@@ -596,6 +596,21 @@
     font-size: 13px;
   }
 
+  .ha-model-menu-head {
+    @apply flex items-center justify-between;
+    flex-shrink: 0;
+    min-height: 32px;
+    padding-inline: 8px 2px;
+    color: var(--hala-muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .ha-model-search-toggle {
+    width: 32px;
+    min-height: 32px;
+  }
+
   .ha-model-search {
     @apply flex items-center gap-2;
     padding-inline: 8px;
@@ -626,7 +641,7 @@
 
   .ha-model-results {
     min-height: 0;
-    max-height: 244px;
+    max-height: 320px;
     overflow: auto;
     padding: 3px;
     margin: 0 -3px;
@@ -664,18 +679,6 @@
     overflow-wrap: anywhere;
   }
 
-  .ha-model-option-label {
-    display: grid;
-    gap: 2px;
-    padding-block: 2px;
-  }
-
-  .ha-model-option-label small {
-    color: var(--hala-muted);
-    font-size: 11px;
-    font-weight: 400;
-  }
-
   .ha-model-message {
     display: block;
     padding: 8px 7px;
@@ -684,6 +687,11 @@
   }
 
   .ha-model-footer {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    flex-shrink: 0;
+    gap: 4px;
     padding-top: 5px;
     border-top: 1px solid var(--hala-border);
   }
@@ -1084,24 +1092,110 @@
     font-weight: 660;
   }
 
+  .ha-settings-dialog {
+    width: min(560px, 100vw - 28px);
+    max-height: calc(100dvh - 28px);
+    border: 1px solid var(--hala-outline);
+  }
+
   .ha-settings {
     display: grid;
-    gap: 14px;
-    padding: 18px;
+    gap: 16px;
+    padding: 20px;
     color: var(--hala-text);
     font-size: 13px;
   }
 
-  .ha-settings-provider {
-    @apply flex items-center gap-2;
-    padding: 0 0 13px;
-    border-bottom: 1px solid var(--hala-border);
+  .ha-settings-section h3 {
+    margin: 0 0 5px;
+    font-size: 16px;
+    font-weight: 660;
+  }
+
+  .ha-settings-section p {
+    margin: 0;
+    color: var(--hala-muted);
+  }
+
+  .ha-connections {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ha-connection {
+    min-width: 0;
+    border: 1px solid var(--hala-border);
+    border-radius: var(--hala-radius);
+  }
+
+  .ha-connection-row {
+    @apply flex items-center;
+    gap: 11px;
+    padding: 11px;
+  }
+
+  .ha-connection-symbol {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--hala-radius);
+    background: var(--hala-inset);
+    color: var(--hala-muted);
+  }
+
+  .ha-connection-info {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 2px;
+    overflow-wrap: anywhere;
     font-size: 14px;
   }
 
-  .ha-settings-provider > span {
-    margin-left: auto;
+  .ha-connection-status {
     color: var(--hala-muted);
+    font-size: 12px;
+  }
+
+  .ha-connection-status[data-configured='true'] {
+    color: var(--hala-ok);
+  }
+
+  .ha-connection-toggle {
+    flex: none;
+    color: var(--hala-muted);
+  }
+
+  .ha-connection-toggle[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+
+  .ha-connection-content {
+    padding: 12px;
+    border-top: 1px solid var(--hala-border);
+  }
+
+  .ha-connection-form {
+    display: grid;
+    gap: 11px;
+  }
+
+  .ha-connection-form > button {
+    justify-self: start;
+  }
+
+  .ha-connection-help {
+    @apply flex flex-wrap items-center justify-between gap-2;
+  }
+
+  .ha-connection-feedback {
+    display: block;
+    padding: 0 12px 10px;
     font-size: 12px;
   }
 
@@ -1125,14 +1219,13 @@
   .ha-settings-link {
     @apply inline-flex items-center gap-1;
     width: fit-content;
-    margin-top: -7px;
     color: var(--hala-action-bg);
     font-size: 12px;
     text-underline-offset: 2px;
   }
 
   .ha-settings-hint {
-    margin-top: -7px;
+    margin: 0;
     color: var(--hala-muted);
     font-size: 12px;
   }
@@ -1270,6 +1363,15 @@
 
     .ha-model-trigger {
       min-height: 40px;
+    }
+
+    .ha-model-search-toggle,
+    .ha-connection-toggle {
+      min-height: 40px;
+    }
+
+    .ha-settings {
+      padding: 15px;
     }
 
     .ha-composer-actions small {

@@ -1,39 +1,69 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Cpu, ExternalLink, Settings2 } from 'lucide-react'
-import type { ModelSettings, ModelSettingsUpdate } from '@hala/protocol'
+import { ChevronDown, Cpu, ExternalLink, Settings } from 'lucide-react'
+import type { ModelSettingsUpdate } from '@hala/protocol'
 import { Alert } from './layout.js'
 import { Button, Dialog, Input } from './primitives.js'
 
-interface ModelSettingsActions {
-  load: (signal: AbortSignal) => Promise<ModelSettings>
+/** A service listed in Settings. The host owns transport and credential storage. */
+export interface ModelConnection {
+  id: string
+  name: string
+  keyUrl?: string
+  load: (signal: AbortSignal) => Promise<{ hasApiKey: boolean }>
   save: (draft: ModelSettingsUpdate, signal: AbortSignal) => Promise<void>
   test: (draft: ModelSettingsUpdate, signal: AbortSignal) => Promise<void>
 }
 
-/** Opens the OpenAI settings form. The host owns network requests and the key store. */
-export function ModelSettingsDialog(actions: ModelSettingsActions) {
-  const [open, setOpen] = useState(false)
+/** Opens workspace settings. A caller may deep-link to a connection in the list. */
+export function SettingsDialog({
+  open,
+  onOpenChange,
+  connections,
+  initialConnection,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  connections: readonly ModelConnection[]
+  initialConnection?: string
+}) {
   return (
     <Dialog
-      title="模型设置"
+      title="设置"
+      className="ha-settings-dialog"
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={onOpenChange}
       trigger={
-        <Button className="ha-settings-trigger" variant="ghost" aria-label="模型设置">
-          <Settings2 size={17} />
-          <span>模型设置</span>
+        <Button className="ha-settings-trigger" variant="ghost" aria-label="设置">
+          <Settings size={17} />
+          <span>设置</span>
         </Button>
       }
     >
-      {open && <ModelSettingsForm {...actions} onSaved={() => setOpen(false)} />}
+      {open && (
+        <section className="ha-settings">
+          <div className="ha-settings-section">
+            <h3>模型接入</h3>
+            <p>连接服务商后，在输入框选择模型。</p>
+          </div>
+          <ul className="ha-connections" aria-label="模型服务商">
+            {connections.map((connection) => (
+              <ConnectionRow
+                key={connection.id}
+                connection={connection}
+                initiallyOpen={connection.id === initialConnection}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
     </Dialog>
   )
 }
 
-type FormState =
+type ConnectionState =
   | { kind: 'loading' }
   | { kind: 'failed'; message: string }
-  | { kind: 'ready'; saved: ModelSettings }
+  | { kind: 'ready'; hasApiKey: boolean }
 
 function errorMessage(error: unknown) {
   return error instanceof Error && !(error instanceof TypeError)
@@ -41,14 +71,24 @@ function errorMessage(error: unknown) {
     : '暂时无法连接 Hala 服务，请重试。'
 }
 
-function ModelSettingsForm({ load, save, test, onSaved }: ModelSettingsActions & { onSaved: () => void }) {
-  const [state, setState] = useState<FormState>({ kind: 'loading' })
+function ConnectionRow({
+  connection: { name, keyUrl, load, save, test },
+  initiallyOpen,
+}: {
+  connection: ModelConnection
+  initiallyOpen: boolean
+}) {
+  const [expanded, setExpanded] = useState(initiallyOpen)
+  const [state, setState] = useState<ConnectionState>({ kind: 'loading' })
   const [attempt, retry] = useState(0)
   const [busy, setBusy] = useState<'test' | 'save'>()
   const [notice, setNotice] = useState<{ ok: boolean; text: string }>()
+  const [saved, setSaved] = useState(false)
   const [apiKey, setApiKey] = useState('')
   const lifecycle = useRef<AbortController | null>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
   const id = useId()
+  const contentId = id + '-connection'
   const keyId = id + '-key'
   const keyHint = id + '-key-hint'
 
@@ -56,8 +96,8 @@ function ModelSettingsForm({ load, save, test, onSaved }: ModelSettingsActions &
     const controller = new AbortController()
     lifecycle.current = controller
     void load(controller.signal).then(
-      (saved) => {
-        if (!controller.signal.aborted) setState({ kind: 'ready', saved })
+      ({ hasApiKey }) => {
+        if (!controller.signal.aborted) setState({ kind: 'ready', hasApiKey })
       },
       (error: unknown) => {
         if (!controller.signal.aborted) setState({ kind: 'failed', message: errorMessage(error) })
@@ -66,30 +106,28 @@ function ModelSettingsForm({ load, save, test, onSaved }: ModelSettingsActions &
     return () => controller.abort()
   }, [load, attempt])
 
-  if (state.kind !== 'ready') {
-    return (
-      <div className="ha-settings">
-        {state.kind === 'loading' ? (
-          <output>正在读取模型设置…</output>
-        ) : (
-          <>
-            <Alert>{state.message}</Alert>
-            <Button
-              onClick={() => {
-                setState({ kind: 'loading' })
-                retry(attempt + 1)
-              }}
-            >
-              重新读取
-            </Button>
-          </>
-        )}
-      </div>
-    )
-  }
+  useEffect(() => {
+    if (saved) toggle.current?.focus()
+  }, [saved])
 
-  const { hasApiKey } = state.saved
+  const hasApiKey = state.kind === 'ready' && state.hasApiKey
+  const status =
+    state.kind === 'loading'
+      ? '读取中…'
+      : state.kind === 'failed'
+        ? '读取失败'
+        : hasApiKey
+          ? '已配置'
+          : '未配置'
+  const action = expanded ? '收起' : hasApiKey ? '管理' : '配置'
   const canSave = Boolean(apiKey.trim())
+
+  function toggleConnection() {
+    setExpanded(!expanded)
+    setNotice(undefined)
+    setSaved(false)
+    if (expanded) setApiKey('')
+  }
 
   async function submit(action: 'test' | 'save') {
     const signal = lifecycle.current?.signal
@@ -99,10 +137,15 @@ function ModelSettingsForm({ load, save, test, onSaved }: ModelSettingsActions &
     try {
       if (action === 'test') {
         await test({ apiKey }, signal)
-        if (!signal.aborted) setNotice({ ok: true, text: '连接成功，可以读取 OpenAI 模型列表。' })
+        if (!signal.aborted) setNotice({ ok: true, text: '连接成功，可以读取模型列表。' })
       } else {
         await save({ apiKey }, signal)
-        if (!signal.aborted) onSaved()
+        if (!signal.aborted) {
+          setState({ kind: 'ready', hasApiKey: true })
+          setExpanded(false)
+          setApiKey('')
+          setSaved(true)
+        }
       }
     } catch (error) {
       if (!signal.aborted) setNotice({ ok: false, text: errorMessage(error) })
@@ -112,62 +155,103 @@ function ModelSettingsForm({ load, save, test, onSaved }: ModelSettingsActions &
   }
 
   return (
-    <form
-      className="ha-settings"
-      aria-busy={Boolean(busy)}
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (canSave) void submit('save')
-      }}
-    >
-      <div className="ha-settings-provider">
-        <Cpu size={19} />
-        <strong>OpenAI</strong>
-        <span>官方 API</span>
-      </div>
-      <label className="ha-settings-field" htmlFor={keyId}>
-        API Key
-        <Input
-          id={keyId}
-          type="password"
-          value={apiKey}
-          placeholder={hasApiKey ? '已保存，留空沿用' : '输入 OpenAI API Key'}
-          autoComplete="off"
-          spellCheck={false}
-          aria-describedby={keyHint}
-          maxLength={4096}
+    <li className="ha-connection">
+      <div className="ha-connection-row">
+        <div className="ha-connection-symbol">
+          <Cpu size={18} aria-hidden="true" />
+        </div>
+        <div className="ha-connection-info">
+          <strong>{name}</strong>
+          <span className="ha-connection-status" data-configured={hasApiKey}>
+            {status}
+          </span>
+        </div>
+        <Button
+          ref={toggle}
+          className="ha-connection-toggle"
+          variant="ghost"
           disabled={Boolean(busy)}
-          onChange={(e) => {
-            setApiKey(e.target.value)
-            setNotice(undefined)
-          }}
-        />
-      </label>
-      <p className="ha-settings-hint" id={keyHint}>
-        密钥保存在本机。保存后可在输入框左下角选择模型。
-      </p>
-      <a
-        className="ha-settings-link"
-        href="https://platform.openai.com/api-keys"
-        target="_blank"
-        rel="noreferrer"
-      >
-        获取 OpenAI API Key <ExternalLink size={12} />
-      </a>
-      {notice &&
-        (notice.ok ? (
-          <output className="ha-settings-success">{notice.text}</output>
-        ) : (
-          <Alert>{notice.text}</Alert>
-        ))}
-      <div className="ha-settings-actions">
-        <Button disabled={(!hasApiKey && !canSave) || Boolean(busy)} onClick={() => void submit('test')}>
-          {busy === 'test' ? '正在测试…' : '测试连接'}
-        </Button>
-        <Button type="submit" variant="primary" disabled={!canSave || Boolean(busy)}>
-          {busy === 'save' ? '正在保存…' : '保存设置'}
+          aria-label={action + ' ' + name}
+          aria-expanded={expanded}
+          aria-controls={contentId}
+          onClick={toggleConnection}
+        >
+          {action} <ChevronDown size={14} aria-hidden="true" />
         </Button>
       </div>
-    </form>
+      {saved && <output className="ha-settings-success ha-connection-feedback">{name} 连接已保存。</output>}
+      <div id={contentId} className="ha-connection-content" hidden={!expanded}>
+        {expanded && state.kind === 'loading' && <output>正在读取连接配置…</output>}
+        {expanded && state.kind === 'failed' && (
+          <div className="ha-connection-form">
+            <Alert>{state.message}</Alert>
+            <Button
+              onClick={() => {
+                setState({ kind: 'loading' })
+                retry(attempt + 1)
+              }}
+            >
+              重新读取
+            </Button>
+          </div>
+        )}
+        {expanded && state.kind === 'ready' && (
+          <form
+            className="ha-connection-form"
+            aria-busy={Boolean(busy)}
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (canSave) void submit('save')
+            }}
+          >
+            <label className="ha-settings-field" htmlFor={keyId}>
+              API Key
+              <Input
+                id={keyId}
+                type="password"
+                value={apiKey}
+                placeholder={hasApiKey ? '已保存，留空沿用' : '输入 ' + name + ' API Key'}
+                autoComplete="off"
+                spellCheck={false}
+                aria-describedby={keyHint}
+                maxLength={4096}
+                disabled={Boolean(busy)}
+                onChange={(event) => {
+                  setApiKey(event.target.value)
+                  setNotice(undefined)
+                }}
+              />
+            </label>
+            <div className="ha-connection-help">
+              <p className="ha-settings-hint" id={keyHint}>
+                密钥保存在本机。
+              </p>
+              {keyUrl && (
+                <a className="ha-settings-link" href={keyUrl} target="_blank" rel="noreferrer">
+                  获取 API Key <ExternalLink size={12} aria-hidden="true" />
+                </a>
+              )}
+            </div>
+            {notice &&
+              (notice.ok ? (
+                <output className="ha-settings-success">{notice.text}</output>
+              ) : (
+                <Alert>{notice.text}</Alert>
+              ))}
+            <div className="ha-settings-actions">
+              <Button
+                disabled={(!hasApiKey && !canSave) || Boolean(busy)}
+                onClick={() => void submit('test')}
+              >
+                {busy === 'test' ? '正在测试…' : '测试连接'}
+              </Button>
+              <Button type="submit" variant="primary" disabled={!canSave || Boolean(busy)}>
+                {busy === 'save' ? '正在保存…' : '保存连接'}
+              </Button>
+            </div>
+          </form>
+        )}
+      </div>
+    </li>
   )
 }

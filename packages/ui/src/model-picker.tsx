@@ -1,13 +1,12 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowLeft, Check, ChevronDown, Cpu, Plus, Search, Terminal } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, Cpu, Plus, Search, Settings, Terminal } from 'lucide-react'
 import { isModelId, type ReasoningEffort } from '@hala/protocol'
-import { Button, Input, Popover } from './primitives.js'
+import { Button, IconButton, Input, Popover } from './primitives.js'
 
 /** A model alias and the capabilities available to the composer. The host supplies the catalog. */
 export interface ModelOption {
   id: string
   label: string
-  description?: string
   reasoningEfforts?: readonly ReasoningEffort[]
 }
 
@@ -16,6 +15,7 @@ interface ModelPickerProps {
   models: readonly ModelOption[]
   configured: boolean
   onChange: (model: string | null) => void
+  onConfigure?: () => void
 }
 
 const localMode = '本地测试模式'
@@ -35,6 +35,7 @@ export function ModelPicker({
   models,
   configured,
   onChange,
+  onConfigure,
   reasoningEffort,
   onReasoningEffortChange,
 }: ModelPickerProps & {
@@ -69,6 +70,13 @@ export function ModelPicker({
             value={value}
             models={models}
             configured={configured}
+            onConfigure={
+              onConfigure &&
+              (() => {
+                setOpen(false)
+                onConfigure()
+              })
+            }
             onChange={(id) => {
               onChange(id)
               setOpen(false)
@@ -151,36 +159,34 @@ function ReasoningPicker({
   )
 }
 
-function ModelOptions({ value, models, configured, onChange }: ModelPickerProps) {
+function ModelOptions({ value, models, configured, onChange, onConfigure }: ModelPickerProps) {
   const [search, setSearch] = useState('')
+  const [searching, setSearching] = useState(false)
   const [custom, setCustom] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  const searchToggle = useRef<HTMLButtonElement>(null)
   const options = useRef<HTMLUListElement>(null)
   const query = search.trim()
   const term = query.toLowerCase()
-  const available: (Omit<ModelOption, 'id'> & { id: string | null })[] = [{ id: null, label: localMode }]
-  if (configured) {
-    available.push(...models)
-    if (value && !models.some(({ id }) => id === value)) available.push({ id: value, label: value })
-  }
+  const available =
+    value && !models.some(({ id }) => id === value) ? [...models, { id: value, label: value }] : models
   const visible = available.filter(
-    ({ id, label }) => label.toLowerCase().includes(term) || id?.toLowerCase().includes(term),
+    ({ id, label }) => label.toLowerCase().includes(term) || id.toLowerCase().includes(term),
   )
 
   useEffect(() => {
-    if (!custom) input.current?.focus()
-  }, [custom])
+    if (searching && !custom) input.current?.focus()
+  }, [searching, custom])
 
   function onSearchKey(event: KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing || event.keyCode === 229) return
     if (event.key === 'Enter') {
       event.preventDefault()
       if (!term) return
-      const match = visible.find(
-        ({ id, label }) => id?.toLowerCase() === term || label.toLowerCase() === term,
-      )
+      const match = visible.find(({ id, label }) => id.toLowerCase() === term || label.toLowerCase() === term)
       if (match) onChange(match.id)
       else if (visible.length === 1) onChange(visible[0].id)
+      else if (visible.length === 0 && isModelId(query)) setCustom(true)
     }
     if (event.key === 'ArrowDown') {
       event.preventDefault()
@@ -199,50 +205,86 @@ function ModelOptions({ value, models, configured, onChange }: ModelPickerProps)
 
   return (
     <div className="ha-model-menu">
-      <div className="ha-model-search">
-        <Search size={15} />
-        <Input
-          ref={input}
-          type="search"
-          aria-label="搜索模型"
-          placeholder="搜索模型"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          onKeyDown={onSearchKey}
-        />
-      </div>
-      <div className="ha-model-results">
-        <ul ref={options} className="ha-model-options" aria-label="可选模型">
-          {visible.map(({ id, label, description }) => (
-            <li key={id ?? ''}>
-              <Button
-                variant="ghost"
-                className="ha-model-option"
-                title={id ?? label}
-                aria-pressed={value === id}
-                onClick={() => onChange(id)}
-                onKeyDown={(event) => moveOptionFocus(event, () => input.current?.focus())}
-              >
-                {id ? <Cpu size={14} /> : <Terminal size={14} />}
-                <span className="ha-model-option-label">
-                  <span>{label}</span>
-                  {description && <small>{description}</small>}
-                </span>
-                {value === id && <Check size={15} />}
-              </Button>
-            </li>
-          ))}
-        </ul>
-        {!configured && <p className="ha-model-message">在顶栏「模型设置」填写 OpenAI API Key。</p>}
-        {configured && visible.length === 0 && <p className="ha-model-message">没有匹配的预设模型。</p>}
-      </div>
-      {configured && (
-        <div className="ha-model-footer">
-          <Button className="ha-model-extra" variant="ghost" onClick={() => setCustom(true)}>
-            <Plus size={14} /> 其他模型 ID
-          </Button>
+      {searching ? (
+        <div className="ha-model-search">
+          <Search size={15} aria-hidden="true" />
+          <Input
+            ref={input}
+            type="search"
+            aria-label="搜索模型"
+            placeholder="按名称或 ID 搜索"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            onKeyDown={onSearchKey}
+          />
+        </div>
+      ) : (
+        <div className="ha-model-menu-head">
+          <span>选择模型</span>
+          {configured && (
+            <IconButton
+              ref={searchToggle}
+              label="搜索模型"
+              className="ha-model-search-toggle"
+              variant="ghost"
+              onClick={() => setSearching(true)}
+              onKeyDown={(event) => {
+                if (event.key !== 'ArrowDown') return
+                event.preventDefault()
+                options.current?.querySelector('button')?.focus()
+              }}
+            >
+              <Search size={15} aria-hidden="true" />
+            </IconButton>
+          )}
         </div>
       )}
+      {configured ? (
+        <div className="ha-model-results">
+          <ul ref={options} className="ha-model-options" aria-label="可选模型">
+            {visible.map(({ id, label }) => (
+              <li key={id}>
+                <Button
+                  variant="ghost"
+                  className="ha-model-option"
+                  title={id}
+                  aria-pressed={value === id}
+                  onClick={() => onChange(id)}
+                  onKeyDown={(event) =>
+                    moveOptionFocus(event, () => (input.current ?? searchToggle.current)?.focus())
+                  }
+                >
+                  <span>{label}</span>
+                  {value === id && <Check size={15} aria-hidden="true" />}
+                </Button>
+              </li>
+            ))}
+          </ul>
+          {visible.length === 0 && <p className="ha-model-message">没有匹配的预设模型。</p>}
+        </div>
+      ) : (
+        <p className="ha-model-message">连接 OpenAI 后即可选择模型。</p>
+      )}
+      <div className="ha-model-footer">
+        <Button
+          className="ha-model-option ha-model-extra"
+          variant="ghost"
+          aria-pressed={value === null}
+          onClick={() => onChange(null)}
+        >
+          <Terminal size={14} aria-hidden="true" /> <span>{localMode}</span>
+          {value === null && <Check size={15} aria-hidden="true" />}
+        </Button>
+        {configured ? (
+          <Button className="ha-model-option ha-model-extra" variant="ghost" onClick={() => setCustom(true)}>
+            <Plus size={14} aria-hidden="true" /> <span>其他模型 ID</span>
+          </Button>
+        ) : onConfigure ? (
+          <Button className="ha-model-option ha-model-extra" variant="ghost" onClick={onConfigure}>
+            <Settings size={14} aria-hidden="true" /> <span>打开模型接入</span>
+          </Button>
+        ) : null}
+      </div>
     </div>
   )
 }

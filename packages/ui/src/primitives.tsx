@@ -122,6 +122,7 @@ export function Dialog({
   open,
   onOpenChange,
   side = 'center',
+  className,
 }: {
   title: string
   trigger?: ReactNode
@@ -129,6 +130,7 @@ export function Dialog({
   open?: boolean
   onOpenChange?: (open: boolean) => void
   side?: 'left' | 'right' | 'center'
+  className?: string
 }) {
   const container = useContext(PortalTarget)
   return (
@@ -136,7 +138,7 @@ export function Dialog({
       {trigger && <D.Trigger asChild>{trigger}</D.Trigger>}
       <D.Portal container={container}>
         <D.Overlay className="ha-overlay" />
-        <D.Content className={cn('ha-dialog', 'ha-dialog-' + side)} aria-describedby={undefined}>
+        <D.Content className={cn('ha-dialog', 'ha-dialog-' + side, className)} aria-describedby={undefined}>
           <header className="ha-dialog-head">
             <D.Title>{title}</D.Title>
             <D.Close asChild>
