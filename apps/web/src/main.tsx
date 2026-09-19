@@ -184,6 +184,7 @@ function App() {
   const nav = (
     <Navigation
       theme={theme}
+      workspace={info?.workspace}
       onNew={() => navigate(null)}
       onTheme={() => {
         const next = theme === 'light' ? 'dark' : 'light'
@@ -280,7 +281,7 @@ function App() {
           {session?.runs.length ? (
             <MessageList
               runs={session.runs}
-              selected={detailOpen ? current?.id : undefined}
+              selected={detailOpen && detailView === 'trace' ? current?.id : undefined}
               onInspect={inspect}
             />
           ) : !empty && !error ? (

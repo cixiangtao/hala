@@ -15,7 +15,7 @@ corepack pnpm install --frozen-lockfile
 corepack pnpm start
 ```
 
-打开 [Hala 工作台](http://127.0.0.1:4392)，在输入框左下角选中「本地测试模式」，然后点击「查看启动方式」。内置循环会列出示例目录、读取说明文件并生成回答。点击回答下方的工具调用入口，可以查看这一轮的执行记录。整个示例无需 API Key。
+打开 [Hala 工作台](http://127.0.0.1:4392)，在输入框左下角选中「本地测试模式」，然后点击「查看启动方式」。内置循环会列出示例目录、读取说明文件并生成回答。回答前的工具调用摘要会显示工具和运行状态，点开即可查看这一轮的执行记录。整个示例无需 API Key。
 
 ### 使用 OpenAI
 
@@ -150,4 +150,4 @@ corepack pnpm test:e2e                 # Vitest 运行 Playwright 桌面和移�
 
 Hala 的名字来自由许多楔形果块组成的 Hala 果，对应项目以插件组合智能体的设计。[Hala 果的形态](https://www3.ctahr.hawaii.edu/hawnprop/plants/pan-tect.htm)
 
-项目参考了 DeepSeek Harness 的插件装配和 Pi 的智能体循环与事件设计。[DeepSeek Harness 架构](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md) · [Pi 智能体核心](https://github.com/earendil-works/pi/blob/main/packages/agent/README.md)
+项目参考了 DeepSeek Harness 的插件装配、工作区导航和运行轨迹，以及 Pi 的智能体循环与事件设计。[DeepSeek Harness 架构](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md) · [DeepSeek Harness 界面](https://www.deepseek.com/en/harness/) · [Pi 智能体核心](https://github.com/earendil-works/pi/blob/main/packages/agent/README.md)

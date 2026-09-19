@@ -1,9 +1,19 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { cn } from 'cn'
-import { ArrowUp, ChevronRight, FileText, FolderOpen, Route, Search, Square, Terminal } from 'lucide-react'
+import {
+  ArrowRight,
+  ArrowUp,
+  ChevronRight,
+  FileText,
+  FolderOpen,
+  Route,
+  Search,
+  Square,
+  Terminal,
+} from 'lucide-react'
 import type { Profile, Run } from '@hala/protocol'
 import { Markdown } from './markdown.js'
-import { BrandMark, Button, IconButton, Textarea } from './primitives.js'
+import { BrandMark, Button, Textarea } from './primitives.js'
 
 export const statusText: Record<Run['status'], string> = {
   running: '运行中',
@@ -99,13 +109,21 @@ export function Composer({
             </small>
           )}
           {running ? (
-            <IconButton label="停止运行" variant="primary" onClick={onCancel}>
-              <Square size={14} fill="currentColor" />
-            </IconButton>
+            <Button className="ha-send" aria-label="停止运行" variant="primary" onClick={onCancel}>
+              <span>停止</span>
+              <Square size={13} fill="currentColor" aria-hidden="true" />
+            </Button>
           ) : (
-            <IconButton label="发送任务" variant="primary" type="submit" disabled={disabled || !value.trim()}>
-              <ArrowUp size={19} />
-            </IconButton>
+            <Button
+              className="ha-send"
+              aria-label="发送任务"
+              variant="primary"
+              type="submit"
+              disabled={disabled || !value.trim()}
+            >
+              <span>发送</span>
+              <ArrowUp size={16} aria-hidden="true" />
+            </Button>
           )}
         </div>
       </div>
@@ -132,40 +150,52 @@ export function MessageList({
       {runs.map((run) => {
         const end = run.events.at(-1)
         const complete = end && (end.kind === 'answer' || end.kind === 'error' || end.kind === 'cancelled')
-        const reply = complete ? end.text : '正在处理任务…'
-        const count = run.events.reduce(
-          (sum, event) => sum + (event.kind === 'request' ? event.calls.length : 0),
-          0,
-        )
+        const step = run.events.findLast((event) => event.kind === 'step')
+        const reply = complete ? end.text : (step?.text ?? '正在处理任务…')
+        const calls = run.events.flatMap((event) => (event.kind === 'request' ? event.calls : []))
+        const tools = [...new Set(calls.map((call) => call.name))].join(' · ')
+        const traceLabel = calls.length ? calls.length + ' 次工具调用' : '执行轨迹'
+        const status = statusText[run.status]
         return (
           <article key={run.id}>
             <div className="ha-question">
               <p>{run.prompt}</p>
             </div>
-            <div className="ha-answer-label">
-              <BrandMark size={22} />
-              <b>Hala</b>
-            </div>
-            {run.status === 'answer' ? (
-              <Markdown className="ha-answer">{reply}</Markdown>
-            ) : (
-              <p
-                role={run.status === 'running' ? 'status' : undefined}
-                className={cn('ha-answer', run.status === 'error' && 'ha-failure')}
+            <div className="ha-response">
+              <div className="ha-answer-label">
+                <BrandMark size={21} />
+                <b>Hala</b>
+              </div>
+              <Button
+                className="ha-inspect"
+                variant="ghost"
+                aria-label={'查看' + (calls.length ? ' ' : '') + traceLabel}
+                aria-description={tools ? status + '，' + tools : status}
+                aria-expanded={selected === run.id}
+                onClick={() => onInspect(run.id)}
               >
-                {reply}
-              </p>
-            )}
-            <Button
-              className="ha-inspect"
-              variant="ghost"
-              aria-expanded={selected === run.id}
-              onClick={() => onInspect(run.id)}
-            >
-              <Route size={15} />
-              {count ? '查看 ' + count + ' 次工具调用' : '查看执行轨迹'}
-              <ChevronRight size={13} />
-            </Button>
+                <Route size={16} aria-hidden="true" />
+                <span className="ha-inspect-summary">
+                  <strong>{traceLabel}</strong>
+                  {tools && <small title={tools}>{tools}</small>}
+                </span>
+                <span className="ha-run-state" data-status={run.status}>
+                  <i className="ha-dot" aria-hidden="true" />
+                  {status}
+                </span>
+                <ChevronRight size={14} aria-hidden="true" />
+              </Button>
+              {run.status === 'answer' ? (
+                <Markdown className="ha-answer">{reply}</Markdown>
+              ) : (
+                <p
+                  role={run.status === 'running' ? 'status' : undefined}
+                  className={cn('ha-answer', run.status === 'error' && 'ha-failure')}
+                >
+                  {reply}
+                </p>
+              )}
+            </div>
           </article>
         )
       })}
@@ -177,11 +207,10 @@ export function MessageList({
 export function ConversationStart({ workspace }: { workspace?: string }) {
   return (
     <div className="ha-welcome">
-      <BrandMark size={48} />
-      <h1>今天想做什么？</h1>
+      <h1>开始一个任务</h1>
       {workspace && (
         <p>
-          在 <strong>{workspace}</strong> 工作区开始一个任务。
+          在 <strong>{workspace}</strong> 中提问，随时查看工具调用。
         </p>
       )}
     </div>
@@ -201,13 +230,17 @@ export function PromptSuggestions({
   onSend: (prompt: string) => void
 }) {
   return (
-    <fieldset className="ha-examples" aria-label="示例任务">
-      {examples.map(({ icon: Icon, title, prompt }) => (
-        <Button variant="ghost" disabled={disabled} key={title} onClick={() => onSend(prompt)}>
-          <Icon size={16} />
-          {title}
-        </Button>
-      ))}
+    <fieldset className="ha-examples">
+      <legend>示例任务</legend>
+      <div className="ha-example-list">
+        {examples.map(({ icon: Icon, title, prompt }) => (
+          <Button variant="ghost" disabled={disabled} key={title} onClick={() => onSend(prompt)}>
+            <Icon size={16} aria-hidden="true" />
+            <span>{title}</span>
+            <ArrowRight size={14} aria-hidden="true" />
+          </Button>
+        ))}
+      </div>
     </fieldset>
   )
 }

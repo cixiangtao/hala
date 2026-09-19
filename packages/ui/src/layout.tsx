@@ -1,7 +1,9 @@
 import { useCallback, useId, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   AlertCircle,
+  ChevronRight,
   Folder,
+  MessageSquare,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
@@ -18,11 +20,13 @@ export function Navigation({
   onNew,
   theme,
   onTheme,
+  workspace,
 }: {
   children: ReactNode
   onNew: () => void
   theme: 'light' | 'dark'
   onTheme: () => void
+  workspace?: string
 }) {
   return (
     <div className="ha-nav">
@@ -35,6 +39,15 @@ export function Navigation({
           <SquarePen size={16} />
           新建会话
         </Button>
+        {workspace && (
+          <div className="ha-nav-workspace" title={'工作区 ' + workspace}>
+            <Folder size={17} aria-hidden="true" />
+            <div>
+              <span>工作区</span>
+              <strong>{workspace}</strong>
+            </div>
+          </div>
+        )}
         {children}
       </div>
       <div className="ha-nav-foot">
@@ -82,6 +95,7 @@ export function SessionList({
             className="ha-session"
             onClick={() => onSelect(item.id)}
           >
+            <MessageSquare size={14} aria-hidden="true" />
             <span>{item.title}</span>
             {item.status === 'running' && (
               <>
@@ -183,15 +197,16 @@ export function SplitLayout({
           </Tooltip>
         )}
         <div className="ha-bar-context">
+          {collapsed && workspace && (
+            <span className="ha-workspace" title={'工作区 ' + workspace}>
+              <Folder size={13} aria-hidden="true" />
+              <span>{workspace}</span>
+              <ChevronRight size={12} aria-hidden="true" />
+            </span>
+          )}
           <p className="ha-bar-title" title={title}>
             {title}
           </p>
-          {workspace && (
-            <span className="ha-workspace" title={'工作区 ' + workspace}>
-              <Folder size={13} />
-              <span>{workspace}</span>
-            </span>
-          )}
         </div>
         {actions}
         {dockDetails ? (

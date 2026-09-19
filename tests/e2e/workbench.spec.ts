@@ -24,12 +24,14 @@ const test = baseTest.extend<{ page: Page }>({
 
 test.concurrent('运行、回看、切换会话及刷新', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: '今天想做什么？' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '开始一个任务' })).toBeVisible()
   await expect(page.getByRole('complementary', { name: '运行详情' })).toHaveCount(0)
   await page.getByRole('button', { name: '查看启动方式' }).click()
   await expect(page.locator('main').getByText('node index.mjs', { exact: true })).toBeVisible()
   const first = page.url()
   const inspect = page.getByRole('button', { name: '查看 2 次工具调用' })
+  await expect(inspect).toContainText('read_file')
+  await expect(inspect).toHaveAttribute('aria-description', /已完成.*read_file/)
   const details = page.getByRole('complementary', { name: '运行详情' })
   await expect(details).toHaveCount(0)
   await inspect.click()
@@ -54,8 +56,10 @@ test.concurrent('运行、回看、切换会话及刷新', async ({ page }) => {
   await expect(details).toHaveCount(0)
   await page.getByRole('button', { name: '打开运行详情' }).click()
   await details.getByRole('button', { name: '可用工具', exact: true }).click()
+  await expect(inspect).toHaveAttribute('aria-expanded', 'false')
   await expect(details.getByText('search_text', { exact: true })).toBeVisible()
   await inspect.click()
+  await expect(inspect).toHaveAttribute('aria-expanded', 'true')
   await expect(details.getByText('返回最终回答')).toBeVisible()
 })
 test.concurrent('手机独立面板、主题与键盘退出', async ({ page }) => {
