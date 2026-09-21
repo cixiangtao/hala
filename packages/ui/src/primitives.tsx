@@ -172,6 +172,8 @@ export function Dialog({
     </Sheet>
   )
 }
+const brandPetalColors = ['#8b5cf6', '#7c3aed', '#6d28d9', '#a78bfa', '#c4b5fd', '#9f7aea']
+
 /** Six separate keys form the Hala mark. */
 export function BrandMark({ size = 30 }: { size?: number }) {
   const id = useId()
@@ -180,13 +182,8 @@ export function BrandMark({ size = 30 }: { size?: number }) {
       <defs>
         <path id={id} d="M31 5 Q33 3 35 6 L43 17 Q44 19 42 21 L35 29 Q33 31 31 29 L23 21 Q21 19 23 16Z" />
       </defs>
-      {[0, 60, 120, 180, 240, 300].map((a, i) => (
-        <use
-          key={a}
-          href={'#' + id}
-          transform={'rotate(' + a + ' 32 32)'}
-          fill={['#ec8d45', '#dc7137', '#c45b32', '#ed984e', '#f5b66a', '#f6a351'][i]}
-        />
+      {brandPetalColors.map((color, index) => (
+        <use key={color} href={'#' + id} transform={'rotate(' + index * 60 + ' 32 32)'} fill={color} />
       ))}
     </svg>
   )
