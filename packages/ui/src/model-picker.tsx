@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { ArrowLeft, Check, ChevronDown, Cpu, Plus, Search, Settings, Terminal } from 'lucide-react'
 import { isModelId, type ReasoningEffort } from '@hala/protocol'
+import { Field, FieldGroup, FieldLabel } from './components/field.js'
 import { Button, IconButton, Input, Popover } from './primitives.js'
 
 /** A model alias and the capabilities available to the composer. The host supplies the catalog. */
@@ -59,9 +60,9 @@ export function ModelPicker({
             aria-label={'选择模型，当前 ' + label}
             title={value ?? label}
           >
-            {value ? <Cpu size={15} /> : <Terminal size={15} />}
+            {value ? <Cpu data-icon="inline-start" /> : <Terminal data-icon="inline-start" />}
             <span>{label}</span>
-            <ChevronDown size={13} />
+            <ChevronDown data-icon="inline-end" />
           </Button>
         }
       >
@@ -130,7 +131,7 @@ function ReasoningPicker({
           aria-label={'推理强度，当前 ' + label}
         >
           <span>推理 · {label}</span>
-          <ChevronDown size={13} />
+          <ChevronDown data-icon="inline-end" />
         </Button>
       }
     >
@@ -149,7 +150,7 @@ function ReasoningPicker({
                 }}
               >
                 <span>{effort ? effortLabels[effort] : '默认'}</span>
-                {value === effort && <Check size={15} />}
+                {value === effort && <Check data-icon="inline-end" />}
               </Button>
             </li>
           ))}
@@ -255,7 +256,7 @@ function ModelOptions({ value, models, configured, onChange, onConfigure }: Mode
                   }
                 >
                   <span>{label}</span>
-                  {value === id && <Check size={15} aria-hidden="true" />}
+                  {value === id && <Check data-icon="inline-end" aria-hidden="true" />}
                 </Button>
               </li>
             ))}
@@ -272,16 +273,16 @@ function ModelOptions({ value, models, configured, onChange, onConfigure }: Mode
           aria-pressed={value === null}
           onClick={() => onChange(null)}
         >
-          <Terminal size={14} aria-hidden="true" /> <span>{localMode}</span>
-          {value === null && <Check size={15} aria-hidden="true" />}
+          <Terminal data-icon="inline-start" aria-hidden="true" /> <span>{localMode}</span>
+          {value === null && <Check data-icon="inline-end" aria-hidden="true" />}
         </Button>
         {configured ? (
           <Button className="ha-model-option ha-model-extra" variant="ghost" onClick={() => setCustom(true)}>
-            <Plus size={14} aria-hidden="true" /> <span>其他模型 ID</span>
+            <Plus data-icon="inline-start" aria-hidden="true" /> <span>其他模型 ID</span>
           </Button>
         ) : onConfigure ? (
           <Button className="ha-model-option ha-model-extra" variant="ghost" onClick={onConfigure}>
-            <Settings size={14} aria-hidden="true" /> <span>打开模型接入</span>
+            <Settings data-icon="inline-start" aria-hidden="true" /> <span>打开模型接入</span>
           </Button>
         ) : null}
       </div>
@@ -307,29 +308,31 @@ function CustomModel({
   useEffect(() => field.current?.focus(), [])
 
   return (
-    <div className="ha-model-menu ha-model-custom">
+    <FieldGroup className="ha-model-menu ha-model-custom">
       <Button className="ha-model-extra" variant="ghost" onClick={onBack}>
-        <ArrowLeft size={14} /> 返回模型列表
+        <ArrowLeft data-icon="inline-start" /> 返回模型列表
       </Button>
-      <label htmlFor={id}>OpenAI 模型 ID</label>
-      <Input
-        ref={field}
-        id={id}
-        value={input}
-        onChange={(event) => setInput(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.keyCode === 229) return
-          event.preventDefault()
-          if (valid) onChoose(model)
-        }}
-        autoComplete="off"
-        spellCheck={false}
-        maxLength={200}
-        placeholder="例如 gpt-6.2-sol"
-      />
-      <Button variant="primary" disabled={!valid} onClick={() => onChoose(model)}>
+      <Field>
+        <FieldLabel htmlFor={id}>OpenAI 模型 ID</FieldLabel>
+        <Input
+          ref={field}
+          id={id}
+          value={input}
+          onChange={(event) => setInput(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.keyCode === 229) return
+            event.preventDefault()
+            if (valid) onChoose(model)
+          }}
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={200}
+          placeholder="例如 gpt-6.2-sol"
+        />
+      </Field>
+      <Button className="ha-model-confirm" disabled={!valid} onClick={() => onChoose(model)}>
         使用模型
       </Button>
-    </div>
+    </FieldGroup>
   )
 }

@@ -71,14 +71,14 @@ flowchart TB
 
 ### 仓库结构
 
-| 包                                               | 职责                                              |
-| ------------------------------------------------ | ------------------------------------------------- |
-| [`@hala/web`](apps/web)                          | Vite 工作台，管理会话导航、模型选择和 SSE 连接    |
-| [`@hala/ui`](packages/ui)                        | 独立 React 组件包，提供基础组件、输入区和运行轨迹 |
-| [`@hala/server`](apps/server)                    | 装配运行时，提供本机 HTTP API、模型配置和事件推送 |
-| [`@hala/core`](packages/core)                    | 定义 Cordis 服务契约，实现智能体循环、工具与会话  |
-| [`@hala/plugin-openai`](packages/plugins/openai) | 实现 OpenAI 模型适配、函数调用映射和连接测试      |
-| [`@hala/protocol`](packages/protocol)            | 定义客户端和服务端共享的事件、会话快照与配置结构  |
+| 包                                               | 职责                                                     |
+| ------------------------------------------------ | -------------------------------------------------------- |
+| [`@hala/web`](apps/web)                          | Vite 工作台，管理会话导航、模型选择和 SSE 连接           |
+| [`@hala/ui`](packages/ui)                        | 基于 shadcn/ui 的独立 React 组件包，提供输入区和运行轨迹 |
+| [`@hala/server`](apps/server)                    | 装配运行时，提供本机 HTTP API、模型配置和事件推送        |
+| [`@hala/core`](packages/core)                    | 定义 Cordis 服务契约，实现智能体循环、工具与会话         |
+| [`@hala/plugin-openai`](packages/plugins/openai) | 实现 OpenAI 模型适配、函数调用映射和连接测试             |
+| [`@hala/protocol`](packages/protocol)            | 定义客户端和服务端共享的事件、会话快照与配置结构         |
 
 ## 插件开发
 
@@ -110,7 +110,9 @@ try {
 
 ### 复用界面组件
 
-`@hala/ui` 可通过 `corepack pnpm --filter @hala/ui build` 独立构建，输出 ESM、类型声明和 CSS。使用方需要 React 19、React DOM 19，并导入 `@hala/ui/styles.css`。包内使用 Tailwind CSS、Radix 和 `cn`，通过 `ThemeScope` 与 CSS 变量提供局部主题。[Hala 设计系统](DESIGN.md)
+`@hala/ui` 可通过 `corepack pnpm --filter @hala/ui build` 独立构建，输出 ESM、类型声明和 CSS。使用方需要 React 19、React DOM 19，并导入 `@hala/ui/styles.css`。基础组件使用 shadcn/ui 的 Base UI 版本，样式使用 Tailwind CSS 与 `cn`。`ThemeScope` 将主题变量传给对话框、抽屉和浮层。[Hala 设计系统](DESIGN.md)
+
+在 `packages/ui` 下运行 `corepack pnpm dlx shadcn@4.24.1 add <组件名>` 添加基础组件。CLI 读取 [components.json](packages/ui/components.json)，并将源码写入 [src/components](packages/ui/src/components)。会话输入区、模型接入和运行详情在组件包内复用这些基础组件。
 
 <details>
 <summary>本地 HTTP API</summary>

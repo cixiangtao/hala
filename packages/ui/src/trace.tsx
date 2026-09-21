@@ -1,9 +1,8 @@
-import { useState } from 'react'
-import * as C from '@radix-ui/react-collapsible'
 import { cn } from 'cn'
 import { ChevronDown, Check, Code2, ListTree, Terminal, CircleAlert } from 'lucide-react'
 import type { Run, ToolRequest } from '@hala/protocol'
-import { Button } from './primitives.js'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './components/collapsible.js'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/tabs.js'
 import { statusText } from './conversation.js'
 
 export function ToolCallDetails({
@@ -22,22 +21,22 @@ export function ToolCallDetails({
     /* Preserve malformed model output for inspection. */
   }
   return (
-    <C.Root className="ha-tool">
-      <C.Trigger className="ha-tool-trigger">
+    <Collapsible className="ha-tool">
+      <CollapsibleTrigger className="ha-tool-trigger">
         <Terminal size={14} />
         <code title={call.name}>{call.name}</code>
         <span className={cn(failed && 'ha-failure')}>
           {failed ? '失败' : result === undefined ? '运行中' : '完成'}
         </span>
         <ChevronDown size={14} />
-      </C.Trigger>
-      <C.Content className="ha-tool-body">
+      </CollapsibleTrigger>
+      <CollapsibleContent className="ha-tool-body">
         <b>参数</b>
         <pre>{args}</pre>
         <b>返回值</b>
         <pre>{result ?? '等待返回…'}</pre>
-      </C.Content>
-    </C.Root>
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
 export function RunTimeline({ run }: { run?: Run }) {
@@ -107,25 +106,23 @@ export function Inspector({
   view?: InspectorView
   onViewChange?: (view: InspectorView) => void
 }) {
-  const [localView, setView] = useState<InspectorView>('trace')
-  const activeView = view ?? localView
   return (
-    <div className="ha-inspector">
-      <fieldset className="ha-tabs" aria-label="运行详情视图">
-        {(['trace', 'tools'] as const).map((tab) => (
-          <Button
-            variant="ghost"
-            key={tab}
-            aria-pressed={activeView === tab}
-            onClick={() => (onViewChange ?? setView)(tab)}
-          >
-            {tab === 'trace' ? '执行轨迹' : '可用工具'}
-          </Button>
-        ))}
-      </fieldset>
-      {activeView === 'trace' ? (
+    <Tabs
+      className="ha-inspector"
+      defaultValue="trace"
+      value={view}
+      onValueChange={(nextView) => {
+        if (nextView === 'trace' || nextView === 'tools') onViewChange?.(nextView)
+      }}
+    >
+      <TabsList className="ha-tabs" aria-label="运行详情视图" activateOnFocus>
+        <TabsTrigger value="trace">执行轨迹</TabsTrigger>
+        <TabsTrigger value="tools">可用工具</TabsTrigger>
+      </TabsList>
+      <TabsContent value="trace">
         <RunTimeline key={run?.id} run={run} />
-      ) : (
+      </TabsContent>
+      <TabsContent value="tools">
         <ul aria-label="可用工具" className="ha-tools">
           {tools.map((tool) => (
             <li key={tool.name}>
@@ -137,7 +134,7 @@ export function Inspector({
             </li>
           ))}
         </ul>
-      )}
-    </div>
+      </TabsContent>
+    </Tabs>
   )
 }

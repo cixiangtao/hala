@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown, Cpu, ExternalLink, Settings } from 'lucide-react'
 import type { ModelSettingsUpdate } from '@hala/protocol'
+import { Field, FieldDescription, FieldGroup, FieldLabel } from './components/field.js'
 import { Alert } from './layout.js'
 import { Button, Dialog, Input } from './primitives.js'
 
@@ -34,7 +35,7 @@ export function SettingsDialog({
       onOpenChange={onOpenChange}
       trigger={
         <Button className="ha-settings-trigger" variant="ghost" aria-label="设置">
-          <Settings size={17} />
+          <Settings data-icon="inline-start" />
           <span>设置</span>
         </Button>
       }
@@ -176,7 +177,7 @@ function ConnectionRow({
           aria-controls={contentId}
           onClick={toggleConnection}
         >
-          {action} <ChevronDown size={14} aria-hidden="true" />
+          {action} <ChevronDown data-icon="inline-end" aria-hidden="true" />
         </Button>
       </div>
       {saved && <output className="ha-settings-success ha-connection-feedback">{name} 连接已保存。</output>}
@@ -186,6 +187,7 @@ function ConnectionRow({
           <div className="ha-connection-form">
             <Alert>{state.message}</Alert>
             <Button
+              variant="outline"
               onClick={() => {
                 setState({ kind: 'loading' })
                 retry(attempt + 1)
@@ -204,34 +206,36 @@ function ConnectionRow({
               if (canSave) void submit('save')
             }}
           >
-            <label className="ha-settings-field" htmlFor={keyId}>
-              API Key
-              <Input
-                id={keyId}
-                type="password"
-                value={apiKey}
-                placeholder={hasApiKey ? '已保存，留空沿用' : '输入 ' + name + ' API Key'}
-                autoComplete="off"
-                spellCheck={false}
-                aria-describedby={keyHint}
-                maxLength={4096}
-                disabled={Boolean(busy)}
-                onChange={(event) => {
-                  setApiKey(event.target.value)
-                  setNotice(undefined)
-                }}
-              />
-            </label>
-            <div className="ha-connection-help">
-              <p className="ha-settings-hint" id={keyHint}>
-                密钥保存在本机。
-              </p>
-              {keyUrl && (
-                <a className="ha-settings-link" href={keyUrl} target="_blank" rel="noreferrer">
-                  获取 API Key <ExternalLink size={12} aria-hidden="true" />
-                </a>
-              )}
-            </div>
+            <FieldGroup>
+              <Field className="ha-settings-field" data-disabled={Boolean(busy)}>
+                <FieldLabel htmlFor={keyId}>API Key</FieldLabel>
+                <Input
+                  id={keyId}
+                  type="password"
+                  value={apiKey}
+                  placeholder={hasApiKey ? '已保存，留空沿用' : '输入 ' + name + ' API Key'}
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-describedby={keyHint}
+                  maxLength={4096}
+                  disabled={Boolean(busy)}
+                  onChange={(event) => {
+                    setApiKey(event.target.value)
+                    setNotice(undefined)
+                  }}
+                />
+                <div className="ha-connection-help">
+                  <FieldDescription className="ha-settings-hint" id={keyHint}>
+                    密钥保存在本机。
+                  </FieldDescription>
+                  {keyUrl && (
+                    <a className="ha-settings-link" href={keyUrl} target="_blank" rel="noreferrer">
+                      获取 API Key <ExternalLink size={12} aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
+              </Field>
+            </FieldGroup>
             {notice &&
               (notice.ok ? (
                 <output className="ha-settings-success">{notice.text}</output>
@@ -240,12 +244,13 @@ function ConnectionRow({
               ))}
             <div className="ha-settings-actions">
               <Button
+                variant="outline"
                 disabled={(!hasApiKey && !canSave) || Boolean(busy)}
                 onClick={() => void submit('test')}
               >
                 {busy === 'test' ? '正在测试…' : '测试连接'}
               </Button>
-              <Button type="submit" variant="primary" disabled={!canSave || Boolean(busy)}>
+              <Button type="submit" disabled={!canSave || Boolean(busy)}>
                 {busy === 'save' ? '正在保存…' : '保存连接'}
               </Button>
             </div>

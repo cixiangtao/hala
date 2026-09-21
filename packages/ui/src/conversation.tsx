@@ -109,20 +109,19 @@ export function Composer({
             </small>
           )}
           {running ? (
-            <Button className="ha-send" aria-label="停止运行" variant="primary" onClick={onCancel}>
+            <Button className="ha-send" aria-label="停止运行" onClick={onCancel}>
               <span>停止</span>
-              <Square size={13} fill="currentColor" aria-hidden="true" />
+              <Square data-icon="inline-end" fill="currentColor" aria-hidden="true" />
             </Button>
           ) : (
             <Button
               className="ha-send"
               aria-label="发送任务"
-              variant="primary"
               type="submit"
               disabled={disabled || !value.trim()}
             >
               <span>发送</span>
-              <ArrowUp size={16} aria-hidden="true" />
+              <ArrowUp data-icon="inline-end" aria-hidden="true" />
             </Button>
           )}
         </div>
@@ -174,7 +173,7 @@ export function MessageList({
                 aria-expanded={selected === run.id}
                 onClick={() => onInspect(run.id)}
               >
-                <Route size={16} aria-hidden="true" />
+                <Route data-icon="inline-start" aria-hidden="true" />
                 <span className="ha-inspect-summary">
                   <strong>{traceLabel}</strong>
                   {tools && <small title={tools}>{tools}</small>}
@@ -183,7 +182,7 @@ export function MessageList({
                   <i className="ha-dot" aria-hidden="true" />
                   {status}
                 </span>
-                <ChevronRight size={14} aria-hidden="true" />
+                <ChevronRight data-icon="inline-end" aria-hidden="true" />
               </Button>
               {run.status === 'answer' ? (
                 <Markdown className="ha-answer">{reply}</Markdown>
@@ -235,9 +234,9 @@ export function PromptSuggestions({
       <div className="ha-example-list">
         {examples.map(({ icon: Icon, title, prompt }) => (
           <Button variant="ghost" disabled={disabled} key={title} onClick={() => onSend(prompt)}>
-            <Icon size={16} aria-hidden="true" />
+            <Icon data-icon="inline-start" aria-hidden="true" />
             <span>{title}</span>
-            <ArrowRight size={14} aria-hidden="true" />
+            <ArrowRight data-icon="inline-end" aria-hidden="true" />
           </Button>
         ))}
       </div>

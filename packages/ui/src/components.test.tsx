@@ -15,6 +15,7 @@ it('merges caller classes and preserves native button semantics', () => {
   )
   const button = screen.getByRole('button', { name: '发送' }) as HTMLButtonElement
   expect(button.disabled).toBe(true)
+  expect(button.type).toBe('button')
   expect(button.classList.contains('px-6')).toBe(true)
 })
 it('submits on Enter, preserves Shift+Enter and IME composition', () => {

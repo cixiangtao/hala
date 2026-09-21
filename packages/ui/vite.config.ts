@@ -7,8 +7,9 @@ export default defineConfig({
     rollupOptions: {
       external: (id) =>
         /^(react|react-dom)(\/|$)/.test(id) ||
+        id.startsWith('@base-ui/react/') ||
+        id === 'class-variance-authority' ||
         id === 'cn' ||
-        id.startsWith('@radix-ui/') ||
         id === 'lucide-react' ||
         id === 'react-markdown',
     },

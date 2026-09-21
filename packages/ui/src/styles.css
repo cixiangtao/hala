@@ -1,4 +1,72 @@
-@reference "tailwindcss";
+@layer theme, base, components, utilities, hala;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@import 'tw-animate-css';
+
+@source '.';
+@custom-variant dark (&:where([data-hala-theme='dark'], [data-hala-theme='dark'] *));
+@custom-variant data-horizontal (&:where([data-orientation='horizontal']));
+@custom-variant data-vertical (&:where([data-orientation='vertical']));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--hala-card-radius);
+}
+
+/* Keep the reset inside Hala so other interfaces can host the component package. */
+@layer base {
+  :where(.ha-root, .ha-root *, [data-slot='button'], [data-slot='input'], [data-slot='textarea']) {
+    box-sizing: border-box;
+  }
+
+  :where(.ha-root) :where(h1, h2, h3, p, ol, ul) {
+    margin: 0;
+  }
+
+  :where(
+    .ha-root button,
+    .ha-root input,
+    .ha-root textarea,
+    [data-slot='button'],
+    [data-slot='input'],
+    [data-slot='textarea']
+  ) {
+    padding: 0;
+    border: 0 solid var(--border);
+    background: transparent;
+    font: inherit;
+    color: inherit;
+  }
+
+  :where(.ha-root button, [data-slot='button']):enabled {
+    cursor: pointer;
+  }
+
+  :where(.ha-root) :where(a, button, input, textarea, summary, pre):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
 
 @layer hala {
   :root,
@@ -15,7 +83,6 @@
     --hala-border: #e4ddd2;
     --hala-outline: #cfc1af;
     --hala-action-bg: #8f4529;
-    --hala-action-hover: #743820;
     --hala-action-fg: #fff;
     --hala-action-tint: #f2e4d9;
     --hala-focus-ring: #a25232;
@@ -45,7 +112,6 @@
     --hala-border: #413830;
     --hala-outline: #67584b;
     --hala-action-bg: #f4a982;
-    --hala-action-hover: #ffbb98;
     --hala-action-fg: #351b13;
     --hala-action-tint: #422e29;
     --hala-focus-ring: #f4a982;
@@ -55,7 +121,31 @@
     --hala-scroll: #746557;
   }
 
+  :root,
+  [data-hala-theme] {
+    --background: var(--hala-surface);
+    --foreground: var(--hala-text);
+    --card: var(--hala-surface);
+    --card-foreground: var(--hala-text);
+    --popover: var(--hala-surface);
+    --popover-foreground: var(--hala-text);
+    --primary: var(--hala-action-bg);
+    --primary-foreground: var(--hala-action-fg);
+    --secondary: var(--hala-inset);
+    --secondary-foreground: var(--hala-text);
+    --muted: var(--hala-inset);
+    --muted-foreground: var(--hala-muted);
+    --accent: var(--hala-inset);
+    --accent-foreground: var(--hala-text);
+    --destructive: var(--hala-error);
+    --border: var(--hala-border);
+    --input: var(--hala-outline);
+    --ring: var(--hala-focus-ring);
+    --radius: var(--hala-radius);
+  }
+
   .ha-root {
+    isolation: isolate;
     color: var(--hala-text);
     color-scheme: var(--hala-color-scheme);
     font: 15px/1.55 var(--hala-font);
@@ -63,98 +153,9 @@
     caret-color: var(--hala-action-bg);
   }
 
-  :where(.ha-root) :where(*),
-  :where(.ha-layout, .ha-dialog, .ha-card, .ha-button, .ha-input, .ha-textarea) {
-    box-sizing: border-box;
-  }
-
-  :where(.ha-root) :where(h1, h2, h3, p, ol, ul) {
-    margin: 0;
-  }
-
-  :where(.ha-root) :where(button, input, textarea) {
-    font: inherit;
-    color: inherit;
-  }
-
-  :where(.ha-root) :where(button):enabled {
-    cursor: pointer;
-  }
-
-  :where(.ha-root) :where(a, button, input, textarea, summary, pre):focus-visible,
-  :where(.ha-button, .ha-input, .ha-textarea):focus-visible {
-    outline: 2px solid var(--hala-focus-ring);
-    outline-offset: 2px;
-  }
-
   :where(.ha-root) ::selection {
     background: var(--hala-action-tint);
     color: var(--hala-text);
-  }
-
-  .ha-button {
-    @apply inline-flex items-center justify-center gap-2;
-    min-height: 36px;
-    padding: 6px 11px;
-    color: var(--hala-text);
-    background: var(--hala-surface);
-    border: 1px solid var(--hala-border);
-    border-radius: var(--hala-radius);
-    font: 550 13px/1.4 var(--hala-font);
-    cursor: pointer;
-  }
-
-  .ha-button:hover:enabled {
-    background: var(--hala-inset);
-  }
-
-  .ha-button:disabled {
-    opacity: 0.55;
-    cursor: default;
-  }
-
-  .ha-primary {
-    background: var(--hala-action-bg);
-    border-color: transparent;
-    color: var(--hala-action-fg);
-  }
-
-  .ha-primary:hover:enabled {
-    background: var(--hala-action-hover);
-  }
-
-  .ha-ghost {
-    background: transparent;
-    border-color: transparent;
-  }
-
-  .ha-icon {
-    width: 36px;
-    height: 36px;
-    padding: 0;
-    flex: none;
-  }
-
-  .ha-card {
-    background: var(--hala-surface);
-    border: 1px solid var(--hala-border);
-    border-radius: var(--hala-card-radius);
-    padding: 14px;
-  }
-
-  .ha-input,
-  .ha-textarea {
-    font: inherit;
-    color: var(--hala-text);
-    background: var(--hala-surface);
-    border: 1px solid var(--hala-outline);
-    border-radius: var(--hala-radius);
-    padding: 8px 10px;
-    min-width: 0;
-  }
-
-  .ha-textarea {
-    resize: vertical;
   }
 
   .ha-mark,
@@ -275,7 +276,7 @@
   }
 
   .ha-new,
-  .ha-nav-foot .ha-button,
+  .ha-nav-foot button,
   .ha-session {
     justify-content: flex-start;
     text-align: left;
@@ -340,7 +341,7 @@
     border-color: var(--hala-focus-ring);
   }
 
-  .ha-search .ha-input {
+  .ha-search [data-slot='input'] {
     width: 100%;
     padding: 7px 0;
     border: 0;
@@ -348,12 +349,13 @@
     font-size: 13px;
   }
 
-  .ha-search .ha-input:focus-visible {
+  .ha-search [data-slot='input']:focus-visible {
     outline: none;
+    box-shadow: none;
   }
 
-  .ha-search .ha-input::placeholder,
-  .ha-composer .ha-textarea::placeholder {
+  .ha-search [data-slot='input']::placeholder,
+  .ha-composer textarea::placeholder {
     color: var(--hala-muted);
     opacity: 1;
   }
@@ -420,7 +422,7 @@
     border-top: 1px solid var(--hala-border);
   }
 
-  .ha-nav-foot .ha-button {
+  .ha-nav-foot button {
     width: 100%;
     color: var(--hala-muted);
   }
@@ -452,7 +454,7 @@
   .ha-desktop-trace,
   .ha-dialog,
   .ha-session-list nav,
-  .ha-composer .ha-textarea,
+  .ha-composer textarea,
   .ha-tool-body pre,
   .ha-prose pre {
     scrollbar-color: var(--hala-scroll) transparent;
@@ -530,7 +532,7 @@
     gap: 10px;
   }
 
-  .ha-examples .ha-button {
+  .ha-examples button {
     justify-content: flex-start;
     min-height: 44px;
     padding-inline: 10px;
@@ -538,11 +540,11 @@
     text-align: left;
   }
 
-  .ha-examples .ha-button svg:first-child {
+  .ha-examples button svg:first-child {
     color: var(--hala-action-bg);
   }
 
-  .ha-examples .ha-button svg:last-child {
+  .ha-examples button svg:last-child {
     margin-inline-start: auto;
     color: var(--hala-muted);
   }
@@ -558,7 +560,7 @@
     border-color: var(--hala-focus-ring);
   }
 
-  .ha-composer .ha-textarea {
+  .ha-composer textarea {
     display: block;
     width: 100%;
     min-height: 75px;
@@ -573,15 +575,15 @@
     line-height: 1.6;
   }
 
-  .ha-composer .ha-textarea:focus-visible {
+  .ha-composer textarea:focus-visible {
     outline: none;
+    box-shadow: none;
   }
 
   .ha-composer-foot,
   .ha-mode,
   .ha-composer-actions,
-  .ha-answer-label,
-  .ha-alert {
+  .ha-answer-label {
     @apply flex items-center gap-2;
   }
 
@@ -622,15 +624,13 @@
   }
 
   .ha-popover {
-    z-index: 25;
-    display: flex;
+    flex-direction: row;
+    gap: 0;
     width: min(310px, 100vw - 24px);
-    max-height: var(--radix-popover-content-available-height);
+    max-height: var(--available-height);
+    padding: 0;
     overflow: hidden;
-    border: 1px solid var(--hala-outline);
     border-radius: var(--hala-card-radius);
-    background: var(--hala-surface);
-    color: var(--hala-text);
   }
 
   .ha-reasoning-popover {
@@ -674,18 +674,19 @@
     border-color: var(--hala-focus-ring);
   }
 
-  .ha-model-search .ha-input {
+  .ha-model-search [data-slot='input'] {
     width: 100%;
     padding: 7px 0;
     border: 0;
     background: transparent;
   }
 
-  .ha-model-search .ha-input:focus-visible {
+  .ha-model-search [data-slot='input']:focus-visible {
     outline: none;
+    box-shadow: none;
   }
 
-  .ha-model-search .ha-input::placeholder {
+  .ha-model-search [data-slot='input']::placeholder {
     color: var(--hala-muted);
     opacity: 1;
   }
@@ -763,7 +764,7 @@
     font-weight: 600;
   }
 
-  .ha-model-custom .ha-primary {
+  .ha-model-confirm {
     align-self: flex-end;
   }
 
@@ -899,15 +900,13 @@
     background: var(--hala-action-tint);
   }
 
-  .ha-alert,
   .ha-failure {
     color: var(--hala-error);
   }
 
   .ha-alert {
-    padding: 10px clamp(15px, 4vw, 32px);
-    border-bottom: 1px solid var(--hala-border);
-    font-size: 13px;
+    width: auto;
+    margin: 10px clamp(15px, 4vw, 32px) 0;
   }
 
   .ha-desktop-trace {
@@ -926,26 +925,7 @@
   }
 
   .ha-tabs {
-    display: flex;
-    gap: 5px;
-    min-width: 0;
-    margin: 0;
-    padding: 0 0 10px;
-    border: 0;
-    border-bottom: 1px solid var(--hala-border);
-  }
-
-  .ha-tabs .ha-button {
-    flex: 1;
-    min-height: 34px;
-    color: var(--hala-muted);
-  }
-
-  .ha-tabs .ha-button[aria-pressed='true'] {
-    color: var(--hala-text);
-    border-color: var(--hala-border);
-    background: var(--hala-surface);
-    font-weight: 650;
+    width: 100%;
   }
 
   .ha-trace-empty {
@@ -1110,7 +1090,7 @@
     color: var(--hala-muted);
   }
 
-  .ha-tool-trigger[data-state='open'] > :last-child {
+  .ha-tool-trigger[aria-expanded='true'] > :last-child {
     transform: rotate(180deg);
   }
 
@@ -1136,46 +1116,28 @@
     font: 12px/1.55 var(--hala-mono);
   }
 
-  .ha-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 30;
+  .ha-root :is([data-slot='dialog-overlay'], [data-slot='sheet-overlay']) {
     background: var(--hala-overlay);
   }
 
   .ha-dialog {
-    position: fixed;
-    z-index: 31;
     display: flex;
     flex-direction: column;
+    gap: 0;
     max-height: 100dvh;
+    padding: 0;
     overflow: auto;
-    background: var(--hala-surface);
-    color: var(--hala-text);
   }
 
-  .ha-dialog-center {
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: min(90vw, 440px);
-    border-radius: var(--hala-card-radius);
-  }
-
-  .ha-dialog-left,
-  .ha-dialog-right {
-    inset: 0 auto 0 0;
+  .ha-dialog[data-side] {
     width: min(350px, 89vw);
   }
 
-  .ha-dialog-left {
-    --ha-drawer-offset: -100%;
+  .ha-dialog[data-side='left'] {
     background: var(--hala-rail);
   }
 
-  .ha-dialog-right {
-    --ha-drawer-offset: 100%;
-    inset: 0 0 0 auto;
+  .ha-dialog[data-side='right'] {
     background: var(--hala-sheet);
   }
 
@@ -1184,6 +1146,7 @@
     z-index: 1;
     top: 0;
     display: flex;
+    flex-direction: row;
     flex-shrink: 0;
     align-items: center;
     justify-content: space-between;
@@ -1199,9 +1162,8 @@
   }
 
   .ha-settings-dialog {
-    width: min(560px, 100vw - 28px);
+    max-width: min(560px, 100vw - 28px);
     max-height: calc(100dvh - 28px);
-    border: 1px solid var(--hala-outline);
   }
 
   .ha-settings {
@@ -1306,20 +1268,11 @@
   }
 
   .ha-settings-field {
-    display: grid;
-    gap: 5px;
-    font-weight: 600;
+    gap: 7px;
   }
 
-  .ha-settings-field .ha-input {
+  .ha-settings-field [data-slot='input'] {
     min-height: 39px;
-    font-size: 14px;
-    font-weight: 400;
-  }
-
-  .ha-settings-field .ha-input::placeholder {
-    color: var(--hala-muted);
-    opacity: 1;
   }
 
   .ha-settings-link {
@@ -1337,8 +1290,7 @@
   }
 
   .ha-settings .ha-alert {
-    padding: 0;
-    border: 0;
+    margin: 0;
   }
 
   .ha-settings-success {
@@ -1352,7 +1304,7 @@
     gap: 8px;
   }
 
-  .ha-dialog-left .ha-brand {
+  .ha-dialog[data-side='left'] .ha-brand {
     display: none;
   }
 
@@ -1360,16 +1312,6 @@
   .ha-dialog .ha-inspector {
     flex: 1;
     min-height: 0;
-  }
-
-  .ha-tip {
-    z-index: 50;
-    padding: 5px 8px;
-    border: 1px solid var(--hala-border);
-    border-radius: 6px;
-    color: var(--hala-text);
-    background: var(--hala-sheet);
-    font: 12px var(--hala-font);
   }
 
   .ha-prose {
@@ -1434,7 +1376,7 @@
       padding: env(safe-area-inset-top) 8px 0;
     }
 
-    .ha-bar .ha-button,
+    .ha-bar button,
     .ha-dialog-head .ha-icon {
       min-height: 44px;
     }
@@ -1463,9 +1405,9 @@
       padding: 0;
     }
 
-    .ha-settings-field .ha-input,
-    .ha-model-search .ha-input,
-    .ha-model-custom .ha-input {
+    .ha-settings-field [data-slot='input'],
+    .ha-model-search [data-slot='input'],
+    .ha-model-custom [data-slot='input'] {
       font-size: 16px;
     }
 
@@ -1504,14 +1446,14 @@
       border-top: 1px solid var(--hala-border);
     }
 
-    .ha-examples .ha-button {
+    .ha-examples button {
       border: 0;
       border-bottom: 1px solid var(--hala-border);
       border-radius: 0;
       padding-inline: 3px;
     }
 
-    .ha-composer .ha-textarea {
+    .ha-composer textarea {
       font-size: 16px;
     }
 
@@ -1531,32 +1473,10 @@
     }
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .ha-overlay[data-state='open'] {
-      animation: ha-reveal 160ms ease-out both;
-    }
-
-    .ha-dialog-left[data-state='open'],
-    .ha-dialog-right[data-state='open'] {
-      animation: ha-slide-in 190ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-    }
-
-    @keyframes ha-reveal {
-      from {
-        opacity: 0;
-      }
-      to {
-        opacity: 1;
-      }
-    }
-
-    @keyframes ha-slide-in {
-      from {
-        transform: translateX(var(--ha-drawer-offset));
-      }
-      to {
-        transform: translateX(0);
-      }
+  @media (prefers-reduced-motion: reduce) {
+    .ha-root [data-slot] {
+      animation: none;
+      transition: none;
     }
   }
 }

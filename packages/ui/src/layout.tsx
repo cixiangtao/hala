@@ -13,6 +13,7 @@ import {
   Sun,
 } from 'lucide-react'
 import type { SessionSummary } from '@hala/protocol'
+import { Alert as AlertRoot, AlertDescription } from './components/alert.js'
 import { BrandMark, Button, Dialog, IconButton, Input, Tooltip } from './primitives.js'
 
 export function Navigation({
@@ -35,8 +36,8 @@ export function Navigation({
         <b>Hala</b>
       </div>
       <div className="ha-nav-body">
-        <Button className="ha-new" onClick={onNew}>
-          <SquarePen size={16} />
+        <Button className="ha-new" variant="outline" onClick={onNew}>
+          <SquarePen data-icon="inline-start" />
           新建会话
         </Button>
         {workspace && (
@@ -52,7 +53,7 @@ export function Navigation({
       </div>
       <div className="ha-nav-foot">
         <Button variant="ghost" onClick={onTheme} aria-label="切换主题">
-          {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+          {theme === 'light' ? <Moon data-icon="inline-start" /> : <Sun data-icon="inline-start" />}
           {theme === 'light' ? '深色外观' : '浅色外观'}
         </Button>
       </div>
@@ -95,7 +96,7 @@ export function SessionList({
             className="ha-session"
             onClick={() => onSelect(item.id)}
           >
-            <MessageSquare size={14} aria-hidden="true" />
+            <MessageSquare data-icon="inline-start" aria-hidden="true" />
             <span>{item.title}</span>
             {item.status === 'running' && (
               <>
@@ -218,7 +219,7 @@ export function SplitLayout({
             aria-controls={detailOpen ? detailId : undefined}
             onClick={() => onDetailChange(!detailOpen)}
           >
-            <PanelRight size={17} />
+            <PanelRight data-icon="inline-start" />
             <span>运行详情</span>
           </Button>
         ) : (
@@ -229,7 +230,7 @@ export function SplitLayout({
             onOpenChange={onDetailChange}
             trigger={
               <Button className="ha-detail-toggle" variant="ghost" aria-label="打开运行详情">
-                <PanelRight size={19} />
+                <PanelRight data-icon="inline-start" />
                 <span>运行详情</span>
               </Button>
             }
@@ -250,9 +251,9 @@ export function SplitLayout({
 
 export function Alert({ children }: { children: ReactNode }) {
   return (
-    <div role="alert" className="ha-alert">
-      <AlertCircle size={16} />
-      {children}
-    </div>
+    <AlertRoot variant="destructive" className="ha-alert">
+      <AlertCircle aria-hidden="true" />
+      <AlertDescription>{children}</AlertDescription>
+    </AlertRoot>
   )
 }

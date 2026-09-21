@@ -1,9 +1,45 @@
-import { createContext, useContext, useState, useId, type ComponentProps, type ReactNode } from 'react'
-import * as D from '@radix-ui/react-dialog'
-import * as P from '@radix-ui/react-popover'
-import * as T from '@radix-ui/react-tooltip'
+import {
+  createContext,
+  useContext,
+  useRef,
+  useState,
+  useId,
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+} from 'react'
 import { X } from 'lucide-react'
-import { cn } from 'cn'
+import { cn } from '#lib/utils'
+import { Button } from './components/button.js'
+import {
+  Dialog as Modal,
+  DialogClose,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from './components/dialog.js'
+import { Popover as FloatingPanel, PopoverContent, PopoverTrigger } from './components/popover.js'
+import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from './components/sheet.js'
+import {
+  Tooltip as TooltipRoot,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from './components/tooltip.js'
+
+export { Button } from './components/button.js'
+export {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from './components/card.js'
+export { Input } from './components/input.js'
+export { Textarea } from './components/textarea.js'
 
 export type Theme = 'light' | 'dark' | (string & {})
 const PortalTarget = createContext<HTMLElement | null>(null)
@@ -18,64 +54,29 @@ export function ThemeScope({
   return (
     <div {...rest} ref={setContainer} data-hala-theme={theme} className={cn('ha-root', className)}>
       <PortalTarget.Provider value={container}>
-        <T.Provider delayDuration={350}>{children}</T.Provider>
+        <TooltipProvider delay={350}>{children}</TooltipProvider>
       </PortalTarget.Provider>
     </div>
   )
 }
-export function Button({
-  variant = 'default',
-  type = 'button',
-  className,
-  ...props
-}: ComponentProps<'button'> & { variant?: 'default' | 'primary' | 'ghost' }) {
-  return (
-    <button
-      type={type}
-      {...props}
-      className={cn(
-        'ha-button',
-        variant === 'primary' && 'ha-primary',
-        variant === 'ghost' && 'ha-ghost',
-        className,
-      )}
-    />
-  )
-}
+/** A button with an accessible name for its icon. */
 export function IconButton({
   label,
   className,
-  children,
   ...props
 }: ComponentProps<typeof Button> & { label: string }) {
-  return (
-    <Button {...props} aria-label={label} className={cn('ha-icon', className)}>
-      {children}
-    </Button>
-  )
+  return <Button size="icon-lg" {...props} aria-label={label} className={cn('ha-icon', className)} />
 }
-export function Card({ className, ...props }: ComponentProps<'div'>) {
-  return <div {...props} className={cn('ha-card', className)} />
-}
-export function Input({ className, ...props }: ComponentProps<'input'>) {
-  return <input {...props} className={cn('ha-input', className)} />
-}
-export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
-  return <textarea {...props} className={cn('ha-textarea', className)} />
-}
-export function Tooltip({ label, children }: { label: string; children: ReactNode }) {
+/** Shows a tooltip in the trigger's theme scope. */
+export function Tooltip({ label, children }: { label: string; children: ReactElement }) {
   const container = useContext(PortalTarget)
   return (
-    <T.Provider>
-      <T.Root>
-        <T.Trigger asChild>{children}</T.Trigger>
-        <T.Portal container={container}>
-          <T.Content sideOffset={6} className="ha-tip">
-            {label}
-          </T.Content>
-        </T.Portal>
-      </T.Root>
-    </T.Provider>
+    <TooltipRoot>
+      <TooltipTrigger render={children} />
+      <TooltipContent portalContainer={container} sideOffset={6}>
+        {label}
+      </TooltipContent>
+    </TooltipRoot>
   )
 }
 
@@ -88,7 +89,7 @@ export function Popover({
   label,
   className,
 }: {
-  trigger: ReactNode
+  trigger: ReactElement
   children: ReactNode
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -97,24 +98,24 @@ export function Popover({
 }) {
   const container = useContext(PortalTarget)
   return (
-    <P.Root open={open} onOpenChange={onOpenChange}>
-      <P.Trigger asChild>{trigger}</P.Trigger>
-      <P.Portal container={container}>
-        <P.Content
-          className={cn('ha-popover', className)}
-          aria-label={label}
-          side="top"
-          align="start"
-          sideOffset={7}
-          collisionPadding={12}
-        >
-          {children}
-        </P.Content>
-      </P.Portal>
-    </P.Root>
+    <FloatingPanel open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger render={trigger} />
+      <PopoverContent
+        portalContainer={container}
+        className={cn('ha-popover', className)}
+        aria-label={label}
+        side="top"
+        align="start"
+        sideOffset={7}
+        collisionPadding={12}
+      >
+        {children}
+      </PopoverContent>
+    </FloatingPanel>
   )
 }
 
+/** Opens a centered dialog or an edge sheet within the surrounding theme. */
 export function Dialog({
   title,
   trigger,
@@ -125,32 +126,50 @@ export function Dialog({
   className,
 }: {
   title: string
-  trigger?: ReactNode
+  trigger?: ReactElement
   children: ReactNode
   open?: boolean
   onOpenChange?: (open: boolean) => void
   side?: 'left' | 'right' | 'center'
   className?: string
 }) {
-  const container = useContext(PortalTarget)
-  return (
-    <D.Root open={open} onOpenChange={onOpenChange}>
-      {trigger && <D.Trigger asChild>{trigger}</D.Trigger>}
-      <D.Portal container={container}>
-        <D.Overlay className="ha-overlay" />
-        <D.Content className={cn('ha-dialog', 'ha-dialog-' + side, className)} aria-describedby={undefined}>
-          <header className="ha-dialog-head">
-            <D.Title>{title}</D.Title>
-            <D.Close asChild>
-              <IconButton label="关闭" variant="ghost">
-                <X size={17} />
-              </IconButton>
-            </D.Close>
-          </header>
-          {children}
-        </D.Content>
-      </D.Portal>
-    </D.Root>
+  const portalContainer = useContext(PortalTarget)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  // Controlled sheets can open from a message as well as from their header trigger.
+  const contentProps = {
+    className: cn('ha-dialog', className),
+    finalFocus: trigger ? triggerRef : undefined,
+    portalContainer,
+    showCloseButton: false,
+  }
+  const closeButton = <IconButton label="关闭" variant="ghost" />
+
+  return side === 'center' ? (
+    <Modal open={open} onOpenChange={onOpenChange}>
+      {trigger && <DialogTrigger ref={triggerRef} render={trigger} />}
+      <DialogContent {...contentProps}>
+        <DialogHeader className="ha-dialog-head">
+          <DialogTitle>{title}</DialogTitle>
+          <DialogClose render={closeButton}>
+            <X aria-hidden="true" />
+          </DialogClose>
+        </DialogHeader>
+        {children}
+      </DialogContent>
+    </Modal>
+  ) : (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      {trigger && <SheetTrigger ref={triggerRef} render={trigger} />}
+      <SheetContent {...contentProps} side={side}>
+        <SheetHeader className="ha-dialog-head">
+          <SheetTitle>{title}</SheetTitle>
+          <SheetClose render={closeButton}>
+            <X aria-hidden="true" />
+          </SheetClose>
+        </SheetHeader>
+        {children}
+      </SheetContent>
+    </Sheet>
   )
 }
 /** Six separate keys form the Hala mark. */

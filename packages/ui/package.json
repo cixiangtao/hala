@@ -9,6 +9,11 @@
   "sideEffects": [
     "**/*.css"
   ],
+  "imports": {
+    "#components/*": "./src/components/*.tsx",
+    "#hooks/*": "./src/hooks/*.ts",
+    "#lib/*": "./src/lib/*.ts"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -21,11 +26,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@base-ui/react": "^1.9.0",
     "@hala/protocol": "workspace:*",
-    "@radix-ui/react-collapsible": "^1",
-    "@radix-ui/react-dialog": "^1",
-    "@radix-ui/react-popover": "^1.3.1",
-    "@radix-ui/react-tooltip": "^1",
+    "class-variance-authority": "^0.7.1",
     "cn": "0.5.2",
     "lucide-react": "^0.577.0",
     "react-markdown": "^10.1.0"
@@ -39,6 +42,7 @@
     "react": "^19",
     "react-dom": "^19",
     "tailwindcss": "^4",
+    "tw-animate-css": "^1.4.0",
     "vite": "^7.3.8",
     "vitest": "^3"
   },
