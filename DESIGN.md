@@ -2,23 +2,22 @@
 name: Hala
 description: 可逐步查看智能体工具调用的本地工作台
 colors:
-  action-bg: '#8f4529'
-  action-hover: '#743820'
+  action-bg: '#a44725'
   action-fg: '#fff'
-  action-tint: '#f2e4d9'
-  focus-ring: '#a25232'
-  canvas: '#fbfaf7'
-  surface: '#fffefa'
-  sheet: '#f6f2eb'
-  inset: '#f1ece4'
-  rail: '#f0ede6'
-  rail-item: '#e8dfd3'
-  text: '#292520'
-  muted: '#655d52'
-  border: '#e4ddd2'
-  outline: '#cfc1af'
-  overlay: '#2420165c'
-  scroll: '#bdb09e'
+  action-tint: '#f9e8e0'
+  focus-ring: '#9b4629'
+  canvas: '#fafafa'
+  surface: '#ffffff'
+  sheet: '#f8f8fa'
+  inset: '#f0f0f3'
+  rail: '#f1f1f4'
+  rail-item: '#e7e7ec'
+  text: '#202027'
+  muted: '#5c5e6c'
+  border: '#dedee5'
+  outline: '#bcbec9'
+  overlay: '#18181e66'
+  scroll: '#b0b1bf'
   error: '#a02f42'
   ok: '#356b55'
 typography:
@@ -79,8 +78,6 @@ components:
     typography: '{typography.button}'
     rounded: '{rounded.control}'
     padding: '6px 11px'
-  button-primary-hover:
-    backgroundColor: '{colors.action-hover}'
   button-ghost:
     backgroundColor: 'transparent'
     textColor: '{colors.text}'
@@ -122,13 +119,13 @@ components:
 
 **Creative North Star: "Hala 本地工作台"**
 
-对话是阅读和输入的主工作面。工作区和会话集中在左侧，起始页的标题、输入框与示例共用一条左边线。暖白与浅灰分隔浅色界面，深色使用暖灰表面，铜色标记主要操作和当前状态。
+对话是阅读和输入的主工作面。工作区和会话集中在左侧，起始页的标题、输入框与示例共用一条左边线。浅色使用白色与中性灰，深色使用石墨灰。铜色标记主要操作和当前选择。
 
 Hala 果标由六块暖铜色果瓣构成，出现在导航和回答署名。界面使用线形图标及简短文字标明操作。
 
 **Key Characteristics:**
 
-- 暖灰表面、深色正文和铜色操作。
+- 中性灰表面与铜色主操作。
 - 回答前显示工具摘要，原始执行记录按需展开。
 - 同一套组件可在独立的浅色或深色主题作用域内使用。
 
@@ -136,13 +133,13 @@ Hala 果标由六块暖铜色果瓣构成，出现在导航和回答署名。界
 
 ### Primary
 
-- 铜色 `action-bg` 用于发送、停止、运行中色点和正文链接，悬停用 `action-hover`。浅铜底 `action-tint` 用于展开的轨迹入口和文本选区。
+- 铜色 `action-bg` 用于发送、停止、运行中色点和正文链接。`action-tint` 用于当前会话、选中的模型、展开的轨迹入口和文本选区。
 - 键盘焦点使用 `focus-ring`。独立控件为 2 px 外描边，组合输入框改用外框变色。
 
 ### Neutral
 
 - `canvas` 用于工作台顶栏和对话底面，`surface` 用于输入框和工具卡，`rail` 与 `sheet` 分别用于会话导航和运行详情。
-- `inset` 用于用户气泡、行内代码和普通按钮悬停，`rail-item` 用于当前会话及激活的详情切换项。
+- `inset` 用于用户气泡、行内代码和普通按钮悬停，`rail-item` 用于会话列表的悬停态。输入框的底部工具栏沿用 `sheet`。
 - `text` 和 `muted` 区分主内容与辅助文字。细分隔线用 `border`，字段边界用 `outline`。
 - 运行中、完成、失败和停止分别使用铜色、`ok`、`error` 和 `muted`，色点伴随状态文字。
 
@@ -175,11 +172,11 @@ Hala 果标由六块暖铜色果瓣构成，出现在导航和回答署名。界
 
 ### Button 与 IconButton
 
-包含默认、主要和轻量三种样式，默认最小高度为 36 px。默认和轻量按钮悬停用内嵌底色，主要按钮悬停用深铜色。图标按钮提供可访问的操作名称，通用禁用态降低不透明度。
+常用的 shadcn/ui 按钮样式包括主要、描边和轻量。描边和轻量按钮悬停用内嵌底色，主要按钮悬停降低填色的不透明度。图标按钮提供可访问的操作名称，通用禁用态降低不透明度。
 
 ### Input、Textarea 与 Card
 
-共用主题表面。字段用控件圆角和字段描边，卡片用独立的圆角和细分隔线。会话搜索用整体边框表示焦点，当前会话通过灰色底与字重标记。
+共用主题表面。字段用控件圆角和字段描边，卡片用独立的圆角和细分隔线。会话搜索用整体边框表示焦点，当前会话通过铜色浅底与字重标记。
 
 ### Composer
 

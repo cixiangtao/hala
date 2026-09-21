@@ -72,24 +72,24 @@
   :root,
   [data-hala-theme='light'] {
     --hala-color-scheme: light;
-    --hala-canvas: #fbfaf7;
-    --hala-surface: #fffefa;
-    --hala-sheet: #f6f2eb;
-    --hala-inset: #f1ece4;
-    --hala-rail: #f0ede6;
-    --hala-rail-item: #e8dfd3;
-    --hala-text: #292520;
-    --hala-muted: #655d52;
-    --hala-border: #e4ddd2;
-    --hala-outline: #cfc1af;
-    --hala-action-bg: #8f4529;
+    --hala-canvas: #fafafa;
+    --hala-surface: #ffffff;
+    --hala-sheet: #f8f8fa;
+    --hala-inset: #f0f0f3;
+    --hala-rail: #f1f1f4;
+    --hala-rail-item: #e7e7ec;
+    --hala-text: #202027;
+    --hala-muted: #5c5e6c;
+    --hala-border: #dedee5;
+    --hala-outline: #bcbec9;
+    --hala-action-bg: #a44725;
     --hala-action-fg: #fff;
-    --hala-action-tint: #f2e4d9;
-    --hala-focus-ring: #a25232;
+    --hala-action-tint: #f9e8e0;
+    --hala-focus-ring: #9b4629;
     --hala-error: #a02f42;
     --hala-ok: #356b55;
-    --hala-overlay: #2420165c;
-    --hala-scroll: #bdb09e;
+    --hala-overlay: #18181e66;
+    --hala-scroll: #b0b1bf;
     --hala-font:
       -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC',
       sans-serif;
@@ -101,24 +101,24 @@
 
   [data-hala-theme='dark'] {
     --hala-color-scheme: dark;
-    --hala-canvas: #1b1917;
-    --hala-surface: #25211e;
-    --hala-sheet: #231f1c;
-    --hala-inset: #302923;
-    --hala-rail: #201d1a;
-    --hala-rail-item: #393027;
-    --hala-text: #f2ece4;
-    --hala-muted: #b8ab9d;
-    --hala-border: #413830;
-    --hala-outline: #67584b;
-    --hala-action-bg: #f4a982;
-    --hala-action-fg: #351b13;
-    --hala-action-tint: #422e29;
-    --hala-focus-ring: #f4a982;
+    --hala-canvas: #151518;
+    --hala-surface: #212126;
+    --hala-sheet: #1b1b20;
+    --hala-inset: #2b2b32;
+    --hala-rail: #1c1c21;
+    --hala-rail-item: #303038;
+    --hala-text: #f4f4f6;
+    --hala-muted: #b2b3c1;
+    --hala-border: #373740;
+    --hala-outline: #62636f;
+    --hala-action-bg: #f5a078;
+    --hala-action-fg: #2a150f;
+    --hala-action-tint: #402a25;
+    --hala-focus-ring: #f5a078;
     --hala-error: #ff9dab;
     --hala-ok: #8bcea9;
-    --hala-overlay: #100d0ba6;
-    --hala-scroll: #746557;
+    --hala-overlay: #0c0c10ad;
+    --hala-scroll: #6e6e7d;
   }
 
   :root,
@@ -392,12 +392,13 @@
     white-space: nowrap;
   }
 
-  .ha-session:hover:enabled,
-  .ha-session[aria-current='page'] {
+  .ha-session:where(:hover:enabled) {
     background: var(--hala-rail-item);
   }
 
   .ha-session[aria-current='page'] {
+    background: var(--hala-action-tint);
+    color: var(--hala-action-bg);
     font-weight: 640;
   }
 
@@ -590,6 +591,8 @@
   .ha-composer-foot {
     padding: 5px 8px 5px 9px;
     border-top: 1px solid var(--hala-border);
+    border-radius: 0 0 calc(var(--hala-composer-radius) - 1px) calc(var(--hala-composer-radius) - 1px);
+    background: var(--hala-sheet);
     color: var(--hala-muted);
     font-size: 12px;
   }
