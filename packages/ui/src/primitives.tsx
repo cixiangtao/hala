@@ -172,7 +172,7 @@ export function Dialog({
     </Sheet>
   )
 }
-const brandPetalColors = ['#8b5cf6', '#7c3aed', '#6d28d9', '#a78bfa', '#c4b5fd', '#9f7aea']
+const brandPetalColors = ['#874efe', '#7c3aed', '#6d28d9', '#a78bfa', '#c4b5fd', '#9f7aea']
 
 /** Six separate keys form the Hala mark. */
 export function BrandMark({ size = 30 }: { size?: number }) {

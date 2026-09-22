@@ -16,6 +16,7 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-hover: color-mix(in oklab, var(--primary) 90%, black);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -70,6 +71,13 @@
 
 @layer hala {
   :root,
+  [data-hala-theme='light'],
+  [data-hala-theme='dark'] {
+    --hala-action-bg: #874efe;
+    --hala-action-fg: #fff;
+  }
+
+  :root,
   [data-hala-theme='light'] {
     --hala-color-scheme: light;
     --hala-canvas: #fafafa;
@@ -82,8 +90,7 @@
     --hala-muted: #5c5e6c;
     --hala-border: #dedee5;
     --hala-outline: #bcbec9;
-    --hala-action-bg: #6d28d9;
-    --hala-action-fg: #fff;
+    --hala-action-text: #6d28d9;
     --hala-action-tint: #ede9fe;
     --hala-focus-ring: #7c3aed;
     --hala-error: #a02f42;
@@ -111,8 +118,7 @@
     --hala-muted: #b2b3c1;
     --hala-border: #373740;
     --hala-outline: #62636f;
-    --hala-action-bg: #c4b5fd;
-    --hala-action-fg: #231244;
+    --hala-action-text: #c4b5fd;
     --hala-action-tint: #342459;
     --hala-focus-ring: #c4b5fd;
     --hala-error: #ff9dab;
@@ -245,7 +251,7 @@
   }
 
   .ha-detail-toggle[aria-expanded='true'] {
-    color: var(--hala-action-bg);
+    color: var(--hala-action-text);
     background: var(--hala-action-tint);
   }
 
@@ -290,7 +296,7 @@
   }
 
   .ha-new svg {
-    color: var(--hala-action-bg);
+    color: var(--hala-action-text);
   }
 
   .ha-nav-workspace {
@@ -398,17 +404,17 @@
 
   .ha-session[aria-current='page'] {
     background: var(--hala-action-tint);
-    color: var(--hala-action-bg);
+    color: var(--hala-action-text);
     font-weight: 640;
   }
 
   .ha-session[aria-current='page'] > svg {
-    color: var(--hala-action-bg);
+    color: var(--hala-action-text);
   }
 
   .ha-session .ha-dot {
     margin-left: auto;
-    background: var(--hala-action-bg);
+    background: var(--hala-action-text);
   }
 
   .ha-muted {
@@ -542,7 +548,7 @@
   }
 
   .ha-examples button svg:first-child {
-    color: var(--hala-action-bg);
+    color: var(--hala-action-text);
   }
 
   .ha-examples button svg:last-child {
@@ -725,7 +731,7 @@
 
   .ha-model-option[aria-pressed='true'] {
     background: var(--hala-action-tint);
-    color: var(--hala-action-bg);
+    color: var(--hala-action-text);
   }
 
   .ha-model-option > span {
@@ -899,7 +905,7 @@
   }
 
   .ha-inspect[aria-expanded='true'] {
-    color: var(--hala-action-bg);
+    color: var(--hala-action-text);
     background: var(--hala-action-tint);
   }
 
@@ -1281,7 +1287,7 @@
   .ha-settings-link {
     @apply inline-flex items-center gap-1;
     width: fit-content;
-    color: var(--hala-action-bg);
+    color: var(--hala-action-text);
     font-size: 12px;
     text-underline-offset: 2px;
   }
@@ -1358,7 +1364,7 @@
   }
 
   .ha-prose a {
-    color: var(--hala-action-bg);
+    color: var(--hala-action-text);
     text-underline-offset: 3px;
   }
 

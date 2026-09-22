@@ -2,8 +2,9 @@
 name: Hala
 description: 可逐步查看智能体工具调用的本地工作台
 colors:
-  action-bg: '#6d28d9'
+  action-bg: '#874efe'
   action-fg: '#fff'
+  action-text: '#6d28d9'
   action-tint: '#ede9fe'
   focus-ring: '#7c3aed'
   canvas: '#fafafa'
@@ -133,7 +134,7 @@ Hala 果标由六块紫色果瓣构成，出现在导航和回答署名。界面
 
 ### Primary
 
-- 紫色 `action-bg` 用于发送、停止、运行中色点和正文链接。`action-tint` 用于当前会话、选中的模型、展开的轨迹入口和文本选区。
+- `action-bg` 固定为 `#874EFE`，用于发送、停止和运行中色点。`action-text` 用于链接与选中状态的文字，`action-tint` 用于选中背景和文本选区。
 - 键盘焦点使用 `focus-ring`。独立控件为 2 px 外描边，组合输入框改用外框变色。
 
 ### Neutral
@@ -143,7 +144,7 @@ Hala 果标由六块紫色果瓣构成，出现在导航和回答署名。界面
 - `text` 和 `muted` 区分主内容与辅助文字。细分隔线用 `border`，字段边界用 `outline`。
 - 运行中、完成、失败和停止分别使用紫色、`ok`、`error` 和 `muted`，色点伴随状态文字。
 
-**The Theme Scope Rule.** 组件、对话框与提示浮层继承所属 `ThemeScope` 的 `--hala-*` 变量。上方色值为浅色默认值，深色沿用同一组角色，主要操作配浅紫底和深色前景。
+**The Theme Scope Rule.** 组件、对话框与提示浮层继承所属 `ThemeScope` 的 `--hala-*` 变量。主按钮在两种主题中共用紫底与白字。深色主题使用更浅的强调文字和焦点描边。
 
 ## Typography
 
@@ -172,7 +173,7 @@ Hala 果标由六块紫色果瓣构成，出现在导航和回答署名。界面
 
 ### Button 与 IconButton
 
-常用的 shadcn/ui 按钮样式包括主要、描边和轻量。描边和轻量按钮悬停用内嵌底色，主要按钮悬停降低填色的不透明度。图标按钮提供可访问的操作名称，通用禁用态降低不透明度。
+常用的 shadcn/ui 按钮样式包括主要、描边和轻量。描边和轻量按钮悬停用内嵌底色，主要按钮悬停时加深填色。图标按钮提供可访问的操作名称，通用禁用态降低不透明度。
 
 ### Input、Textarea 与 Card
 
