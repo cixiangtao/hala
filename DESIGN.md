@@ -15,8 +15,8 @@ colors:
   rail-item: '#e7e7ec'
   text: '#202027'
   muted: '#5c5e6c'
-  border: '#dedee5'
-  outline: '#bcbec9'
+  border: '#e8e8ee'
+  outline: '#d5d5df'
   overlay: '#18181e66'
   scroll: '#b0b1bf'
   error: '#a02f42'
@@ -141,7 +141,7 @@ Hala 果标由六块紫色果瓣构成，出现在导航和回答署名。界面
 
 - `canvas` 用于工作台顶栏和对话底面，`surface` 用于输入框和工具卡，`rail` 与 `sheet` 分别用于会话导航和运行详情。
 - `inset` 用于用户气泡、行内代码和普通按钮悬停，`rail-item` 用于会话列表的悬停态。输入框的底部工具栏沿用 `sheet`。
-- `text` 和 `muted` 区分主内容与辅助文字。细分隔线用 `border`，字段边界用 `outline`。
+- `text` 和 `muted` 区分主内容与辅助文字。区域主要靠底色区分，分隔线和浮层边缘用低对比度的 `border`，字段边界用稍清晰的 `outline`。
 - 运行中、完成、失败和停止分别使用紫色、`ok`、`error` 和 `muted`，色点伴随状态文字。
 
 **The Theme Scope Rule.** 组件、对话框与提示浮层继承所属 `ThemeScope` 的 `--hala-*` 变量。主按钮在两种主题中共用紫底与白字。深色主题使用更浅的强调文字和焦点描边。
