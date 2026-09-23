@@ -60,6 +60,7 @@ export function Composer({
   profile,
   model,
   leadingControl,
+  contextControl,
   placeholder = '描述一个任务，或继续追问…',
 }: {
   value: string
@@ -71,6 +72,7 @@ export function Composer({
   profile?: Profile
   model?: string
   leadingControl?: ReactNode
+  contextControl?: ReactNode
   placeholder?: string
 }) {
   const mode = model || (profile ? profileText(profile) : undefined)
@@ -107,6 +109,7 @@ export function Composer({
             </span>
           ))}
         <div className="ha-composer-actions">
+          {contextControl}
           {!running && (
             <small>
               <kbd>Enter</kbd> 发送

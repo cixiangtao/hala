@@ -13,7 +13,7 @@ import { listOpenAIModels, openAIPlugin } from '@hala/plugin-openai'
 import { webServer } from '@hala/server'
 import { SessionBusy } from '@hala/core'
 import type { AgentEvent } from '@hala/core'
-import type { Run, RuntimeInfo } from '@hala/protocol'
+import type { ContextAnalysis, ContextPreviewRequest, Run, RuntimeInfo } from '@hala/protocol'
 import { openModelSettings } from '../apps/server/src/model-settings.ts'
 import { writeDocument } from '../packages/core/src/plugins/tools.ts'
 
@@ -405,6 +405,24 @@ test('GPT-6.2 通过 Responses 保持本轮强度、工具结果及加密推理�
     await runtime.close()
   })
   const session = runtime.sessions.create()
+  const preview = async (overrides: Partial<ContextPreviewRequest> = {}) => {
+    const response = await fetch(url + '/api/context', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ mode: 'chat', model: 'gpt-6.2-astra', prompt: '', ...overrides }),
+    })
+    assert.equal(response.status, 200)
+    return (await response.json()) as ContextAnalysis
+  }
+  const empty = await preview({ sessionId: session })
+  assert.equal(empty.contextWindow, 1_050_000)
+  assert.ok(empty.tokens.instructions > 0 && empty.tokens.toolDefinitions > 0)
+  assert.deepEqual([empty.tokens.history, empty.tokens.toolHistory, empty.tokens.draft], [0, 0, 0])
+  const directWork = await preview({ mode: 'work' })
+  assert.ok(directWork.tokens.instructions > empty.tokens.instructions)
+  assert.ok(directWork.tokens.toolDefinitions > empty.tokens.toolDefinitions)
+  assert.equal((await preview({ model: 'fixture-unknown' })).contextWindow, null)
+  assert.ok((await preview({ prompt: '估算这段草稿 <|endoftext|>' })).tokens.draft > 0)
   const submit = (data: unknown) =>
     fetch(url + '/api/sessions/' + session + '/runs', {
       method: 'POST',
@@ -465,10 +483,15 @@ test('GPT-6.2 通过 Responses 保持本轮强度、工具结果及加密推理�
   )
   assert.equal(runtime.sessions.get(session)?.runs[1].status, 'error')
   assert.match(runtime.sessions.get(session)!.runs[1].events.at(-1)!.text, /max_output_tokens/)
+  const following = await preview({ sessionId: session })
+  assert.ok(following.tokens.history > 0)
+  assert.ok(following.tokens.toolHistory > 0)
+  assert.equal(requests.length, 3)
 
   await runtime.start(session, '用另一个模型重试', 'gpt-5.6-luna', { reasoningEffort: 'none' }).done
   assert.equal(requests[3].model, 'gpt-5.6-luna')
   assert.deepEqual(requests[3].reasoning, { effort: 'none' })
+  assert.deepEqual(await preview({ sessionId: session }), following)
 })
 
 test('旧版设置的密钥可以迁移，启用过的模型保留为默认项', async (context) => {

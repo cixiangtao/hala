@@ -10,6 +10,7 @@ import type {
   ModelRunOptions,
   WorkSource,
   Workspace,
+  ContextAnalysis,
 } from '@hala/protocol'
 export type { Profile, ToolRequest, Run, Session, AgentEvent } from '@hala/protocol'
 import type { Context } from 'cordis'
@@ -35,6 +36,16 @@ export type Decision =
 
 export interface ModelService {
   decide(messages: Message[], tools: ToolDescription[], signal: AbortSignal): Promise<Decision>
+  /** Previews the request locally, without invoking the model or executing tools. */
+  analyzeContext?(input: ModelContextInput): ContextAnalysis
+}
+
+/** The visible inputs to the first provider request of a run. */
+export interface ModelContextInput {
+  history: Message[]
+  prompt: string
+  tools: ToolDescription[]
+  taskInstructions?: string
 }
 
 /** A model instance and its public identifier, held for the full duration of one run. */

@@ -5,6 +5,7 @@ import type { Runtime } from '@hala/core'
 import {
   isModelId,
   isReasoningEffort,
+  type ContextPreviewRequest,
   type DirectWorkRequest,
   type RunRequest,
   type RuntimeInfo,
@@ -69,6 +70,32 @@ function workspaceFrom(value: object) {
   return value.workspaceId
 }
 
+async function contextFrom(req: IncomingMessage): Promise<ContextPreviewRequest> {
+  const value = await readJson(req).catch(() => undefined)
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    !('mode' in value) ||
+    (value.mode !== 'chat' && value.mode !== 'work') ||
+    !('model' in value) ||
+    !isModelId(value.model) ||
+    !('prompt' in value) ||
+    typeof value.prompt !== 'string' ||
+    value.prompt.length > 8000
+  )
+    throw new ModelSettingsError('上下文预览格式无效。')
+  const sessionId = 'sessionId' in value ? value.sessionId : undefined
+  if (sessionId !== undefined && (value.mode !== 'chat' || !isId(sessionId)))
+    throw new ModelSettingsError('会话选择无效。')
+  return {
+    mode: value.mode,
+    model: value.model,
+    prompt: value.prompt.trim(),
+    sessionId,
+    workspaceId: workspaceFrom(value),
+  }
+}
+
 async function workFrom(req: IncomingMessage): Promise<WorkRequest> {
   const value = await readJson(req).catch(() => undefined)
   if (
@@ -130,6 +157,8 @@ export function webServer(runtime: Runtime, assets: string, settings?: ModelSett
       }
       if (method === 'POST' && req.headers['content-type']?.split(';')[0] !== 'application/json')
         return send(res, 415, { error: '需要 application/json' })
+      if (method === 'POST' && path === '/api/context')
+        return send(res, 200, runtime.analyzeContext(await contextFrom(req)))
       if (
         settings &&
         method === 'POST' &&

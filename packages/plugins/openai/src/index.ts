@@ -1,8 +1,9 @@
 import type { Component } from 'cordis'
 import OpenAI from 'openai'
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions'
-import type { Message, ModelProvider, ModelService, ReasoningEffort } from '@hala/core'
+import type { Message, ModelProvider, ModelService, ReasoningEffort, ToolDescription } from '@hala/core'
 import { responsesModel } from './responses.ts'
+import { contextAnalyzer } from './context.ts'
 
 /** Server-side credentials and an optional default on the official OpenAI API. */
 export interface OpenAIConfig {
@@ -48,15 +49,18 @@ function serialize(message: Message): ChatCompletionMessageParam {
   return { role: message.role, content: message.text }
 }
 
+const serializeTool = (tool: ToolDescription) => ({ type: 'function' as const, function: tool })
+
 function chatModel(client: OpenAI, model: string, reasoningEffort?: ReasoningEffort): ModelService {
   return {
+    analyzeContext: contextAnalyzer(model, instructions, serialize, serializeTool),
     async decide(messages, tools, signal) {
       const completion = await client.chat.completions.create(
         {
           model,
           reasoning_effort: reasoningEffort,
           messages: [{ role: 'system', content: instructions }, ...messages.map(serialize)],
-          tools: tools.length ? tools.map((tool) => ({ type: 'function', function: tool })) : undefined,
+          tools: tools.length ? tools.map(serializeTool) : undefined,
         },
         { signal },
       )

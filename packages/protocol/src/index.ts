@@ -109,6 +109,28 @@ export interface RunRequest extends ModelRunOptions {
   model?: string | null
 }
 
+/** Inputs for a local preview of the next Chat or directly entered Work request. */
+export interface ContextPreviewRequest {
+  mode: Mode
+  model: string
+  prompt: string
+  sessionId?: string
+  workspaceId?: string
+}
+
+/** Estimated input tokens for the first model request, before any new tool calls. */
+export interface ContextAnalysis {
+  /** Full input and output window, if the model's capacity is known. */
+  contextWindow: number | null
+  tokens: {
+    instructions: number
+    history: number
+    toolDefinitions: number
+    toolHistory: number
+    draft: number
+  }
+}
+
 /** Checks the wire value. Each model can support a subset of these levels. */
 export function isReasoningEffort(value: unknown): value is ReasoningEffort {
   return reasoningEfforts.some((effort) => effort === value)

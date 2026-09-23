@@ -909,6 +909,102 @@
     font-size: 11px;
   }
 
+  .ha-context-trigger {
+    min-height: 34px;
+    gap: 5px;
+    padding-inline: 7px;
+    color: var(--hala-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ha-context-trigger[aria-expanded='true'] {
+    background: var(--hala-action-tint);
+    color: var(--hala-action-text);
+  }
+
+  .ha-context-panel {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    padding: 14px;
+    overflow: auto;
+  }
+
+  .ha-context-panel h2 {
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  .ha-context-panel button {
+    justify-self: start;
+  }
+
+  .ha-context-total,
+  .ha-context-breakdown > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ha-context-total {
+    color: var(--hala-muted);
+    font-size: 12px;
+  }
+
+  .ha-context-total strong {
+    color: var(--hala-text);
+    font-size: 20px;
+    font-weight: 650;
+  }
+
+  .ha-context-meter {
+    display: block;
+    width: 100%;
+    height: 6px;
+    appearance: none;
+    border: 0;
+    border-radius: var(--hala-radius);
+    background: var(--hala-inset);
+  }
+
+  .ha-context-meter::-webkit-meter-bar {
+    border: 0;
+    border-radius: var(--hala-radius);
+    background: var(--hala-inset);
+  }
+
+  .ha-context-meter::-webkit-meter-optimum-value {
+    background: var(--hala-action-bg);
+  }
+
+  .ha-context-meter::-moz-meter-bar {
+    background: var(--hala-action-bg);
+  }
+
+  .ha-context-breakdown {
+    display: grid;
+    gap: 6px;
+    margin: 3px 0 0;
+    padding-block-start: 9px;
+    border-top: 1px solid var(--hala-border);
+    color: var(--hala-muted);
+    font-size: 12px;
+  }
+
+  .ha-context-breakdown dd {
+    margin: 0;
+    color: var(--hala-text);
+  }
+
+  .ha-context-note {
+    color: var(--hala-muted);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
   .ha-composer-actions kbd {
     color: var(--hala-muted);
     font: 11px var(--hala-mono);
@@ -1599,8 +1695,13 @@
       font-size: 16px;
     }
 
-    .ha-model-trigger {
+    .ha-model-trigger,
+    .ha-context-trigger {
       min-height: 40px;
+    }
+
+    .ha-context-trigger > span {
+      display: none;
     }
 
     .ha-model-search-toggle,

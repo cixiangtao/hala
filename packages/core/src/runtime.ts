@@ -1,7 +1,14 @@
 import { realpath, stat } from 'node:fs/promises'
 import { basename, isAbsolute, resolve } from 'node:path'
 import { Context, type Component } from 'cordis'
-import type { DirectWorkRequest, ModelRunOptions, Run, WorkRequest, WorkSource } from '@hala/protocol'
+import type {
+  ContextPreviewRequest,
+  DirectWorkRequest,
+  ModelRunOptions,
+  Run,
+  WorkRequest,
+  WorkSource,
+} from '@hala/protocol'
 import {
   service,
   transcript,
@@ -17,7 +24,7 @@ import {
 import { sqliteSessions } from './plugins/sessions.ts'
 import { createWorkspaceTools, workspaceTools } from './plugins/tools.ts'
 import { createModelLoop, createScriptedLoop, scriptedLoop } from './plugins/loops.ts'
-import { createWorkLoop, workTools } from './plugins/work.ts'
+import { createWorkLoop, workInstructions, workTools } from './plugins/work.ts'
 
 export interface RuntimeConfig {
   profile: Profile
@@ -170,6 +177,28 @@ export async function createRuntime(config: RuntimeConfig) {
     sessions,
     createSession(workspaceId?: string) {
       return sessions.create(workspaceFor(workspaceId)?.id)
+    },
+    analyzeContext({ mode, sessionId, workspaceId, model, prompt }: ContextPreviewRequest) {
+      const service = selectModel(model)?.service
+      if (!service?.analyzeContext || (mode === 'chat' && plugins.loop)) return null
+      const session = sessionId ? sessions.get(sessionId) : undefined
+      if (sessionId && (!session || session.mode === 'work' || session.work || mode === 'work'))
+        throw new SessionBusy('请为有效的 Chat 会话分析上下文。')
+      const root = workspaceFor(session ? session.workspaceId : workspaceId)?.directory ?? directory
+      const catalog = toolsFor(root)
+      if (mode === 'work') {
+        return service.analyzeContext({
+          history: [],
+          prompt,
+          taskInstructions: workInstructions,
+          tools: workTools(root, catalog).catalog,
+        })
+      }
+      return service.analyzeContext({
+        history: transcript(session?.runs ?? []),
+        prompt,
+        tools: catalog.catalog,
+      })
     },
     start(session: string, prompt: string, model?: string | null, options?: ModelRunOptions) {
       const snapshot = sessions.get(session)

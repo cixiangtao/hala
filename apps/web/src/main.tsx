@@ -22,6 +22,7 @@ import {
   SessionList,
   SplitLayout,
   Composer,
+  ContextPreview,
   MessageList,
   ConversationPane,
   ConversationStart,
@@ -38,6 +39,7 @@ import {
 import '@hala/ui/styles.css'
 import { api, applyChange } from './api'
 import { openAIModels } from './model-catalog'
+import { useContextPreview } from './context-preview'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : '服务连接失败')
 const effortPreferenceKey = 'hala.reasoningEfforts'
@@ -194,6 +196,15 @@ function App() {
   const running = session?.runs.find((r) => r.status === 'running')
   const work = session?.work
   const inWorkTask = mode === 'work' && id !== null
+  const context = useContextPreview({
+    mode,
+    model,
+    prompt: draft.trim(),
+    sessionId: id ?? undefined,
+    workspaceId: id ? undefined : draftWorkspaceId,
+    enabled: !inWorkTask && (!id || session?.id === id),
+    lastCompletedRun: session?.runs.findLast((run) => run.status === 'answer')?.id,
+  })
   const last = session?.runs.at(-1)
   function selectWorkspace(id: string) {
     setDraftWorkspaces((previous) => ({
@@ -416,6 +427,7 @@ function App() {
                 placeholder={mode === 'work' ? '描述交付物、资料和文件名…' : undefined}
                 onChange={setDraft}
                 disabled={blocked}
+                contextControl={<ContextPreview state={context.state} onRetry={context.retry} />}
                 leadingControl={
                   <ModelPicker
                     value={model}

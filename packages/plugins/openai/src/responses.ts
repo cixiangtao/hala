@@ -1,7 +1,8 @@
 import type OpenAI from 'openai'
 import type { ResponseInput } from 'openai/resources/responses/responses'
 import { toResponseInputItems } from 'openai/lib/responses/ResponseInputItems'
-import type { Message, ModelService, ReasoningEffort } from '@hala/core'
+import type { Message, ModelService, ReasoningEffort, ToolDescription } from '@hala/core'
+import { contextAnalyzer } from './context.ts'
 
 function serialize(message: Message): ResponseInput {
   switch (message.role) {
@@ -22,6 +23,8 @@ function serialize(message: Message): ResponseInput {
   }
 }
 
+const serializeTool = (tool: ToolDescription) => ({ type: 'function' as const, strict: false, ...tool })
+
 /** Keeps native response items in memory for the tool loop of one run. */
 export function responsesModel(
   client: OpenAI,
@@ -32,6 +35,7 @@ export function responsesModel(
   const input: ResponseInput = []
   let nextMessage = 0
   return {
+    analyzeContext: contextAnalyzer(model, instructions, serialize, serializeTool),
     async decide(messages, tools, signal) {
       input.push(...messages.slice(nextMessage).flatMap(serialize))
       const response = await client.responses.create(
@@ -41,9 +45,7 @@ export function responsesModel(
           store: false,
           reasoning: reasoningEffort ? { effort: reasoningEffort } : undefined,
           input,
-          tools: tools.length
-            ? tools.map((tool) => ({ type: 'function', strict: false, ...tool }))
-            : undefined,
+          tools: tools.length ? tools.map(serializeTool) : undefined,
         },
         { signal, timeout: 300_000 },
       )

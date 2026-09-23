@@ -9,6 +9,7 @@ import type { AddressInfo } from 'node:net'
 import { createRuntime, type ModelProvider } from '@hala/core'
 import { webServer } from '@hala/server'
 import type {
+  ContextPreviewRequest,
   DirectWorkRequest,
   ModelSettings,
   ModelSettingsUpdate,
@@ -304,6 +305,47 @@ test.concurrent('手机独立面板、主题与键盘退出', async ({ page }) =
   await page.reload()
   await expect(page.locator('[data-hala-theme]')).toHaveAttribute('data-hala-theme', 'dark')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test.concurrent('在手机上查看上下文预览，随草稿更新并在请求失败后恢复', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 })
+  await page.route('**/api/config', (route) =>
+    route.fulfill({
+      json: {
+        profile: 'model',
+        model: 'gpt-6.2-sol',
+        modelSettings: { provider: 'openai', hasApiKey: true },
+        workspace: 'notes',
+        tools: [],
+      } satisfies RuntimeInfo,
+    }),
+  )
+  let fail = false
+  await page.route('**/api/context', (route) => {
+    const { prompt } = route.request().postDataJSON() as ContextPreviewRequest
+    if (fail) return route.fulfill({ status: 503 })
+    return route.fulfill({
+      json: {
+        contextWindow: 1_050_000,
+        tokens: { instructions: 31, toolDefinitions: 142, history: 0, toolHistory: 0, draft: prompt ? 7 : 0 },
+      },
+    })
+  })
+  await page.goto('/')
+  const trigger = page.getByRole('button', { name: '上下文分析' })
+  const dialog = page.getByRole('dialog', { name: '上下文分析' })
+  await trigger.click()
+  await expect(dialog.getByRole('meter')).toHaveAttribute('value', '173')
+  await expect(dialog).toBeInViewport({ ratio: 1 })
+  await page.keyboard.press('Escape')
+  fail = true
+  await page.getByRole('textbox', { name: '任务内容' }).fill('读取说明')
+  await trigger.click()
+  await expect(dialog.getByRole('status')).toHaveText('暂时无法分析上下文。')
+  fail = false
+  await dialog.getByRole('button', { name: '重新分析' }).click()
+  await expect(dialog.getByRole('meter')).toHaveAttribute('value', '180')
+  await expect(dialog.getByText('当前草稿')).toBeVisible()
 })
 
 test.concurrent('从设置列表管理连接，并在手机上挑选近期模型和推理档位', async ({ page }) => {

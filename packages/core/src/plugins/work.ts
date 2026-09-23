@@ -65,6 +65,13 @@ async function summarize(source: Run[], model: ModelService, signal: AbortSignal
   return brief.text.trim()
 }
 
+/** Instructions prepended to the user's brief for a Work execution. */
+export const workInstructions = [
+  '执行下面的 Work 任务。用工具读取所需工作区资料，并用 create_document 创建约定的 Markdown 或纯文本交付物。',
+  '使用相对路径，保留已有文件。创建成功后简要说明文件路径和内容。',
+  '如果目标或必需资料缺失，说明缺少什么。只有工具确实创建了文件，才可以声明已生成。',
+].join('\n\n')
+
 /** Executes a Work brief, optionally preparing it from a source Chat first. */
 export function createWorkLoop(
   executor: ModelSelection,
@@ -81,12 +88,7 @@ export function createWorkLoop(
       }
       yield { kind: 'brief', text }
 
-      const prompt = [
-        '执行下面的 Work 任务。用工具读取所需工作区资料，并用 create_document 创建约定的 Markdown 或纯文本交付物。',
-        '使用相对路径，保留已有文件。创建成功后简要说明文件路径和内容。',
-        '如果目标或必需资料缺失，说明缺少什么。只有工具确实创建了文件，才可以声明已生成。',
-        text,
-      ].join('\n\n')
+      const prompt = workInstructions + '\n\n' + text
       const writes = new Set<string>()
       let created = false
       for await (const event of loop.run({ ...input, prompt, history: [] })) {
