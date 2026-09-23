@@ -11,6 +11,7 @@ import type {
   RunRequest,
   Session,
   SessionSummary,
+  Workspace,
   WorkRequest,
 } from '@hala/protocol'
 import { isReasoningEffort } from '@hala/protocol'
@@ -32,6 +33,7 @@ import {
   Alert,
   WorkAction,
   WorkTask,
+  WorkspacePicker,
 } from '@hala/ui'
 import '@hala/ui/styles.css'
 import { api, applyChange } from './api'
@@ -94,6 +96,14 @@ function App() {
   const { id } = route
   const [session, setSession] = useState<Session>()
   const mode = session ? sessionMode(session) : route.mode
+  const [draftWorkspaces, setDraftWorkspaces] = useState<Partial<Record<Mode, string>>>({})
+  const selectedWorkspaceId = draftWorkspaces[mode]
+  const draftWorkspaceId = selectedWorkspaceId ?? info?.defaultWorkspaceId
+  const recordWorkspaceId = session?.workspaceId ?? items.find((item) => item.id === id)?.workspaceId
+  const workspaceName = id
+    ? (info?.workspaces?.find(({ id }) => id === recordWorkspaceId)?.name ?? info?.workspace)
+    : undefined
+  const [registeringWorkspace, setRegisteringWorkspace] = useState(false)
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const draftKey = id ?? mode
   const draft = drafts[draftKey] ?? ''
@@ -185,6 +195,32 @@ function App() {
   const work = session?.work
   const inWorkTask = mode === 'work' && id !== null
   const last = session?.runs.at(-1)
+  function selectWorkspace(id: string) {
+    setDraftWorkspaces((previous) => ({
+      ...previous,
+      [mode]: id === info?.defaultWorkspaceId ? undefined : id,
+    }))
+  }
+  async function addWorkspace(directory: string) {
+    if (inFlight.current) throw new Error('请等当前操作完成再添加目录。')
+    const origin = active.current
+    inFlight.current = true
+    setRegisteringWorkspace(true)
+    try {
+      const workspace = await api<Workspace>('workspaces', { directory })
+      setInfo(
+        (current) =>
+          current && {
+            ...current,
+            workspaces: [...(current.workspaces ?? []).filter(({ id }) => id !== workspace.id), workspace],
+          },
+      )
+      if (active.current === origin) selectWorkspace(workspace.id)
+    } finally {
+      inFlight.current = false
+      setRegisteringWorkspace(false)
+    }
+  }
   async function send(text: string) {
     if (inFlight.current || running) return
     inFlight.current = true
@@ -192,7 +228,8 @@ function App() {
     setError('')
     const origin = active.current
     try {
-      const target = origin.id ?? (await api<{ id: string }>('sessions', {})).id
+      const target =
+        origin.id ?? (await api<{ id: string }>('sessions', { workspaceId: selectedWorkspaceId })).id
       if (active.current !== origin) return
       const request: RunRequest = { prompt: text, model, reasoningEffort }
       const job = await api<{ id: string }>('sessions/' + target + '/runs', request)
@@ -220,14 +257,18 @@ function App() {
       return
     }
     const origin = active.current
-    const key = 'prompt' in input ? input.prompt : input.sessionId + '/' + input.sourceRunId
+    const key =
+      'prompt' in input
+        ? JSON.stringify([draftWorkspaceId, input.prompt])
+        : input.sessionId + '/' + input.sourceRunId
     const taskId = workAttempt.current?.key === key ? workAttempt.current.taskId : crypto.randomUUID()
     workAttempt.current = { key, taskId }
     inFlight.current = true
     setSending('work')
     setError('')
     try {
-      const { sessionId, ...details } = 'sessionId' in input ? input : { sessionId: undefined, ...input }
+      const { sessionId, ...details } =
+        'sessionId' in input ? input : { sessionId: undefined, ...input, workspaceId: selectedWorkspaceId }
       const request: WorkRequest | DirectWorkRequest = { taskId, model, reasoningEffort, ...details }
       const path = sessionId ? 'sessions/' + sessionId + '/work' : 'work'
       const task = await api<{ sessionId: string }>(path, request)
@@ -261,14 +302,17 @@ function App() {
     setDetailView('trace')
   }
   const current = session?.runs.find((r) => r.id === selected) ?? session?.runs.at(-1)
-  const blocked = !info || Boolean(sending) || Boolean(id && !session)
+  const blocked = !info || Boolean(sending) || registeringWorkspace || Boolean(id && !session)
   const empty = !id || session?.runs.length === 0
   const nav = (
     <Navigation
       mode={mode}
       theme={theme}
-      workspace={info?.workspace}
-      onNew={() => navigate({ mode, id: null })}
+      workspace={workspaceName}
+      onNew={() => {
+        setDraftWorkspaces((previous) => ({ ...previous, [mode]: undefined }))
+        navigate({ mode, id: null })
+      }}
       onTheme={() => {
         const next = theme === 'light' ? 'dark' : 'light'
         localStorage.setItem('hala.theme', next)
@@ -279,6 +323,8 @@ function App() {
         key={mode}
         mode={mode}
         items={items.filter((item) => sessionMode(item) === mode)}
+        workspaces={info?.workspaces}
+        defaultWorkspaceId={info?.defaultWorkspaceId}
         selected={id ?? undefined}
         onSelect={(target) => {
           if (target !== id) navigate({ mode, id: target })
@@ -322,7 +368,7 @@ function App() {
             onViewChange={setDetailView}
           />
         }
-        workspace={info?.workspace}
+        workspace={workspaceName}
         title={
           mode === 'work'
             ? id
@@ -337,7 +383,27 @@ function App() {
       >
         {(error || streamError) && <Alert>{error || '实时连接中断，正在恢复…'}</Alert>}
         <ConversationPane
-          intro={empty ? <ConversationStart mode={mode} workspace={info?.workspace} /> : undefined}
+          intro={
+            empty ? (
+              <ConversationStart
+                mode={mode}
+                workspace={workspaceName ?? info?.workspace}
+                workspacePicker={
+                  !id && info?.defaultWorkspaceId && info.workspaces && draftWorkspaceId ? (
+                    <WorkspacePicker
+                      key={mode}
+                      defaultId={info.defaultWorkspaceId}
+                      value={draftWorkspaceId}
+                      workspaces={info.workspaces}
+                      disabled={Boolean(sending)}
+                      onAdd={addWorkspace}
+                      onChange={selectWorkspace}
+                    />
+                  ) : undefined
+                }
+              />
+            ) : undefined
+          }
           suggestions={
             empty && mode === 'chat' ? (
               <PromptSuggestions disabled={blocked} onSend={(text) => void send(text)} />

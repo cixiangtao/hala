@@ -35,11 +35,15 @@ Work 可以在工作区已有目录中创建 `.md` 和 `.txt` 文件。同名文
 
 ### 工作区和本机数据
 
+新建会话或 Work 任务时，点击输入框上方的「默认工作区」可以选择已有目录，或用「添加目录」登记本机目录的绝对路径。直接发送会使用默认工作区。会话和 Work 任务会保存各自的工作区，续聊仍在原目录中运行，从 Chat 发起的 Work 也使用原对话的工作区。
+
+侧栏按工作区归组。默认工作区按最近一轮的发送日期分为「今天」「昨天」「最近 7 天」和「更早」，没有日期的历史记录归入「更早」。
+
 默认工具可以列目录、读取 UTF-8 文本和搜索字面文本。访问范围限于工作区，忽略隐藏文件和常见依赖、构建目录。服务监听本机回环地址。需要调整路径或端口时，可复制 [`.env.example`](.env.example) 为 `.env`，修改参数后重启。
 
 | 环境变量         | 默认值           | 用途                                        |
 | ---------------- | ---------------- | ------------------------------------------- |
-| `HALA_WORKSPACE` | `examples/notes` | 对话读取资料、Work 创建交付文件的工作区     |
+| `HALA_WORKSPACE` | `examples/notes` | 新会话和 Work 任务使用的默认工作区          |
 | `HALA_DATA_DIR`  | `.data`          | 保存会话数据库 `sessions.sqlite` 和模型设置 |
 | `PORT`           | `4392`           | 本机 HTTP 服务端口                          |
 
@@ -128,6 +132,7 @@ try {
 | 端点                                          | 用途                                                        |
 | --------------------------------------------- | ----------------------------------------------------------- |
 | `GET /api/config`                             | 读取循环、模型设置状态、工作区及工具说明                    |
+| `POST /api/workspaces`                        | 用 `directory` 登记本机目录并返回工作区 ID                  |
 | `GET /api/model-settings`                     | 读取模型服务商和密钥保存状态                                |
 | `POST /api/model-settings`                    | 保存 `apiKey` 并返回更新后的运行配置                        |
 | `POST /api/model-settings/test`               | 测试密钥能否访问模型列表                                    |
@@ -141,6 +146,8 @@ try {
 | `POST /api/sessions/:id/runs/:runId/cancel`   | 取消正在执行的任务                                          |
 
 POST 使用 `application/json`。提交任务时传入 `prompt` 和可选的 `model`。模型 ID 字符串指定本轮模型，`null` 启用本地测试模式，省略则使用运行时默认值。模型模式可选传入 `reasoningEffort`，例如 `high`，档位需与所选模型兼容。
+
+`POST /api/sessions` 和 `POST /api/work` 可接收 `workspaceId`。省略时使用 `GET /api/config` 返回的 `defaultWorkspaceId`。从会话交接时，任务继承源会话的 `workspaceId`。
 
 </details>
 

@@ -1,4 +1,5 @@
-import { basename } from 'node:path'
+import { realpath, stat } from 'node:fs/promises'
+import { basename, isAbsolute, resolve } from 'node:path'
 import { Context, type Component } from 'cordis'
 import type { DirectWorkRequest, ModelRunOptions, Run, WorkRequest, WorkSource } from '@hala/protocol'
 import {
@@ -6,6 +7,7 @@ import {
   transcript,
   ModelUnavailable,
   SessionBusy,
+  WorkspaceError,
   type AgentEvent,
   type LoopInput,
   type LoopService,
@@ -13,8 +15,8 @@ import {
   type Profile,
 } from './contracts.ts'
 import { sqliteSessions } from './plugins/sessions.ts'
-import { workspaceTools } from './plugins/tools.ts'
-import { createModelLoop, scriptedLoop } from './plugins/loops.ts'
+import { createWorkspaceTools, workspaceTools } from './plugins/tools.ts'
+import { createModelLoop, createScriptedLoop, scriptedLoop } from './plugins/loops.ts'
 import { createWorkLoop, workTools } from './plugins/work.ts'
 
 export interface RuntimeConfig {
@@ -28,13 +30,17 @@ export interface RuntimeConfig {
 /** The web host consumes the same session and loop contracts in either profile. */
 export async function createRuntime(config: RuntimeConfig) {
   const plugins = config.plugins ?? {}
+  const directory = await realpath(config.directory).catch((error: unknown) => {
+    if (plugins.tools) return resolve(config.directory)
+    throw error
+  })
   const ctx = new Context()
   let selectModel: ModelProvider['current'] = () => undefined
   try {
     if (plugins.sessions) await ctx.use(plugins.sessions)
-    else await ctx.use(sqliteSessions, config.database)
+    else await ctx.use(sqliteSessions, { path: config.database, directory })
     if (plugins.tools) await ctx.use(plugins.tools)
-    else await ctx.use(workspaceTools, config.directory)
+    else await ctx.use(workspaceTools, directory)
     if (plugins.model) await ctx.use(plugins.model)
     if (plugins.modelProvider) {
       await ctx.use(plugins.modelProvider)
@@ -57,7 +63,15 @@ export async function createRuntime(config: RuntimeConfig) {
   const defaultLoop = service(ctx, 'loop')
   const defaultProfile = plugins.loop ? config.profile : 'scripted'
   const tools = service(ctx, 'tools')
-  const executionTools = workTools(config.directory, tools)
+  const workspaces = sessions.workspaces
+  function workspaceFor(id?: string) {
+    if (id === undefined) return workspaces?.defaultWorkspace
+    const workspace = workspaces?.get(id)
+    if (!workspace) throw new WorkspaceError('找不到所选工作区，请重新选择。')
+    return workspace
+  }
+  const toolsFor = (root: string) =>
+    root === directory || plugins.tools ? tools : createWorkspaceTools(root)
   const jobs = new Map<string, { controller: AbortController; done: Promise<void> }>()
   const describe = ({ catalog }: typeof tools) =>
     catalog.map(({ name, description }) => ({ name, description }))
@@ -95,13 +109,14 @@ export async function createRuntime(config: RuntimeConfig) {
     return { id, done }
   }
 
-  function existingWork(taskId: string, prompt: string, source?: WorkSource) {
+  function existingWork(taskId: string, prompt: string, workspaceId?: string, source?: WorkSource) {
     const task = sessions.get(taskId)
     if (!task) return
     const job = task.runs[0]
     if (
       task.mode !== 'work' ||
       job?.prompt !== prompt ||
+      (task.workspaceId ?? workspaces?.defaultWorkspace.id) !== workspaceId ||
       task.work?.sessionId !== source?.sessionId ||
       task.work?.runId !== source?.runId
     )
@@ -110,10 +125,11 @@ export async function createRuntime(config: RuntimeConfig) {
   }
 
   function launchWork(
-    { taskId, model, reasoningEffort, prompt }: DirectWorkRequest,
+    { taskId, model, reasoningEffort, prompt, workspaceId }: DirectWorkRequest,
     origin?: { source: WorkSource; runs: Run[] },
   ) {
-    const existing = existingWork(taskId, prompt, origin?.source)
+    const workspace = workspaceFor(workspaceId)
+    const existing = existingWork(taskId, prompt, workspace?.id, origin?.source)
     if (existing) return existing
     if (!sessions.beginWork) throw new SessionBusy('当前会话存储不支持 Work 任务。')
     if (model === null) throw new ModelUnavailable('Work 需要已配置的模型。')
@@ -122,10 +138,11 @@ export async function createRuntime(config: RuntimeConfig) {
     const summarizer = origin && selectModel(model, options)
     if (!executor || (origin && !summarizer)) throw new ModelUnavailable('Work 需要已配置的模型。')
     const handoff = origin && summarizer ? { source: origin.runs, summarizer: summarizer.service } : undefined
-    const loop = createWorkLoop(executor, executionTools, handoff)
-    const id = sessions.beginWork(taskId, prompt, origin?.source)
+    const root = workspace?.directory ?? directory
+    const loop = createWorkLoop(executor, workTools(root, toolsFor(root)), handoff)
+    const id = sessions.beginWork(taskId, prompt, origin?.source, workspace?.id)
     if (id) return launch(id, loop, prompt, [])
-    const concurrent = existingWork(taskId, prompt, origin?.source)
+    const concurrent = existingWork(taskId, prompt, workspace?.id, origin?.source)
     if (concurrent) return concurrent
     throw new SessionBusy('Work 任务未能创建，请重试。')
   }
@@ -134,12 +151,26 @@ export async function createRuntime(config: RuntimeConfig) {
       return selectModel() ? 'model' : defaultProfile
     },
     tools: describe(tools),
-    workTools: sessions.beginWork ? describe(executionTools) : undefined,
-    workspace: basename(config.directory),
+    workTools: sessions.beginWork ? describe(workTools(directory, tools)) : undefined,
+    workspace: workspaces?.defaultWorkspace.name ?? (basename(directory) || directory),
+    workspaces: workspaces && {
+      defaultId: workspaces.defaultWorkspace.id,
+      list: () => workspaces.list(),
+      async add(path: string) {
+        if (!isAbsolute(path)) throw new WorkspaceError('请输入本机目录的绝对路径。')
+        const root = await realpath(path).catch(() => undefined)
+        if (!root || !(await stat(root).catch(() => undefined))?.isDirectory())
+          throw new WorkspaceError('无法打开此目录，请检查路径和访问权限。')
+        return workspaces.add(root)
+      },
+    },
     get modelName() {
       return selectModel()?.name
     },
     sessions,
+    createSession(workspaceId?: string) {
+      return sessions.create(workspaceFor(workspaceId)?.id)
+    },
     start(session: string, prompt: string, model?: string | null, options?: ModelRunOptions) {
       const snapshot = sessions.get(session)
       if (!snapshot) throw new Error('会话不存在')
@@ -148,7 +179,12 @@ export async function createRuntime(config: RuntimeConfig) {
       const selected = model === null ? undefined : selectModel(model, options)
       if (!selected && (model || options?.reasoningEffort))
         throw new ModelUnavailable('所选模型不可用，请检查模型设置。')
-      const loop = selected && !plugins.loop ? createModelLoop(selected, tools) : defaultLoop
+      const root = workspaceFor(snapshot.workspaceId)?.directory ?? directory
+      let loop = defaultLoop
+      if (!plugins.loop) {
+        if (selected) loop = createModelLoop(selected, toolsFor(root))
+        else if (root !== directory) loop = createScriptedLoop(toolsFor(root))
+      }
       const id = sessions.begin(session, selected ? 'model' : defaultProfile, prompt)
       return launch(id, loop, prompt, history)
     },
@@ -159,7 +195,7 @@ export async function createRuntime(config: RuntimeConfig) {
       if (!source || source.mode === 'work' || source.work || !origin || origin.status !== 'answer')
         throw new SessionBusy('请选择一轮已完成的 Chat 对话。')
       return launchWork(
-        { taskId, model, reasoningEffort, prompt: origin.prompt },
+        { taskId, model, reasoningEffort, prompt: origin.prompt, workspaceId: source.workspaceId },
         {
           source: { sessionId, runId: sourceRunId },
           runs: source.runs.slice(0, index + 1),

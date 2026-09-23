@@ -11,7 +11,7 @@ import {
   type WorkRequest,
 } from '@hala/protocol'
 import { follow } from './stream.ts'
-import { ModelUnavailable, SessionBusy } from '@hala/core'
+import { ModelUnavailable, SessionBusy, WorkspaceError } from '@hala/core'
 import { ModelSettingsError, type ModelSettingsStore } from './model-settings.ts'
 
 function send(res: ServerResponse, code: number, value: unknown) {
@@ -19,7 +19,7 @@ function send(res: ServerResponse, code: number, value: unknown) {
   res.end(JSON.stringify(value))
 }
 
-async function readJson(req: IncomingMessage): Promise<unknown> {
+async function readJson(req: IncomingMessage, allowEmpty = false): Promise<unknown> {
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of req) {
@@ -27,7 +27,7 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
     if (size > 48 * 1024) throw new Error('请求过大')
     chunks.push(chunk)
   }
-  return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  return allowEmpty && !size ? {} : JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
 
 async function runFrom(req: IncomingMessage): Promise<RunRequest> {
@@ -63,6 +63,12 @@ function isId(value: unknown): value is string {
   return typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value)
 }
 
+function workspaceFrom(value: object) {
+  if (!('workspaceId' in value) || value.workspaceId === undefined) return
+  if (!isId(value.workspaceId)) throw new WorkspaceError('工作区选择无效。')
+  return value.workspaceId
+}
+
 async function workFrom(req: IncomingMessage): Promise<WorkRequest> {
   const value = await readJson(req).catch(() => undefined)
   if (
@@ -81,7 +87,7 @@ async function directWorkFrom(req: IncomingMessage): Promise<DirectWorkRequest> 
   const value = await readJson(req).catch(() => undefined)
   if (!value || typeof value !== 'object' || !('taskId' in value) || !isId(value.taskId))
     throw new ModelSettingsError('Work 任务格式无效。')
-  return { ...promptFrom(value), taskId: value.taskId }
+  return { ...promptFrom(value), taskId: value.taskId, workspaceId: workspaceFrom(value) }
 }
 
 export function webServer(runtime: Runtime, assets: string, settings?: ModelSettingsStore) {
@@ -90,6 +96,8 @@ export function webServer(runtime: Runtime, assets: string, settings?: ModelSett
     model: runtime.modelName,
     modelSettings: settings?.public(),
     workspace: runtime.workspace,
+    defaultWorkspaceId: runtime.workspaces?.defaultId,
+    workspaces: runtime.workspaces?.list(),
     tools: runtime.tools,
     workTools: runtime.workTools,
   })
@@ -137,8 +145,24 @@ export function webServer(runtime: Runtime, assets: string, settings?: ModelSett
         await settings.save(draft)
         return send(res, 200, config())
       }
-      if (method === 'POST' && path === '/api/sessions')
-        return send(res, 201, { id: runtime.sessions.create() })
+      if (method === 'POST' && path === '/api/workspaces' && runtime.workspaces) {
+        const value = await readJson(req).catch(() => undefined)
+        if (
+          !value ||
+          typeof value !== 'object' ||
+          !('directory' in value) ||
+          typeof value.directory !== 'string' ||
+          !value.directory.trim()
+        )
+          throw new WorkspaceError('请输入要添加的目录路径。')
+        return send(res, 200, await runtime.workspaces.add(value.directory.trim()))
+      }
+      if (method === 'POST' && path === '/api/sessions') {
+        const value = await readJson(req, true).catch(() => undefined)
+        if (!value || typeof value !== 'object' || Array.isArray(value))
+          throw new WorkspaceError('会话格式无效。')
+        return send(res, 201, { id: runtime.createSession(workspaceFrom(value)) })
+      }
       if (method === 'POST' && path === '/api/work') {
         const request = await directWorkFrom(req)
         const job = runtime.createWork(request)
@@ -183,7 +207,8 @@ export function webServer(runtime: Runtime, assets: string, settings?: ModelSett
     } catch (error) {
       if (error instanceof SessionBusy || error instanceof ModelUnavailable)
         return send(res, 409, { error: error.message })
-      if (error instanceof ModelSettingsError) return send(res, 400, { error: error.message })
+      if (error instanceof ModelSettingsError || error instanceof WorkspaceError)
+        return send(res, 400, { error: error.message })
       console.error('请求处理失败', error)
       return send(res, 500, { error: '服务处理失败' })
     }

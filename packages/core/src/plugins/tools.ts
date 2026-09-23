@@ -113,54 +113,57 @@ async function search(root: string, directory: string, query: string) {
   return hits.join('\n') || '未找到匹配文本。'
 }
 
+/** Binds the built-in read tools to a canonical workspace directory for one run. */
+export function createWorkspaceTools(root: string): ToolService {
+  return {
+    catalog,
+    async execute(call) {
+      if (!catalog.some((tool) => tool.name === call.name)) throw new Error('未知工具')
+      const args: unknown = JSON.parse(call.args)
+      if (
+        !args ||
+        typeof args !== 'object' ||
+        !('path' in args) ||
+        typeof args.path !== 'string' ||
+        !args.path ||
+        isAbsolute(args.path)
+      )
+        throw new Error('请提供相对路径')
+      const path = await realpath(resolve(root, args.path)).catch(() => {
+        throw new Error('找不到指定路径')
+      })
+      const local = relative(root, path)
+      if (isAbsolute(local) || (local && local.split(sep).some((part) => !visible(part))))
+        throw new Error('路径不在允许访问的工作区范围内')
+      const info = await stat(path)
+      if (call.name === 'read_file') {
+        if (!info.isFile() || info.size > 32768) throw new Error('只支持 32 KiB 以内的文本文件')
+        const text = await readFile(path, 'utf8')
+        if (text.includes('\0')) throw new Error('请选择文本文件')
+        return text
+      }
+      if (!info.isDirectory()) throw new Error('指定路径不是目录')
+      if (call.name === 'search_text') {
+        if (!('query' in args) || typeof args.query !== 'string' || !args.query.trim())
+          throw new Error('需要搜索词')
+        return search(root, path, args.query.trim())
+      }
+      const files = await readdir(path, { withFileTypes: true })
+      return (
+        files
+          .filter((f) => visible(f.name))
+          .map((f) => f.name + (f.isDirectory() ? '/' : ''))
+          .sort()
+          .join('\n') || '（空目录）'
+      )
+    },
+  }
+}
+
 export const workspaceTools = {
   name: 'workspace-tools',
   provide: ['tools'],
-  async apply(ctx: Context, directory: string) {
-    const root = await realpath(directory)
-    const tools: ToolService = {
-      catalog,
-      async execute(call) {
-        if (!catalog.some((tool) => tool.name === call.name)) throw new Error('未知工具')
-        const args: unknown = JSON.parse(call.args)
-        if (
-          !args ||
-          typeof args !== 'object' ||
-          !('path' in args) ||
-          typeof args.path !== 'string' ||
-          !args.path ||
-          isAbsolute(args.path)
-        )
-          throw new Error('请提供相对路径')
-        const path = await realpath(resolve(root, args.path)).catch(() => {
-          throw new Error('找不到指定路径')
-        })
-        const local = relative(root, path)
-        if (isAbsolute(local) || (local && local.split(sep).some((part) => !visible(part))))
-          throw new Error('路径不在允许访问的工作区范围内')
-        const info = await stat(path)
-        if (call.name === 'read_file') {
-          if (!info.isFile() || info.size > 32768) throw new Error('只支持 32 KiB 以内的文本文件')
-          const text = await readFile(path, 'utf8')
-          if (text.includes('\0')) throw new Error('请选择文本文件')
-          return text
-        }
-        if (!info.isDirectory()) throw new Error('指定路径不是目录')
-        if (call.name === 'search_text') {
-          if (!('query' in args) || typeof args.query !== 'string' || !args.query.trim())
-            throw new Error('需要搜索词')
-          return search(root, path, args.query.trim())
-        }
-        const files = await readdir(path, { withFileTypes: true })
-        return (
-          files
-            .filter((f) => visible(f.name))
-            .map((f) => f.name + (f.isDirectory() ? '/' : ''))
-            .sort()
-            .join('\n') || '（空目录）'
-        )
-      },
-    }
-    ctx.provide('tools', tools)
+  apply(ctx: Context, directory: string) {
+    ctx.provide('tools', createWorkspaceTools(directory))
   },
 }

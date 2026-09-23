@@ -62,62 +62,65 @@ export function createModelLoop(
   }
 }
 
+/** Runs the built-in examples using the current session's tools. */
+export function createScriptedLoop(tools: ToolService): LoopService {
+  return {
+    async *run({ prompt, signal }) {
+      const query = /^(?:搜索|查找|search)\s*[:：]?\s*(.+)/i.exec(prompt)?.[1]?.trim()
+      if (query) {
+        const call = {
+          id: crypto.randomUUID(),
+          name: 'search_text',
+          args: JSON.stringify({ path: '.', query }),
+        }
+        yield { kind: 'step', text: '搜索工作区' }
+        yield { kind: 'request', calls: [call], text: '' }
+        const result = await execute(tools, call, signal)
+        yield result
+        yield { kind: result.failed ? 'error' : 'answer', text: result.text }
+        return
+      }
+      let file = 'README.md'
+      if (/不存在|missing/i.test(prompt)) file = 'missing.md'
+      const steps = [
+        { name: 'list_files', path: '.' },
+        { name: 'read_file', path: file },
+      ]
+      if (!/启动|运行|start|不存在|missing/i.test(prompt)) {
+        if (/列出|目录|list/i.test(prompt)) steps.pop()
+        else {
+          yield {
+            kind: 'answer',
+            text: '固定脚本支持启动说明、列出目录、搜索关键词和读取不存在的文件。自由提问请使用模型循环。',
+          }
+          return
+        }
+      }
+      let evidence = ''
+      for (const item of steps) {
+        signal.throwIfAborted()
+        yield { kind: 'step', text: item.name === 'list_files' ? '检查示例目录' : '读取指定文件' }
+        const call = { id: crypto.randomUUID(), name: item.name, args: JSON.stringify({ path: item.path }) }
+        yield { kind: 'request', calls: [call], text: '' }
+        const result = await execute(tools, call, signal)
+        yield result
+        if (result.failed) {
+          yield { kind: 'error', text: result.text }
+          return
+        }
+        evidence = result.text
+      }
+      const answer = steps.length === 1 ? evidence : evidence.split('## 启动方式')[1]?.trim() || evidence
+      yield { kind: 'answer', text: answer }
+    },
+  }
+}
+
 export const scriptedLoop = {
   name: 'scripted-test-loop',
   inject: ['tools'],
   provide: ['loop'],
   apply(ctx: Context) {
-    const tools = service(ctx, 'tools')
-    const loop: LoopService = {
-      async *run({ prompt, signal }) {
-        const query = /^(?:搜索|查找|search)\s*[:：]?\s*(.+)/i.exec(prompt)?.[1]?.trim()
-        if (query) {
-          const call = {
-            id: crypto.randomUUID(),
-            name: 'search_text',
-            args: JSON.stringify({ path: '.', query }),
-          }
-          yield { kind: 'step', text: '搜索工作区' }
-          yield { kind: 'request', calls: [call], text: '' }
-          const result = await execute(tools, call, signal)
-          yield result
-          yield { kind: result.failed ? 'error' : 'answer', text: result.text }
-          return
-        }
-        let file = 'README.md'
-        if (/不存在|missing/i.test(prompt)) file = 'missing.md'
-        const steps = [
-          { name: 'list_files', path: '.' },
-          { name: 'read_file', path: file },
-        ]
-        if (!/启动|运行|start|不存在|missing/i.test(prompt)) {
-          if (/列出|目录|list/i.test(prompt)) steps.pop()
-          else {
-            yield {
-              kind: 'answer',
-              text: '固定脚本支持启动说明、列出目录、搜索关键词和读取不存在的文件。自由提问请使用模型循环。',
-            }
-            return
-          }
-        }
-        let evidence = ''
-        for (const item of steps) {
-          signal.throwIfAborted()
-          yield { kind: 'step', text: item.name === 'list_files' ? '检查示例目录' : '读取指定文件' }
-          const call = { id: crypto.randomUUID(), name: item.name, args: JSON.stringify({ path: item.path }) }
-          yield { kind: 'request', calls: [call], text: '' }
-          const result = await execute(tools, call, signal)
-          yield result
-          if (result.failed) {
-            yield { kind: 'error', text: result.text }
-            return
-          }
-          evidence = result.text
-        }
-        const answer = steps.length === 1 ? evidence : evidence.split('## 启动方式')[1]?.trim() || evidence
-        yield { kind: 'answer', text: answer }
-      },
-    }
-    ctx.provide('loop', loop)
+    ctx.provide('loop', createScriptedLoop(service(ctx, 'tools')))
   },
 }

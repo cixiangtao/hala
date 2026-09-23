@@ -1,9 +1,10 @@
 import { EventEmitter } from 'node:events'
+import { basename } from 'node:path'
 import { journal } from './feed.ts'
 import type { Context } from 'cordis'
 import { DatabaseSync } from 'node:sqlite'
 import { SessionBusy, type AgentEvent, type Profile, type Run, type SessionStore } from '../contracts.ts'
-import type { WorkSource } from '@hala/protocol'
+import type { Workspace, WorkSource } from '@hala/protocol'
 
 function workSource(row: { origin_session?: unknown; origin_run?: unknown }): WorkSource | undefined {
   if (typeof row.origin_session === 'string' && typeof row.origin_run === 'string')
@@ -13,16 +14,19 @@ function workSource(row: { origin_session?: unknown; origin_run?: unknown }): Wo
 export const sqliteSessions = {
   name: 'sqlite-sessions',
   provide: ['sessions'],
-  apply(ctx: Context, path: string) {
+  apply(ctx: Context, { path, directory }: { path: string; directory: string }) {
     const db = new DatabaseSync(path)
     ctx.effect(() => () => db.close())
     db.exec(`
       PRAGMA journal_mode = WAL;
       PRAGMA busy_timeout = 3000;
-      CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, mode TEXT NOT NULL DEFAULT 'chat');
+      CREATE TABLE IF NOT EXISTS workspaces (id TEXT PRIMARY KEY, directory TEXT NOT NULL UNIQUE);
+      CREATE TABLE IF NOT EXISTS sessions (
+        id TEXT PRIMARY KEY, mode TEXT NOT NULL DEFAULT 'chat', workspace_id TEXT REFERENCES workspaces(id)
+      );
       CREATE TABLE IF NOT EXISTS runs (
         id TEXT PRIMARY KEY, session TEXT NOT NULL REFERENCES sessions(id), profile TEXT NOT NULL,
-        prompt TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'running', owner INTEGER NOT NULL
+        prompt TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'running', owner INTEGER NOT NULL, started_at INTEGER
       );
       CREATE UNIQUE INDEX IF NOT EXISTS one_active_run ON runs(session) WHERE status = 'running';
       CREATE INDEX IF NOT EXISTS session_runs ON runs(session);
@@ -34,19 +38,39 @@ export const sqliteSessions = {
       );
       CREATE INDEX IF NOT EXISTS run_events ON events(run);
     `)
+    const workspaceFrom = (row: Record<string, unknown>): Workspace => {
+      const directory = String(row.directory)
+      return { id: String(row.id), directory, name: basename(directory) || directory }
+    }
+    const addWorkspace = db.prepare(`
+      INSERT INTO workspaces(id, directory) VALUES (?, ?)
+      ON CONFLICT(directory) DO UPDATE SET directory=excluded.directory RETURNING id, directory
+    `)
+    const register = (directory: string) => workspaceFrom(addWorkspace.get(crypto.randomUUID(), directory)!)
+    let defaultWorkspace: Workspace
     db.exec('BEGIN IMMEDIATE')
     try {
-      if (
-        !db
-          .prepare('PRAGMA table_info(sessions)')
-          .all()
-          .some((column) => column.name === 'mode')
-      ) {
+      const sessionColumns = db
+        .prepare('PRAGMA table_info(sessions)')
+        .all()
+        .map(({ name }) => name)
+      if (!sessionColumns.includes('mode')) {
         db.exec(`
           ALTER TABLE sessions ADD COLUMN mode TEXT NOT NULL DEFAULT 'chat';
           UPDATE sessions SET mode='work' WHERE id IN (SELECT session FROM work_tasks);
         `)
       }
+      if (!sessionColumns.includes('workspace_id'))
+        db.exec('ALTER TABLE sessions ADD COLUMN workspace_id TEXT REFERENCES workspaces(id)')
+      if (
+        !db
+          .prepare('PRAGMA table_info(runs)')
+          .all()
+          .some(({ name }) => name === 'started_at')
+      )
+        db.exec('ALTER TABLE runs ADD COLUMN started_at INTEGER')
+      defaultWorkspace = register(directory)
+      db.prepare('UPDATE sessions SET workspace_id=? WHERE workspace_id IS NULL').run(defaultWorkspace.id)
       db.exec('COMMIT')
     } catch (error) {
       db.exec('ROLLBACK')
@@ -60,7 +84,7 @@ export const sqliteSessions = {
       "INSERT INTO events(run, data) SELECT id, ? FROM runs WHERE id = ? AND status = 'running'",
     )
     const insertRun = db.prepare(`
-      INSERT INTO runs(id, session, profile, prompt, owner) VALUES (?, ?, ?, ?, ?)
+      INSERT INTO runs(id, session, profile, prompt, owner, started_at) VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT(session) WHERE status = 'running' DO NOTHING
     `)
     function append(id: string, event: AgentEvent) {
@@ -90,6 +114,16 @@ export const sqliteSessions = {
       }
     }
     const store: SessionStore = {
+      workspaces: {
+        defaultWorkspace,
+        add: register,
+        list: () =>
+          db.prepare('SELECT id, directory FROM workspaces ORDER BY directory').all().map(workspaceFrom),
+        get(id) {
+          const row = db.prepare('SELECT id, directory FROM workspaces WHERE id=?').get(id)
+          if (row) return workspaceFrom(row)
+        },
+      },
       changes: (id, after) => feed.changes(id, after),
       subscribe(id, callback) {
         updates.on(id, callback)
@@ -100,10 +134,11 @@ export const sqliteSessions = {
       list() {
         return db
           .prepare(`
-          SELECT s.id, s.mode, w.origin_session, w.origin_run,
+          SELECT s.id, s.mode, s.workspace_id, w.origin_session, w.origin_run,
             (SELECT substr(prompt,1,80) FROM runs WHERE session=s.id ORDER BY rowid LIMIT 1) AS title,
             (SELECT count(*) FROM runs WHERE session=s.id) AS count,
-            (SELECT status FROM runs WHERE session=s.id ORDER BY rowid DESC LIMIT 1) AS status
+            (SELECT status FROM runs WHERE session=s.id ORDER BY rowid DESC LIMIT 1) AS status,
+            (SELECT started_at FROM runs WHERE session=s.id ORDER BY rowid DESC LIMIT 1) AS updated_at
           FROM sessions s LEFT JOIN work_tasks w ON w.session=s.id
           WHERE EXISTS (SELECT 1 FROM runs WHERE session=s.id)
           ORDER BY (SELECT max(seq) FROM change_log WHERE session=s.id) DESC
@@ -113,14 +148,16 @@ export const sqliteSessions = {
             id: String(row.id),
             mode: row.mode === 'work' ? 'work' : 'chat',
             work: workSource(row),
+            workspaceId: String(row.workspace_id ?? defaultWorkspace.id),
+            updatedAt: typeof row.updated_at === 'number' ? row.updated_at : undefined,
             title: String(row.title),
             count: Number(row.count),
             status: row.status as Run['status'],
           }))
       },
-      create() {
+      create(workspaceId = defaultWorkspace.id) {
         const id = crypto.randomUUID()
-        db.prepare('INSERT INTO sessions(id) VALUES (?)').run(id)
+        db.prepare('INSERT INTO sessions(id, workspace_id) VALUES (?, ?)').run(id, workspaceId)
         return id
       },
       get(id) {
@@ -128,7 +165,7 @@ export const sqliteSessions = {
         try {
           const session = db
             .prepare(`
-            SELECT s.mode, w.origin_session, w.origin_run FROM sessions s
+            SELECT s.mode, s.workspace_id, w.origin_session, w.origin_run FROM sessions s
             LEFT JOIN work_tasks w ON w.session=s.id WHERE s.id=?
           `)
             .get(id)
@@ -141,6 +178,7 @@ export const sqliteSessions = {
             id,
             mode: session.mode === 'work' ? 'work' : 'chat',
             work: workSource(session),
+            workspaceId: String(session.workspace_id ?? defaultWorkspace.id),
             cursor: feed.cursor(id),
             runs: rows.map((row) => ({
               id: String(row.id),
@@ -156,17 +194,19 @@ export const sqliteSessions = {
       },
       begin(session, profile, prompt) {
         const id = crypto.randomUUID()
-        const result = insertRun.run(id, session, profile, prompt, process.pid)
+        const result = insertRun.run(id, session, profile, prompt, process.pid, Date.now())
         if (!result.changes) throw new SessionBusy('该会话已有运行中的任务')
         updates.emit(session)
         return id
       },
-      beginWork(session, prompt, source) {
+      beginWork(session, prompt, source, workspaceId = defaultWorkspace.id) {
         db.exec('BEGIN IMMEDIATE')
         try {
           const inserted = db
-            .prepare("INSERT INTO sessions(id, mode) VALUES (?, 'work') ON CONFLICT(id) DO NOTHING")
-            .run(session)
+            .prepare(
+              "INSERT INTO sessions(id, mode, workspace_id) VALUES (?, 'work', ?) ON CONFLICT(id) DO NOTHING",
+            )
+            .run(session, workspaceId)
           if (!inserted.changes) {
             db.exec('COMMIT')
             return
@@ -174,7 +214,7 @@ export const sqliteSessions = {
           const id = crypto.randomUUID()
           if (source)
             db.prepare('INSERT INTO work_tasks VALUES (?, ?, ?)').run(session, source.sessionId, source.runId)
-          insertRun.run(id, session, 'model', prompt, process.pid)
+          insertRun.run(id, session, 'model', prompt, process.pid, Date.now())
           db.exec('COMMIT')
           return id
         } catch (error) {

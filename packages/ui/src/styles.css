@@ -404,6 +404,28 @@
     margin: 0 -3px;
   }
 
+  .ha-history-group + .ha-history-group {
+    margin-top: 11px;
+  }
+
+  .ha-history-group h3 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    color: var(--hala-muted);
+    font-size: 12px;
+    font-weight: 550;
+  }
+
+  .ha-history-group h3 span {
+    @apply truncate;
+  }
+
+  .ha-history-group h3 svg {
+    flex: none;
+  }
+
   .ha-session {
     width: 100%;
     min-height: 34px;
@@ -540,6 +562,83 @@
   .ha-welcome strong {
     color: var(--hala-text);
     font-weight: 600;
+  }
+
+  .ha-workspace-trigger {
+    max-width: 100%;
+    min-height: 36px;
+    margin-top: 10px;
+    color: var(--hala-muted);
+  }
+
+  .ha-workspace-trigger > span {
+    @apply truncate;
+  }
+
+  .ha-workspace-trigger[aria-expanded='true'] {
+    background: var(--hala-inset);
+    color: var(--hala-text);
+  }
+
+  .ha-workspace-menu {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex-direction: column;
+    padding: 6px;
+    overflow: auto;
+  }
+
+  .ha-workspace-options {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .ha-workspace-option {
+    justify-content: space-between;
+    width: 100%;
+    min-height: 46px;
+    text-align: left;
+  }
+
+  .ha-workspace-option[aria-pressed='true'] {
+    background: var(--hala-action-tint);
+    color: var(--hala-action-text);
+  }
+
+  .ha-workspace-option > span {
+    display: grid;
+    min-width: 0;
+  }
+
+  .ha-workspace-option strong,
+  .ha-workspace-option small {
+    @apply truncate;
+  }
+
+  .ha-workspace-option small {
+    color: var(--hala-muted);
+    font-size: 11px;
+    font-weight: 400;
+  }
+
+  .ha-workspace-add-trigger {
+    justify-content: flex-start;
+    min-height: 38px;
+    margin-top: 4px;
+  }
+
+  .ha-workspace-add {
+    display: grid;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 10px 5px 4px;
+    border-top: 1px solid var(--hala-border);
+  }
+
+  .ha-workspace-add > button {
+    justify-self: end;
   }
 
   .ha-examples {
@@ -1527,6 +1626,15 @@
 
     .ha-welcome h1 {
       font-size: 28px;
+    }
+
+    .ha-workspace-trigger,
+    .ha-workspace-add-trigger {
+      min-height: 44px;
+    }
+
+    .ha-workspace-add input {
+      font-size: 16px;
     }
 
     .ha-example-list {

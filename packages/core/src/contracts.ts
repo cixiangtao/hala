@@ -9,6 +9,7 @@ import type {
   ReasoningEffort,
   ModelRunOptions,
   WorkSource,
+  Workspace,
 } from '@hala/protocol'
 export type { Profile, ToolRequest, Run, Session, AgentEvent } from '@hala/protocol'
 import type { Context } from 'cordis'
@@ -58,15 +59,26 @@ export interface LoopService {
 }
 export class SessionBusy extends Error {}
 export class ModelUnavailable extends Error {}
+export class WorkspaceError extends Error {}
+
+/** Stores canonical workspace directories alongside the records that reference them. */
+export interface WorkspaceStore {
+  defaultWorkspace: Workspace
+  list(): Workspace[]
+  get(id: string): Workspace | undefined
+  add(directory: string): Workspace
+}
+
 export interface SessionStore {
+  workspaces?: WorkspaceStore
   list(): SessionSummary[]
   changes(session: string, after: number): Change[]
   subscribe(session: string, callback: () => void): () => void
-  create(): string
+  create(workspaceId?: string): string
   get(id: string): Session | undefined
   begin(session: string, profile: Profile, prompt: string): string
   /** Creates a task and its first run together. Returns undefined if the task ID already exists. */
-  beginWork?(session: string, prompt: string, source?: WorkSource): string | undefined
+  beginWork?(session: string, prompt: string, source?: WorkSource, workspaceId?: string): string | undefined
   append(run: string, event: AgentEvent): void
 }
 

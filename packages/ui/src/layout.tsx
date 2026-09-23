@@ -13,7 +13,7 @@ import {
   SquarePen,
   Sun,
 } from 'lucide-react'
-import type { Mode, SessionSummary } from '@hala/protocol'
+import type { Mode, SessionSummary, Workspace } from '@hala/protocol'
 import { Alert as AlertRoot, AlertDescription } from './components/alert.js'
 import { BrandMark, Button, Dialog, IconButton, Input, Tooltip } from './primitives.js'
 
@@ -64,16 +64,62 @@ export function Navigation({
   )
 }
 
+interface RecordGroup {
+  key: string
+  title?: string
+  workspace?: Workspace
+  items: SessionSummary[]
+}
+
+function recordGroups(
+  items: SessionSummary[],
+  workspaces?: Workspace[],
+  defaultWorkspaceId?: string,
+): RecordGroup[] {
+  if (!workspaces || !defaultWorkspaceId) return [{ key: 'all', items }]
+
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const yesterday = new Date(today)
+  yesterday.setDate(today.getDate() - 1)
+  const recent = new Date(today)
+  recent.setDate(today.getDate() - 6)
+  const dates = [
+    { key: 'today', title: '今天', since: today.getTime(), items: [] as SessionSummary[] },
+    { key: 'yesterday', title: '昨天', since: yesterday.getTime(), items: [] as SessionSummary[] },
+    { key: 'recent', title: '最近 7 天', since: recent.getTime(), items: [] as SessionSummary[] },
+    { key: 'earlier', title: '更早', since: -Infinity, items: [] as SessionSummary[] },
+  ]
+  const byId = new Map(workspaces.map((workspace) => [workspace.id, workspace]))
+  const byWorkspace = new Map<string, RecordGroup>()
+  for (const item of items) {
+    const workspace = item.workspaceId ? byId.get(item.workspaceId) : undefined
+    if (!workspace || workspace.id === defaultWorkspaceId) {
+      dates.find(({ since }) => (item.updatedAt ?? -Infinity) >= since)?.items.push(item)
+      continue
+    }
+    const group = byWorkspace.get(workspace.id)
+    if (group) group.items.push(item)
+    else byWorkspace.set(workspace.id, { key: workspace.id, title: workspace.name, workspace, items: [item] })
+  }
+  return [...byWorkspace.values(), ...dates.filter(({ items }) => items.length)]
+}
+
+/** Lists mode-specific history by workspace, with calendar buckets for the default workspace. */
 export function SessionList({
   items,
   selected,
   onSelect,
   mode = 'chat',
+  workspaces,
+  defaultWorkspaceId,
 }: {
   items: SessionSummary[]
   selected?: string
   onSelect: (id: string) => void
   mode?: Mode
+  workspaces?: Workspace[]
+  defaultWorkspaceId?: string
 }) {
   const [searchLabel, listLabel, emptyLabel] =
     mode === 'work'
@@ -82,6 +128,7 @@ export function SessionList({
   const [query, setQuery] = useState('')
   const filter = query.trim().toLowerCase()
   const filtered = items.filter((item) => item.title.toLowerCase().includes(filter))
+  const groups = recordGroups(filtered, workspaces, defaultWorkspaceId)
   return (
     <div className="ha-session-list">
       <div className="ha-search">
@@ -96,28 +143,38 @@ export function SessionList({
       </div>
       <h2>{listLabel}</h2>
       <nav aria-label={listLabel}>
-        {filtered.map((item) => (
-          <Button
-            key={item.id}
-            variant="ghost"
-            title={item.title}
-            aria-current={selected === item.id ? 'page' : undefined}
-            className="ha-session"
-            onClick={() => onSelect(item.id)}
-          >
-            {item.mode === 'work' || item.work ? (
-              <BriefcaseBusiness data-icon="inline-start" aria-label="Work 任务" />
-            ) : (
-              <MessageSquare data-icon="inline-start" aria-hidden="true" />
+        {groups.map((group) => (
+          <div className="ha-history-group" key={group.key}>
+            {group.title && (
+              <h3 title={group.workspace?.directory}>
+                {group.workspace && <Folder size={13} aria-hidden="true" />}
+                <span>{group.title}</span>
+              </h3>
             )}
-            <span>{item.title}</span>
-            {item.status === 'running' && (
-              <>
-                <i className="ha-dot" aria-hidden="true" />
-                <span className="ha-sr-only">运行中</span>
-              </>
-            )}
-          </Button>
+            {group.items.map((item) => (
+              <Button
+                key={item.id}
+                variant="ghost"
+                title={item.title}
+                aria-current={selected === item.id ? 'page' : undefined}
+                className="ha-session"
+                onClick={() => onSelect(item.id)}
+              >
+                {item.mode === 'work' || item.work ? (
+                  <BriefcaseBusiness data-icon="inline-start" aria-label="Work 任务" />
+                ) : (
+                  <MessageSquare data-icon="inline-start" aria-hidden="true" />
+                )}
+                <span>{item.title}</span>
+                {item.status === 'running' && (
+                  <>
+                    <i className="ha-dot" aria-hidden="true" />
+                    <span className="ha-sr-only">运行中</span>
+                  </>
+                )}
+              </Button>
+            ))}
+          </div>
         ))}
         {!filtered.length && <p className="ha-muted">{filter ? '没有匹配的记录' : emptyLabel}</p>}
       </nav>

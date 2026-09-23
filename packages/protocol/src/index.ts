@@ -25,6 +25,7 @@ export interface Session {
   id: string
   mode?: Mode
   work?: WorkSource
+  workspaceId?: string
   cursor: number
   runs: Run[]
 }
@@ -33,6 +34,9 @@ export interface SessionSummary {
   id: string
   mode?: Mode
   work?: WorkSource
+  workspaceId?: string
+  /** Start time of the latest run in Unix milliseconds. Legacy runs can lack a timestamp. */
+  updatedAt?: number
   title: string
   count: number
   status: Run['status'] | null
@@ -42,8 +46,17 @@ export interface RuntimeInfo {
   model?: string
   modelSettings?: ModelSettings
   workspace: string
+  defaultWorkspaceId?: string
+  workspaces?: Workspace[]
   tools: { name: string; description: string }[]
   workTools?: RuntimeInfo['tools']
+}
+
+/** A registered local directory. The ID stays with saved sessions and tasks. */
+export interface Workspace {
+  id: string
+  name: string
+  directory: string
 }
 
 /** The Chat turn that supplied a Work task's context. */
@@ -62,6 +75,7 @@ export interface WorkRequest extends ModelRunOptions {
 /** Starts Work from a directly entered brief instead of a Chat turn. */
 export interface DirectWorkRequest extends RunRequest {
   taskId: string
+  workspaceId?: string
 }
 
 /** Public settings for the workbench. The stored API key is represented by its presence. */

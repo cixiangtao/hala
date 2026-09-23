@@ -2,13 +2,20 @@ import { chromium, type Browser, type Page } from 'playwright'
 import { expect } from 'playwright/test'
 import { beforeAll, inject, test as baseTest } from 'vitest'
 import { once } from 'node:events'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { createRuntime, type ModelProvider } from '@hala/core'
 import { webServer } from '@hala/server'
-import type { ModelSettings, ModelSettingsUpdate, RunRequest, RuntimeInfo, WorkRequest } from '@hala/protocol'
+import type {
+  DirectWorkRequest,
+  ModelSettings,
+  ModelSettingsUpdate,
+  RunRequest,
+  RuntimeInfo,
+  WorkRequest,
+} from '@hala/protocol'
 import { openModelSettings } from '../../apps/server/src/model-settings.ts'
 
 let browser: Browser
@@ -32,13 +39,15 @@ const test = baseTest.extend<{ page: Page }>({
 
 test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onTestFinished }) => {
   const directory = await mkdtemp(join(tmpdir(), 'hala-work-e2e-'))
+  const project = join(directory, '项目甲')
   const file = 'getting-started.zh.md'
-  const target = join(directory, file)
+  const target = join(project, file)
   const directFile = 'direct-guide.md'
   const directPrompt = `读取 README，生成 ${directFile}`
   const source = '项目启动命令为 node index.mjs。'
   const modelId = 'fixture-work'
-  await writeFile(join(directory, 'README.md'), source)
+  await mkdir(project)
+  await writeFile(join(project, 'README.md'), source)
   const settings = await openModelSettings(join(directory, '.models.json'))
   await settings.save({ apiKey: 'fixture-key' })
   const provider: ModelProvider = {
@@ -123,16 +132,49 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
   await expect(compose).toHaveValue('Chat 草稿')
   await workMode.click()
   await expect(compose).toHaveValue(directPrompt)
+  const workspacePicker = page.getByRole('button', { name: /^选择工作区，当前/ })
+  const workspaceMenu = page.getByRole('dialog', { name: '选择工作区' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(workspacePicker).toContainText('默认工作区')
+  await workspacePicker.click()
+  await workspaceMenu.getByRole('button', { name: '添加目录' }).click()
+  const path = workspaceMenu.getByLabel('本机目录的绝对路径')
+  await expect(path).toBeFocused()
+  await path.fill('relative/path')
+  await path.press('Enter')
+  await expect(workspaceMenu.getByRole('alert')).toContainText('请输入本机目录的绝对路径')
+  await path.fill(project)
+  await path.press('Enter')
+  await expect(workspacePicker).toContainText('项目甲')
+  await expect(workspaceMenu).toBeHidden()
+  await page.setViewportSize({ width: 1360, height: 850 })
+  const directRequest = page.waitForRequest(
+    (request) => request.method() === 'POST' && request.url().endsWith('/api/work'),
+  )
   await compose.press('Enter')
   await expect(page.getByText('上手指南已保存。')).toBeVisible()
   await expect(page.getByRole('link', { name: '原对话' })).toHaveCount(0)
-  expect(await readFile(join(directory, directFile), 'utf8')).toContain(source)
+  expect(await readFile(join(project, directFile), 'utf8')).toContain(source)
+  const direct = (await directRequest).postDataJSON() as DirectWorkRequest
+  const workspaceId = runtime.workspaces!.list().find(({ name }) => name === '项目甲')?.id
+  expect(direct.workspaceId).toBe(workspaceId)
+  expect(runtime.sessions.get(direct.taskId)?.workspaceId).toBe(workspaceId)
+  const conflict = await page.request.post(url + '/api/work', {
+    data: { ...direct, workspaceId: runtime.workspaces!.defaultId },
+  })
+  expect(conflict.status()).toBe(409)
+  await expect(
+    page.getByRole('navigation', { name: '任务记录' }).getByRole('heading', { name: '项目甲' }),
+  ).toBeVisible()
   const directUrl = page.url()
   await chatMode.click()
   await workMode.click()
   await expect(page).toHaveURL(directUrl)
   await page.goBack()
   await expect(chatMode).toHaveAttribute('aria-pressed', 'true')
+  await expect(workspacePicker).toContainText('默认工作区')
+  await workspacePicker.click()
+  await workspaceMenu.getByRole('button', { name: /^项目甲/ }).click()
   await compose.fill('根据 README 生成中文上手指南')
   await compose.press('Enter')
   await expect(page.getByText('方案已确认。')).toBeVisible()
@@ -155,6 +197,7 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
   expect(duplicate.status()).toBe(202)
   expect(await duplicate.json()).toMatchObject({ sessionId: task.taskId })
   expect(runtime.sessions.get(task.taskId)?.runs).toHaveLength(1)
+  expect(runtime.sessions.get(task.taskId)?.workspaceId).toBe(workspaceId)
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.reload()
@@ -174,6 +217,8 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
 test.concurrent('运行、回看、切换会话及刷新', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: '开始一个任务' })).toBeVisible()
+  const workspacePicker = page.getByRole('button', { name: /^选择工作区，当前/ })
+  await expect(workspacePicker).toContainText('默认工作区')
   await expect(page.locator('.ha-layout')).toHaveCSS('background-color', 'rgb(250, 250, 250)')
   await expect(page.locator('.ha-nav')).toHaveCSS('background-color', 'rgb(241, 241, 244)')
   await expect(page.locator('.ha-composer')).toHaveCSS('border-top-color', 'rgb(213, 213, 223)')
@@ -181,6 +226,10 @@ test.concurrent('运行、回看、切换会话及刷新', async ({ page }) => {
   await expect(page.getByRole('complementary', { name: '运行详情' })).toHaveCount(0)
   await page.getByRole('button', { name: '查看启动方式' }).click()
   await expect(page.locator('main').getByText('node index.mjs', { exact: true })).toBeVisible()
+  await expect(workspacePicker).toHaveCount(0)
+  await expect(
+    page.getByRole('navigation', { name: '会话记录' }).getByRole('heading', { name: '今天' }),
+  ).toBeVisible()
   const first = page.url()
   const inspect = page.getByRole('button', { name: '查看 2 次工具调用' })
   await expect(inspect).toContainText('read_file')
@@ -198,6 +247,7 @@ test.concurrent('运行、回看、切换会话及刷新', async ({ page }) => {
   await expect(page.getByRole('navigation', { name: '会话记录' })).toBeHidden()
   await page.getByRole('button', { name: '打开会话导航' }).click()
   await page.getByRole('button', { name: '新建会话', exact: true }).click()
+  await expect(workspacePicker).toContainText('默认工作区')
   await page.getByRole('textbox', { name: '任务内容' }).fill('读取不存在的文件')
   await expect(page.locator('.ha-composer')).toHaveCSS('border-top-color', 'rgb(124, 58, 237)')
   const send = page.getByRole('button', { name: '发送任务' })

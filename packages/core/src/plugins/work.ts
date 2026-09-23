@@ -1,3 +1,4 @@
+import { realpath } from 'node:fs/promises'
 import type { LoopService, ModelSelection, ModelService, Run, ToolService } from '../contracts.ts'
 import { createModelLoop } from './loops.ts'
 import { createDocument, writeDocument } from './tools.ts'
@@ -6,10 +7,11 @@ import { createDocument, writeDocument } from './tools.ts'
 export function workTools(directory: string, tools: ToolService): ToolService {
   return {
     catalog: [...tools.catalog.filter(({ name }) => name !== createDocument.name), createDocument],
-    execute(call, signal) {
-      return call.name === createDocument.name
-        ? writeDocument(directory, call.args, signal)
-        : tools.execute(call, signal)
+    async execute(call, signal) {
+      if (call.name !== createDocument.name) return tools.execute(call, signal)
+      if ((await realpath(directory).catch(() => undefined)) !== directory)
+        throw new Error('工作区目录不可用，请检查路径。')
+      return writeDocument(directory, call.args, signal)
     },
   }
 }

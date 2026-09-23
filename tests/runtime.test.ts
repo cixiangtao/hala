@@ -20,7 +20,7 @@ import { writeDocument } from '../packages/core/src/plugins/tools.ts'
 const directory = fileURLToPath(new URL('../examples/notes/', import.meta.url))
 const base: RuntimeConfig = { directory, database: ':memory:', profile: 'scripted' }
 
-test('旧数据库保留已有 Chat 会话及其 Work 交接记录', async (context) => {
+test('旧数据库保留已有 Chat 会话及其 Work 交接记录，并迁移到默认工作区', async (context) => {
   const temp = await mkdtemp(join(tmpdir(), 'hala-work-modes-'))
   context.onTestFinished(() => rm(temp, { recursive: true, force: true }))
   const database = join(temp, 'sessions.sqlite')
@@ -49,7 +49,12 @@ test('旧数据库保留已有 Chat 会话及其 Work 交接记录', async (cont
   }
   const legacy = new DatabaseSync(database)
   try {
-    legacy.exec('ALTER TABLE sessions DROP COLUMN mode')
+    legacy.exec(`
+      ALTER TABLE sessions DROP COLUMN mode;
+      ALTER TABLE sessions DROP COLUMN workspace_id;
+      ALTER TABLE runs DROP COLUMN started_at;
+      DROP TABLE workspaces;
+    `)
   } finally {
     legacy.close()
   }
@@ -58,7 +63,56 @@ test('旧数据库保留已有 Chat 会话及其 Work 交接记录', async (cont
     assert.equal(reopened.sessions.get(chat)?.mode, 'chat')
     assert.equal(reopened.sessions.get(task)?.mode, 'work')
     assert.deepEqual(reopened.sessions.get(task)?.work, { sessionId: chat, runId: run.id })
-    assert.equal(reopened.sessions.list().find(({ id }) => id === task)?.mode, 'work')
+    assert.equal(reopened.sessions.get(chat)?.workspaceId, reopened.workspaces!.defaultId)
+    const summary = reopened.sessions.list().find(({ id }) => id === task)
+    assert.equal(summary?.mode, 'work')
+    assert.equal(summary?.workspaceId, reopened.workspaces!.defaultId)
+    assert.equal(summary?.updatedAt, undefined)
+  } finally {
+    await reopened.close()
+  }
+})
+
+test('Chat 使用绑定的目录，服务重启和默认目录调整后继续使用原目录', async (context) => {
+  const temp = await mkdtemp(join(tmpdir(), 'hala-workspaces-'))
+  context.onTestFinished(() => rm(temp, { recursive: true, force: true }))
+  const project = join(temp, 'project')
+  await mkdir(project)
+  await writeFile(join(project, 'README.md'), '项目资料')
+  const alias = join(temp, 'alias')
+  await symlink(project, alias, 'dir')
+  const config = { ...base, database: join(temp, 'sessions.sqlite') }
+  const runtime = await createRuntime(config)
+  const chat = runtime.createSession()
+  const defaultId = runtime.workspaces!.defaultId
+  let custom: string
+  let projectId: string
+  try {
+    const workspace = await runtime.workspaces!.add(project)
+    projectId = workspace.id
+    assert.deepEqual(await runtime.workspaces!.add(alias), workspace)
+    await assert.rejects(runtime.workspaces!.add(join(project, 'README.md')), /无法打开此目录/)
+    assert.throws(() => runtime.createSession(crypto.randomUUID()), /找不到所选工作区/)
+    custom = runtime.createSession(workspace.id)
+    await Promise.all([runtime.start(chat, '启动方式').done, runtime.start(custom, '启动方式').done])
+    assert.match(runtime.sessions.get(chat)!.runs[0].events.at(-1)!.text, /node index\.mjs/)
+    assert.equal(runtime.sessions.get(custom)!.runs[0].events.at(-1)!.text, '项目资料')
+    assert.equal(runtime.sessions.get(chat)?.workspaceId, defaultId)
+    const summary = runtime.sessions.list().find(({ id }) => id === custom)
+    assert.equal(summary?.workspaceId, projectId)
+    assert.equal(typeof summary?.updatedAt, 'number')
+  } finally {
+    await runtime.close()
+  }
+
+  const reopened = await createRuntime({ ...config, directory: project })
+  try {
+    assert.equal(reopened.workspaces!.defaultId, projectId)
+    assert.equal(reopened.sessions.get(reopened.createSession())?.workspaceId, projectId)
+    assert.equal(reopened.sessions.get(custom)?.workspaceId, projectId)
+    assert.equal(reopened.sessions.get(chat)?.workspaceId, defaultId)
+    await reopened.start(chat, '启动方式').done
+    assert.match(reopened.sessions.get(chat)!.runs.at(-1)!.events.at(-1)!.text, /node index\.mjs/)
   } finally {
     await reopened.close()
   }

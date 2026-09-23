@@ -214,22 +214,28 @@ export function MessageList({
   )
 }
 
-export function ConversationStart({ workspace, mode = 'chat' }: { workspace?: string; mode?: Mode }) {
-  if (mode === 'work')
-    return (
-      <div className="ha-welcome">
-        <h1>新建 Work 任务</h1>
-        <p>描述要交付的文档，Work 会把它保存到{workspace ? <strong> {workspace}</strong> : '工作区'}。</p>
-      </div>
-    )
+export function ConversationStart({
+  workspace,
+  workspacePicker,
+  mode = 'chat',
+}: {
+  workspace?: string
+  workspacePicker?: ReactNode
+  mode?: Mode
+}) {
   return (
     <div className="ha-welcome">
-      <h1>开始一个任务</h1>
-      {workspace && (
-        <p>
-          在 <strong>{workspace}</strong> 中提问，随时查看工具调用。
-        </p>
-      )}
+      <h1>{mode === 'work' ? '新建 Work 任务' : '开始一个任务'}</h1>
+      {workspacePicker ??
+        (mode === 'work' ? (
+          <p>描述要交付的文档，Work 会把它保存到{workspace ? <strong> {workspace}</strong> : '工作区'}。</p>
+        ) : (
+          workspace && (
+            <p>
+              在 <strong>{workspace}</strong> 中提问，随时查看工具调用。
+            </p>
+          )
+        ))}
     </div>
   )
 }
