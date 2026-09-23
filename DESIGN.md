@@ -56,11 +56,12 @@ typography:
     lineHeight: 1.55
 rounded:
   control: '8px'
-  card: '14px'
-  composer: '14px'
+  card: '16px'
+  dialog: '20px'
+  composer: '22px'
   inset: '6px'
-  composer-action: '8px'
-  user-bubble: '12px'
+  composer-action: '12px'
+  user-bubble: '16px'
   inline-code: '4px'
 spacing:
   gap: '8px'
@@ -167,7 +168,7 @@ Hala 果标由六块紫色果瓣构成，出现在导航和回答署名。界面
 
 ## Shapes
 
-控件与工具调用容器共用 8 px 圆角，基础卡、居中对话框和任务输入框外壳用 14 px。工具代码块和提示浮层用较小的 6 px 圆角。用户气泡沿右侧对齐，使用 12 px 圆角。
+任务输入框和居中对话框分别使用 22 px 和 20 px 圆角。卡片、模型浮层和用户气泡使用 16 px，发送与新建会话按钮使用 12 px。列表行和常规控件使用 8 px，工具返回值代码块使用 6 px。两侧抽屉沿视口直边贴合。
 
 ## Components
 

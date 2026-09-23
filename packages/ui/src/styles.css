@@ -32,6 +32,7 @@
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
   --radius-xl: var(--hala-card-radius);
+  --radius-2xl: var(--hala-dialog-radius);
 }
 
 /* Keep the reset inside Hala so other interfaces can host the component package. */
@@ -102,8 +103,10 @@
       sans-serif;
     --hala-mono: 'SFMono-Regular', Consolas, ui-monospace, monospace;
     --hala-radius: 8px;
-    --hala-card-radius: 14px;
-    --hala-composer-radius: 14px;
+    --hala-action-radius: 12px;
+    --hala-card-radius: 16px;
+    --hala-dialog-radius: 20px;
+    --hala-composer-radius: 22px;
   }
 
   [data-hala-theme='dark'] {
@@ -292,6 +295,7 @@
     min-height: 39px;
     padding-inline: 11px;
     border-color: var(--hala-outline);
+    border-radius: var(--hala-action-radius);
     background: var(--hala-surface);
   }
 
@@ -639,7 +643,6 @@
     max-height: var(--available-height);
     padding: 0;
     overflow: hidden;
-    border-radius: var(--hala-card-radius);
   }
 
   .ha-reasoning-popover {
@@ -796,6 +799,7 @@
     min-height: 34px;
     gap: 5px;
     padding-inline: 11px;
+    border-radius: var(--hala-action-radius);
   }
 
   .ha-send:disabled {
@@ -823,7 +827,7 @@
     margin-left: auto;
     padding: 9px 13px;
     background: var(--hala-inset);
-    border-radius: 12px;
+    border-radius: var(--hala-card-radius);
   }
 
   .ha-question p,
