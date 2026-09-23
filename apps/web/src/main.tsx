@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type {
   Change,
+  DirectWorkRequest,
+  Mode,
   ModelSettings,
   ModelSettingsUpdate,
   ReasoningEffort,
@@ -9,11 +11,13 @@ import type {
   RunRequest,
   Session,
   SessionSummary,
+  WorkRequest,
 } from '@hala/protocol'
 import { isReasoningEffort } from '@hala/protocol'
 import {
   ThemeScope,
   Navigation,
+  ModeSwitch,
   SessionList,
   SplitLayout,
   Composer,
@@ -26,6 +30,8 @@ import {
   SettingsDialog,
   type InspectorView,
   Alert,
+  WorkAction,
+  WorkTask,
 } from '@hala/ui'
 import '@hala/ui/styles.css'
 import { api, applyChange } from './api'
@@ -33,6 +39,20 @@ import { openAIModels } from './model-catalog'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : '服务连接失败')
 const effortPreferenceKey = 'hala.reasoningEfforts'
+
+interface Route {
+  mode: Mode
+  id: string | null
+}
+
+function readRoute(): Route {
+  const query = new URL(location.href).searchParams
+  return { mode: query.get('mode') === 'work' ? 'work' : 'chat', id: query.get('session') }
+}
+
+function sessionMode(record: Session | SessionSummary): Mode {
+  return record.mode ?? (record.work ? 'work' : 'chat')
+}
 
 function readEffortPreferences() {
   const preferences: Partial<Record<string, ReasoningEffort>> = {}
@@ -70,36 +90,48 @@ function App() {
   const preset = openAIModels.find(({ id }) => id === model)
   const reasoningEffort = preset ? effortPreferences[preset.id] : undefined
   const [items, setItems] = useState<SessionSummary[]>([])
-  const [id, setId] = useState(() => new URL(location.href).searchParams.get('session'))
+  const [route, setRoute] = useState(readRoute)
+  const { id } = route
   const [session, setSession] = useState<Session>()
-  const [draft, setDraft] = useState(''),
-    [selected, select] = useState<string>()
+  const mode = session ? sessionMode(session) : route.mode
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const draftKey = id ?? mode
+  const draft = drafts[draftKey] ?? ''
+  const setDraft = (value: string) => setDrafts((previous) => ({ ...previous, [draftKey]: value }))
+  const [selected, select] = useState<string>()
   const [navOpen, setNav] = useState(false),
     [detailOpen, setDetail] = useState(false)
   const [detailView, setDetailView] = useState<InspectorView>('trace')
   const [error, setError] = useState(''),
     [streamError, setStreamError] = useState(false),
-    [sending, setSending] = useState(false)
+    [sending, setSending] = useState<'chat' | 'work'>()
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     const value = localStorage.getItem('hala.theme')
     return value === 'dark' || (value !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
       ? 'dark'
       : 'light'
   })
-  const activeId = useRef(id),
+  const active = useRef(route),
     inFlight = useRef(false)
-  function navigate(to: string | null, push = true) {
-    activeId.current = to
-    setId(to)
+  const recent = useRef<Partial<Record<Mode, string | null>>>({})
+  const workAttempt = useRef<{ key: string; taskId: string } | undefined>(undefined)
+  function navigate(to: Route, push = true) {
+    active.current = to
+    if (!to.id) recent.current[to.mode] = null
+    setRoute(to)
     setSession(undefined)
     select(undefined)
-    setDraft('')
     setError('')
     setStreamError(false)
     setNav(false)
     setDetail(false)
     setDetailView('trace')
-    if (push) history.pushState(null, '', to ? '?session=' + to : location.pathname)
+    if (push) {
+      const query = new URLSearchParams()
+      if (to.mode === 'work') query.set('mode', 'work')
+      if (to.id) query.set('session', to.id)
+      history.pushState(null, '', query.size ? '?' + query.toString() : location.pathname)
+    }
   }
   useEffect(() => {
     void Promise.all([api<RuntimeInfo>('config'), api<SessionSummary[]>('sessions')])
@@ -108,7 +140,7 @@ function App() {
         setItems(list)
       })
       .catch((e) => setError(message(e)))
-    const pop = () => navigate(new URL(location.href).searchParams.get('session'), false)
+    const pop = () => navigate(readRoute(), false)
     addEventListener('popstate', pop)
     return () => removeEventListener('popstate', pop)
   }, [])
@@ -119,6 +151,7 @@ function App() {
     async function open() {
       const shot = await api<Session>('sessions/' + id)
       if (disposed) return
+      recent.current[sessionMode(shot)] = id
       setSession(shot)
       stream = new EventSource('/api/sessions/' + id + '/events?after=' + shot.cursor)
       stream.onopen = () => setStreamError(false)
@@ -137,7 +170,7 @@ function App() {
       disposed = true
       stream?.close()
     }
-  }, [id])
+  }, [route, id])
   const listVersion = useRef(0)
   async function refreshList() {
     const version = ++listVersion.current
@@ -149,29 +182,78 @@ function App() {
     }
   }
   const running = session?.runs.find((r) => r.status === 'running')
+  const work = session?.work
+  const inWorkTask = mode === 'work' && id !== null
+  const last = session?.runs.at(-1)
   async function send(text: string) {
     if (inFlight.current || running) return
     inFlight.current = true
-    setSending(true)
+    setSending('chat')
     setError('')
-    const origin = activeId.current
+    const origin = active.current
     try {
-      const target = origin ?? (await api<{ id: string }>('sessions', {})).id
-      if (activeId.current !== origin) return
+      const target = origin.id ?? (await api<{ id: string }>('sessions', {})).id
+      if (active.current !== origin) return
       const request: RunRequest = { prompt: text, model, reasoningEffort }
       const job = await api<{ id: string }>('sessions/' + target + '/runs', request)
-      if (activeId.current === origin) {
-        if (!origin) navigate(target)
+      if (active.current === origin) {
+        if (!origin.id) navigate({ mode: 'chat', id: target })
         select(job.id)
         setDraft('')
       }
       await refreshList()
     } catch (e) {
-      setError(message(e))
+      if (active.current === origin) setError(message(e))
     } finally {
       inFlight.current = false
-      setSending(false)
+      setSending(undefined)
     }
+  }
+  async function sendWork(input: { prompt: string } | { sessionId: string; sourceRunId: string }) {
+    if (inFlight.current) return
+    if (!modelsConfigured) {
+      setSettings('openai')
+      return
+    }
+    if (!model) {
+      setError('请先在输入框下方选择 Work 使用的模型。')
+      return
+    }
+    const origin = active.current
+    const key = 'prompt' in input ? input.prompt : input.sessionId + '/' + input.sourceRunId
+    const taskId = workAttempt.current?.key === key ? workAttempt.current.taskId : crypto.randomUUID()
+    workAttempt.current = { key, taskId }
+    inFlight.current = true
+    setSending('work')
+    setError('')
+    try {
+      const { sessionId, ...details } = 'sessionId' in input ? input : { sessionId: undefined, ...input }
+      const request: WorkRequest | DirectWorkRequest = { taskId, model, reasoningEffort, ...details }
+      const path = sessionId ? 'sessions/' + sessionId + '/work' : 'work'
+      const task = await api<{ sessionId: string }>(path, request)
+      workAttempt.current = undefined
+      if ('prompt' in input) setDraft('')
+      if (active.current === origin) navigate({ mode: 'work', id: task.sessionId })
+      await refreshList()
+    } catch (e) {
+      if (active.current === origin) setError(message(e))
+    } finally {
+      inFlight.current = false
+      setSending(undefined)
+    }
+  }
+  function switchMode(next: Mode) {
+    if (mode === next) return
+    recent.current[mode] = id
+    const remembered = recent.current[next]
+    const target =
+      remembered === undefined ? items.find((item) => sessionMode(item) === next)?.id : remembered
+    navigate({ mode: next, id: target ?? null })
+    void refreshList()
+  }
+  function stopRun() {
+    if (running)
+      void api('sessions/' + id + '/runs/' + running.id + '/cancel', {}).catch((e) => setError(message(e)))
   }
   function inspect(run: string) {
     setDetail(!detailOpen || current?.id !== run || detailView !== 'trace')
@@ -179,13 +261,14 @@ function App() {
     setDetailView('trace')
   }
   const current = session?.runs.find((r) => r.id === selected) ?? session?.runs.at(-1)
-  const blocked = !info || sending || Boolean(id && !session)
+  const blocked = !info || Boolean(sending) || Boolean(id && !session)
   const empty = !id || session?.runs.length === 0
   const nav = (
     <Navigation
+      mode={mode}
       theme={theme}
       workspace={info?.workspace}
-      onNew={() => navigate(null)}
+      onNew={() => navigate({ mode, id: null })}
       onTheme={() => {
         const next = theme === 'light' ? 'dark' : 'light'
         localStorage.setItem('hala.theme', next)
@@ -193,10 +276,12 @@ function App() {
       }}
     >
       <SessionList
-        items={items}
+        key={mode}
+        mode={mode}
+        items={items.filter((item) => sessionMode(item) === mode)}
         selected={id ?? undefined}
         onSelect={(target) => {
-          if (target !== id) navigate(target)
+          if (target !== id) navigate({ mode, id: target })
           else setNav(false)
         }}
       />
@@ -206,6 +291,9 @@ function App() {
     <ThemeScope theme={theme}>
       <SplitLayout
         navigation={nav}
+        modeSwitch={
+          <ModeSwitch mode={mode} workEnabled={!info || Boolean(info.workTools)} onChange={switchMode} />
+        }
         actions={
           <SettingsDialog
             open={settings !== null}
@@ -227,10 +315,21 @@ function App() {
           />
         }
         detail={
-          <Inspector run={current} tools={info?.tools ?? []} view={detailView} onViewChange={setDetailView} />
+          <Inspector
+            run={current}
+            tools={(mode === 'work' ? info?.workTools : info?.tools) ?? []}
+            view={detailView}
+            onViewChange={setDetailView}
+          />
         }
         workspace={info?.workspace}
-        title={session?.runs[0]?.prompt ?? (empty ? '新会话' : '会话')}
+        title={
+          mode === 'work'
+            ? id
+              ? 'Work 任务'
+              : '新建任务'
+            : (session?.runs[0]?.prompt ?? (empty ? '新会话' : '会话'))
+        }
         navOpen={navOpen}
         onNavChange={setNav}
         detailOpen={detailOpen}
@@ -238,51 +337,71 @@ function App() {
       >
         {(error || streamError) && <Alert>{error || '实时连接中断，正在恢复…'}</Alert>}
         <ConversationPane
-          intro={empty ? <ConversationStart workspace={info?.workspace} /> : undefined}
+          intro={empty ? <ConversationStart mode={mode} workspace={info?.workspace} /> : undefined}
           suggestions={
-            empty ? <PromptSuggestions disabled={blocked} onSend={(text) => void send(text)} /> : undefined
+            empty && mode === 'chat' ? (
+              <PromptSuggestions disabled={blocked} onSend={(text) => void send(text)} />
+            ) : undefined
           }
           composer={
-            <Composer
-              value={draft}
-              onChange={setDraft}
-              disabled={blocked}
-              leadingControl={
-                <ModelPicker
-                  value={model}
-                  configured={modelsConfigured}
-                  models={openAIModels}
-                  onConfigure={() => setSettings('openai')}
-                  reasoningEffort={reasoningEffort}
-                  onReasoningEffortChange={(value) => {
-                    if (!preset) return
-                    const next = { ...effortPreferences, [preset.id]: value }
-                    localStorage.setItem(effortPreferenceKey, JSON.stringify(next))
-                    setEffortPreferences(next)
-                  }}
-                  onChange={(next) => {
-                    const preference = next ?? ''
-                    localStorage.setItem('hala.model', preference)
-                    setModelPreference(preference)
-                  }}
-                />
-              }
-              running={!!running}
-              onSend={(text) => void send(text)}
-              onCancel={() => {
-                if (running)
-                  void api('sessions/' + id + '/runs/' + running.id + '/cancel', {}).catch((e) =>
-                    setError(message(e)),
-                  )
-              }}
-            />
+            !inWorkTask && (
+              <Composer
+                value={draft}
+                placeholder={mode === 'work' ? '描述交付物、资料和文件名…' : undefined}
+                onChange={setDraft}
+                disabled={blocked}
+                leadingControl={
+                  <ModelPicker
+                    value={model}
+                    configured={modelsConfigured}
+                    models={openAIModels}
+                    onConfigure={() => setSettings('openai')}
+                    reasoningEffort={reasoningEffort}
+                    onReasoningEffortChange={(value) => {
+                      if (!preset) return
+                      const next = { ...effortPreferences, [preset.id]: value }
+                      localStorage.setItem(effortPreferenceKey, JSON.stringify(next))
+                      setEffortPreferences(next)
+                    }}
+                    onChange={(next) => {
+                      const preference = next ?? ''
+                      localStorage.setItem('hala.model', preference)
+                      setModelPreference(preference)
+                    }}
+                  />
+                }
+                running={!!running}
+                onSend={(text) => void (mode === 'work' ? sendWork({ prompt: text }) : send(text))}
+                onCancel={stopRun}
+              />
+            )
           }
         >
+          {inWorkTask && last && (
+            <WorkTask
+              run={last}
+              sourceHref={work ? '?session=' + work.sessionId : undefined}
+              onCancel={stopRun}
+            />
+          )}
           {session?.runs.length ? (
             <MessageList
               runs={session.runs}
               selected={detailOpen && detailView === 'trace' ? current?.id : undefined}
               onInspect={inspect}
+              work={inWorkTask}
+              afterLast={
+                mode === 'chat' &&
+                id &&
+                last?.status === 'answer' &&
+                info?.workTools && (
+                  <WorkAction
+                    busy={sending === 'work'}
+                    disabled={blocked}
+                    onStart={() => void sendWork({ sessionId: id, sourceRunId: last.id })}
+                  />
+                )
+              }
             />
           ) : !empty && !error ? (
             <output className="ha-conversation-state">正在读取会话…</output>

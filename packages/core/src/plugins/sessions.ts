@@ -3,6 +3,12 @@ import { journal } from './feed.ts'
 import type { Context } from 'cordis'
 import { DatabaseSync } from 'node:sqlite'
 import { SessionBusy, type AgentEvent, type Profile, type Run, type SessionStore } from '../contracts.ts'
+import type { WorkSource } from '@hala/protocol'
+
+function workSource(row: { origin_session?: unknown; origin_run?: unknown }): WorkSource | undefined {
+  if (typeof row.origin_session === 'string' && typeof row.origin_run === 'string')
+    return { sessionId: row.origin_session, runId: row.origin_run }
+}
 
 export const sqliteSessions = {
   name: 'sqlite-sessions',
@@ -13,7 +19,7 @@ export const sqliteSessions = {
     db.exec(`
       PRAGMA journal_mode = WAL;
       PRAGMA busy_timeout = 3000;
-      CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY);
+      CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, mode TEXT NOT NULL DEFAULT 'chat');
       CREATE TABLE IF NOT EXISTS runs (
         id TEXT PRIMARY KEY, session TEXT NOT NULL REFERENCES sessions(id), profile TEXT NOT NULL,
         prompt TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'running', owner INTEGER NOT NULL
@@ -21,8 +27,31 @@ export const sqliteSessions = {
       CREATE UNIQUE INDEX IF NOT EXISTS one_active_run ON runs(session) WHERE status = 'running';
       CREATE INDEX IF NOT EXISTS session_runs ON runs(session);
       CREATE TABLE IF NOT EXISTS events (run TEXT NOT NULL REFERENCES runs(id), data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS work_tasks (
+        session TEXT PRIMARY KEY REFERENCES sessions(id),
+        origin_session TEXT NOT NULL REFERENCES sessions(id),
+        origin_run TEXT NOT NULL REFERENCES runs(id)
+      );
       CREATE INDEX IF NOT EXISTS run_events ON events(run);
     `)
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      if (
+        !db
+          .prepare('PRAGMA table_info(sessions)')
+          .all()
+          .some((column) => column.name === 'mode')
+      ) {
+        db.exec(`
+          ALTER TABLE sessions ADD COLUMN mode TEXT NOT NULL DEFAULT 'chat';
+          UPDATE sessions SET mode='work' WHERE id IN (SELECT session FROM work_tasks);
+        `)
+      }
+      db.exec('COMMIT')
+    } catch (error) {
+      db.exec('ROLLBACK')
+      throw error
+    }
     const feed = journal(db)
     const updates = new EventEmitter()
     updates.setMaxListeners(0)
@@ -30,6 +59,10 @@ export const sqliteSessions = {
     const eventInsert = db.prepare(
       "INSERT INTO events(run, data) SELECT id, ? FROM runs WHERE id = ? AND status = 'running'",
     )
+    const insertRun = db.prepare(`
+      INSERT INTO runs(id, session, profile, prompt, owner) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(session) WHERE status = 'running' DO NOTHING
+    `)
     function append(id: string, event: AgentEvent) {
       db.exec('BEGIN IMMEDIATE')
       try {
@@ -67,15 +100,19 @@ export const sqliteSessions = {
       list() {
         return db
           .prepare(`
-          SELECT s.id, (SELECT substr(prompt,1,80) FROM runs WHERE session=s.id ORDER BY rowid LIMIT 1) AS title,
+          SELECT s.id, s.mode, w.origin_session, w.origin_run,
+            (SELECT substr(prompt,1,80) FROM runs WHERE session=s.id ORDER BY rowid LIMIT 1) AS title,
             (SELECT count(*) FROM runs WHERE session=s.id) AS count,
             (SELECT status FROM runs WHERE session=s.id ORDER BY rowid DESC LIMIT 1) AS status
-          FROM sessions s WHERE EXISTS (SELECT 1 FROM runs WHERE session=s.id)
+          FROM sessions s LEFT JOIN work_tasks w ON w.session=s.id
+          WHERE EXISTS (SELECT 1 FROM runs WHERE session=s.id)
           ORDER BY (SELECT max(seq) FROM change_log WHERE session=s.id) DESC
         `)
           .all()
           .map((row) => ({
             id: String(row.id),
+            mode: row.mode === 'work' ? 'work' : 'chat',
+            work: workSource(row),
             title: String(row.title),
             count: Number(row.count),
             status: row.status as Run['status'],
@@ -83,19 +120,27 @@ export const sqliteSessions = {
       },
       create() {
         const id = crypto.randomUUID()
-        db.prepare('INSERT INTO sessions VALUES (?)').run(id)
+        db.prepare('INSERT INTO sessions(id) VALUES (?)').run(id)
         return id
       },
       get(id) {
-        if (!db.prepare('SELECT 1 FROM sessions WHERE id = ?').get(id)) return
         db.exec('BEGIN')
         try {
+          const session = db
+            .prepare(`
+            SELECT s.mode, w.origin_session, w.origin_run FROM sessions s
+            LEFT JOIN work_tasks w ON w.session=s.id WHERE s.id=?
+          `)
+            .get(id)
+          if (!session) return
           const rows = db
             .prepare('SELECT id, profile, prompt, status FROM runs WHERE session = ? ORDER BY rowid')
             .all(id)
           const events = db.prepare('SELECT data FROM events WHERE run = ? ORDER BY rowid')
           return {
             id,
+            mode: session.mode === 'work' ? 'work' : 'chat',
+            work: workSource(session),
             cursor: feed.cursor(id),
             runs: rows.map((row) => ({
               id: String(row.id),
@@ -111,17 +156,31 @@ export const sqliteSessions = {
       },
       begin(session, profile, prompt) {
         const id = crypto.randomUUID()
-        const result = db
-          .prepare(
-            `
-          INSERT INTO runs(id, session, profile, prompt, owner) VALUES (?, ?, ?, ?, ?)
-          ON CONFLICT(session) WHERE status = 'running' DO NOTHING
-        `,
-          )
-          .run(id, session, profile, prompt, process.pid)
+        const result = insertRun.run(id, session, profile, prompt, process.pid)
         if (!result.changes) throw new SessionBusy('该会话已有运行中的任务')
         updates.emit(session)
         return id
+      },
+      beginWork(session, prompt, source) {
+        db.exec('BEGIN IMMEDIATE')
+        try {
+          const inserted = db
+            .prepare("INSERT INTO sessions(id, mode) VALUES (?, 'work') ON CONFLICT(id) DO NOTHING")
+            .run(session)
+          if (!inserted.changes) {
+            db.exec('COMMIT')
+            return
+          }
+          const id = crypto.randomUUID()
+          if (source)
+            db.prepare('INSERT INTO work_tasks VALUES (?, ?, ?)').run(session, source.sessionId, source.runId)
+          insertRun.run(id, session, 'model', prompt, process.pid)
+          db.exec('COMMIT')
+          return id
+        } catch (error) {
+          db.exec('ROLLBACK')
+          throw error
+        }
       },
       append,
     }

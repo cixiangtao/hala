@@ -1,6 +1,6 @@
 import type { Context } from 'cordis'
-import { readdir, readFile, realpath, stat } from 'node:fs/promises'
-import { resolve, relative, isAbsolute, join, sep } from 'node:path'
+import { link, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
+import { basename, dirname, resolve, relative, isAbsolute, join, sep } from 'node:path'
 import type { ToolService, ToolDescription } from '../contracts.ts'
 
 const pathProperty = { type: 'string', description: '工作区内的相对路径，根目录为 .' }
@@ -12,6 +12,18 @@ const parameters = {
 }
 const skipped = new Set(['node_modules', 'dist', 'build', 'coverage'])
 const visible = (name: string) => !name.startsWith('.') && !skipped.has(name)
+export const createDocument: ToolDescription = {
+  name: 'create_document',
+  description: '在工作区已有目录中创建 Markdown 或纯文本文件，返回相对路径。同名文件会保留。',
+  parameters: {
+    ...parameters,
+    properties: {
+      path: { type: 'string', description: '工作区内的相对文件路径，例如 docs/guide.md' },
+      content: { type: 'string', description: '完整的 UTF-8 文件内容' },
+    },
+    required: ['path', 'content'],
+  },
+}
 const catalog: ToolDescription[] = [
   { name: 'list_files', description: '列出目录中的文件和子目录', parameters },
   { name: 'read_file', description: '读取 32 KiB 以内的 UTF-8 文本文件', parameters },
@@ -25,6 +37,53 @@ const catalog: ToolDescription[] = [
     },
   },
 ]
+
+/** Creates a visible workspace document and publishes it atomically without replacing an existing file. */
+export async function writeDocument(directory: string, json: string, signal?: AbortSignal) {
+  const args: unknown = JSON.parse(json)
+  if (
+    !args ||
+    typeof args !== 'object' ||
+    !('path' in args) ||
+    typeof args.path !== 'string' ||
+    !('content' in args) ||
+    typeof args.content !== 'string' ||
+    !args.content.trim()
+  )
+    throw new Error('请提供文件路径和正文')
+
+  const path = args.path.replace(/^\.\//, '')
+  if (
+    isAbsolute(path) ||
+    /[:\\]/.test(path) ||
+    Array.from(path).some((char) => char < ' ') ||
+    !path.split('/').every((part) => part && visible(part))
+  )
+    throw new Error('请提供工作区内可见的相对路径')
+  if (!/\.(md|txt)$/i.test(path) || Buffer.byteLength(args.content) > 256 * 1024)
+    throw new Error('只支持不超过 256 KiB 的 .md 或 .txt 文件')
+
+  const root = await realpath(directory)
+  const folder = resolve(root, dirname(path))
+  const actual = await realpath(folder).catch(() => undefined)
+  if (actual !== folder) throw new Error('请选择工作区内已存在的真实目录')
+  signal?.throwIfAborted()
+  const target = join(folder, basename(path))
+  const staging = await mkdtemp(join(folder, '.hala-'))
+  try {
+    const draft = join(staging, 'document')
+    await writeFile(draft, args.content, { encoding: 'utf8', signal })
+    signal?.throwIfAborted()
+    await link(draft, target).catch((error: unknown) => {
+      if (error instanceof Error && 'code' in error && error.code === 'EEXIST')
+        throw new Error('同名文件已存在，请选择新文件名')
+      throw new Error('无法在工作区创建文件')
+    })
+    return path
+  } finally {
+    await rm(staging, { recursive: true, force: true })
+  }
+}
 
 async function search(root: string, directory: string, query: string) {
   const dirs = [directory],

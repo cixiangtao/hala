@@ -8,6 +8,7 @@ import type {
   Change,
   ReasoningEffort,
   ModelRunOptions,
+  WorkSource,
 } from '@hala/protocol'
 export type { Profile, ToolRequest, Run, Session, AgentEvent } from '@hala/protocol'
 import type { Context } from 'cordis'
@@ -19,7 +20,7 @@ export interface ToolDescription {
 }
 export interface ToolService {
   catalog: ToolDescription[]
-  execute(call: ToolRequest): Promise<string>
+  execute(call: ToolRequest, signal?: AbortSignal): Promise<string>
 }
 
 export type Message =
@@ -57,7 +58,6 @@ export interface LoopService {
 }
 export class SessionBusy extends Error {}
 export class ModelUnavailable extends Error {}
-
 export interface SessionStore {
   list(): SessionSummary[]
   changes(session: string, after: number): Change[]
@@ -65,6 +65,8 @@ export interface SessionStore {
   create(): string
   get(id: string): Session | undefined
   begin(session: string, profile: Profile, prompt: string): string
+  /** Creates a task and its first run together. Returns undefined if the task ID already exists. */
+  beginWork?(session: string, prompt: string, source?: WorkSource): string | undefined
   append(run: string, event: AgentEvent): void
 }
 

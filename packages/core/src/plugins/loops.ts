@@ -12,9 +12,10 @@ import type {
 async function execute(
   tools: ToolService,
   call: ToolRequest,
+  signal: AbortSignal,
 ): Promise<Extract<AgentEvent, { kind: 'result' }>> {
   try {
-    return { kind: 'result', id: call.id, text: await tools.execute(call), failed: false }
+    return { kind: 'result', id: call.id, text: await tools.execute(call, signal), failed: false }
   } catch (error) {
     return {
       kind: 'result',
@@ -51,7 +52,7 @@ export function createModelLoop(
         messages.push({ role: 'request', calls: batch.calls, text: batch.text })
         for (const call of decision.calls) {
           signal.throwIfAborted()
-          const result = await execute(tools, call)
+          const result = await execute(tools, call, signal)
           messages.push({ role: 'tool', id: call.id, text: result.text })
           yield result
         }
@@ -78,7 +79,7 @@ export const scriptedLoop = {
           }
           yield { kind: 'step', text: '搜索工作区' }
           yield { kind: 'request', calls: [call], text: '' }
-          const result = await execute(tools, call)
+          const result = await execute(tools, call, signal)
           yield result
           yield { kind: result.failed ? 'error' : 'answer', text: result.text }
           return
@@ -105,7 +106,7 @@ export const scriptedLoop = {
           yield { kind: 'step', text: item.name === 'list_files' ? '检查示例目录' : '读取指定文件' }
           const call = { id: crypto.randomUUID(), name: item.name, args: JSON.stringify({ path: item.path }) }
           yield { kind: 'request', calls: [call], text: '' }
-          const result = await execute(tools, call)
+          const result = await execute(tools, call, signal)
           yield result
           if (result.failed) {
             yield { kind: 'error', text: result.text }

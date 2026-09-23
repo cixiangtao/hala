@@ -41,7 +41,9 @@ export function responsesModel(
           store: false,
           reasoning: reasoningEffort ? { effort: reasoningEffort } : undefined,
           input,
-          tools: tools.map((tool) => ({ type: 'function', strict: false, ...tool })),
+          tools: tools.length
+            ? tools.map((tool) => ({ type: 'function', strict: false, ...tool }))
+            : undefined,
         },
         { signal, timeout: 300_000 },
       )

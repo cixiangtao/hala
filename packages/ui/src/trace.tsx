@@ -57,7 +57,7 @@ export function RunTimeline({ run }: { run?: Run }) {
       </div>
       <ol>
         {run.events.map((e, i) => {
-          if (e.kind === 'result') return null
+          if (e.kind === 'result' || e.kind === 'brief') return null
           if (e.kind === 'request')
             return e.calls.map((call) => {
               const result = run.events.find((r) => r.kind === 'result' && r.id === call.id)

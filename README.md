@@ -25,13 +25,21 @@ corepack pnpm start
 
 密钥保存在本机数据目录的 `.model-settings.json`，设置接口只向网页返回配置状态。模型菜单读取[随前端发布的预设](apps/web/src/model-catalog.ts)。候选顺序参考 Codex，推理档位依据公开 API 文档，账号的实际访问权限由 OpenAI 决定。使用 OpenAI 时，请求会包含当前任务、此前成功完成的对话轮次和本轮相关工具结果。[Codex 模型管理源码](https://github.com/openai/codex/blob/main/codex-rs/models-manager/src/manager.rs)
 
+### 切换 Chat 和 Work
+
+顶栏的 Chat 和 Work 可以随时切换。选择 Work 后可以直接输入交付要求并发送。侧边栏显示当前模式的记录，也可以从那里新建任务。
+
+选择已配置的模型，在对话里明确交付物，例如「根据 README 生成中文上手指南，保存为 `getting-started.zh.md`」。回答完成后点击「去 Work 执行」。Hala 会新建 Work 任务，用最近的对话生成任务说明并开始执行。任务页保留原对话入口，并显示工具确认创建的文件路径。
+
+Work 可以在工作区已有目录中创建 `.md` 和 `.txt` 文件。同名文件会保留，创建冲突会显示在执行轨迹中。
+
 ### 工作区和本机数据
 
 默认工具可以列目录、读取 UTF-8 文本和搜索字面文本。访问范围限于工作区，忽略隐藏文件和常见依赖、构建目录。服务监听本机回环地址。需要调整路径或端口时，可复制 [`.env.example`](.env.example) 为 `.env`，修改参数后重启。
 
 | 环境变量         | 默认值           | 用途                                        |
 | ---------------- | ---------------- | ------------------------------------------- |
-| `HALA_WORKSPACE` | `examples/notes` | 只读工具的工作区                            |
+| `HALA_WORKSPACE` | `examples/notes` | 对话读取资料、Work 创建交付文件的工作区     |
 | `HALA_DATA_DIR`  | `.data`          | 保存会话数据库 `sessions.sqlite` 和模型设置 |
 | `PORT`           | `4392`           | 本机 HTTP 服务端口                          |
 
@@ -60,7 +68,7 @@ flowchart TB
     Loop <-->|"模型模式 · 请求决策"| Adapter
     Loop <-->|"工具调用与结果"| Tools
     Adapter -->|"Responses 或 Chat Completions"| OpenAI["OpenAI API"]
-    Tools -->|"只读访问"| Workspace["本地工作区"]
+    Tools -->|"读取资料、创建 Work 交付文件"| Workspace["本地工作区"]
 ```
 
 ### 一轮任务如何完成
@@ -117,18 +125,20 @@ try {
 <details>
 <summary>本地 HTTP API</summary>
 
-| 端点                                          | 用途                                           |
-| --------------------------------------------- | ---------------------------------------------- |
-| `GET /api/config`                             | 读取循环、模型设置状态、工作区及工具说明       |
-| `GET /api/model-settings`                     | 读取模型服务商和密钥保存状态                   |
-| `POST /api/model-settings`                    | 保存 `apiKey` 并返回更新后的运行配置           |
-| `POST /api/model-settings/test`               | 测试密钥能否访问模型列表                       |
-| `GET /api/models`                             | 主动查询当前密钥可见的对话模型                 |
-| `GET /api/sessions` · `POST /api/sessions`    | 列出有任务的会话 · 创建会话                    |
-| `GET /api/sessions/:id`                       | 获取带 `cursor` 的会话快照                     |
-| `GET /api/sessions/:id/events?after=<cursor>` | 回放并订阅事件，重连时优先使用 `Last-Event-ID` |
-| `POST /api/sessions/:id/runs`                 | 提交任务，返回 HTTP 202 和运行 ID              |
-| `POST /api/sessions/:id/runs/:runId/cancel`   | 取消正在执行的任务                             |
+| 端点                                          | 用途                                                        |
+| --------------------------------------------- | ----------------------------------------------------------- |
+| `GET /api/config`                             | 读取循环、模型设置状态、工作区及工具说明                    |
+| `GET /api/model-settings`                     | 读取模型服务商和密钥保存状态                                |
+| `POST /api/model-settings`                    | 保存 `apiKey` 并返回更新后的运行配置                        |
+| `POST /api/model-settings/test`               | 测试密钥能否访问模型列表                                    |
+| `GET /api/models`                             | 主动查询当前密钥可见的对话模型                              |
+| `GET /api/sessions` · `POST /api/sessions`    | 列出有任务的会话 · 创建会话                                 |
+| `GET /api/sessions/:id`                       | 获取带 `cursor` 的会话快照                                  |
+| `GET /api/sessions/:id/events?after=<cursor>` | 回放并订阅事件，重连时优先使用 `Last-Event-ID`              |
+| `POST /api/sessions/:id/runs`                 | 提交任务，返回 HTTP 202 和运行 ID                           |
+| `POST /api/sessions/:id/work`                 | 用 `sourceRunId` 交接对话，以 `taskId` 创建并启动 Work 任务 |
+| `POST /api/work`                              | 用 `prompt` 和 `taskId` 直接创建并启动 Work 任务            |
+| `POST /api/sessions/:id/runs/:runId/cancel`   | 取消正在执行的任务                                          |
 
 POST 使用 `application/json`。提交任务时传入 `prompt` 和可选的 `model`。模型 ID 字符串指定本轮模型，`null` 启用本地测试模式，省略则使用运行时默认值。模型模式可选传入 `reasoningEffort`，例如 `high`，档位需与所选模型兼容。
 

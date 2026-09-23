@@ -1,6 +1,7 @@
 import { useCallback, useId, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   AlertCircle,
+  BriefcaseBusiness,
   ChevronRight,
   Folder,
   MessageSquare,
@@ -12,7 +13,7 @@ import {
   SquarePen,
   Sun,
 } from 'lucide-react'
-import type { SessionSummary } from '@hala/protocol'
+import type { Mode, SessionSummary } from '@hala/protocol'
 import { Alert as AlertRoot, AlertDescription } from './components/alert.js'
 import { BrandMark, Button, Dialog, IconButton, Input, Tooltip } from './primitives.js'
 
@@ -22,12 +23,14 @@ export function Navigation({
   theme,
   onTheme,
   workspace,
+  mode = 'chat',
 }: {
   children: ReactNode
   onNew: () => void
   theme: 'light' | 'dark'
   onTheme: () => void
   workspace?: string
+  mode?: Mode
 }) {
   return (
     <div className="ha-nav">
@@ -38,7 +41,7 @@ export function Navigation({
       <div className="ha-nav-body">
         <Button className="ha-new" variant="outline" onClick={onNew}>
           <SquarePen data-icon="inline-start" />
-          新建会话
+          {mode === 'work' ? '新建 Work 任务' : '新建会话'}
         </Button>
         {workspace && (
           <div className="ha-nav-workspace" title={'工作区 ' + workspace}>
@@ -65,11 +68,17 @@ export function SessionList({
   items,
   selected,
   onSelect,
+  mode = 'chat',
 }: {
   items: SessionSummary[]
   selected?: string
   onSelect: (id: string) => void
+  mode?: Mode
 }) {
+  const [searchLabel, listLabel, emptyLabel] =
+    mode === 'work'
+      ? ['搜索任务', '任务记录', '创建后的 Work 任务会出现在这里。']
+      : ['搜索会话', '会话记录', '发起任务后，会话将保存在这里。']
   const [query, setQuery] = useState('')
   const filter = query.trim().toLowerCase()
   const filtered = items.filter((item) => item.title.toLowerCase().includes(filter))
@@ -79,14 +88,14 @@ export function SessionList({
         <Search size={15} />
         <Input
           type="search"
-          aria-label="搜索会话"
-          placeholder="搜索会话"
+          aria-label={searchLabel}
+          placeholder={searchLabel}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
-      <h2>会话记录</h2>
-      <nav aria-label="会话记录">
+      <h2>{listLabel}</h2>
+      <nav aria-label={listLabel}>
         {filtered.map((item) => (
           <Button
             key={item.id}
@@ -96,7 +105,11 @@ export function SessionList({
             className="ha-session"
             onClick={() => onSelect(item.id)}
           >
-            <MessageSquare data-icon="inline-start" aria-hidden="true" />
+            {item.mode === 'work' || item.work ? (
+              <BriefcaseBusiness data-icon="inline-start" aria-label="Work 任务" />
+            ) : (
+              <MessageSquare data-icon="inline-start" aria-hidden="true" />
+            )}
             <span>{item.title}</span>
             {item.status === 'running' && (
               <>
@@ -106,11 +119,37 @@ export function SessionList({
             )}
           </Button>
         ))}
-        {!filtered.length && (
-          <p className="ha-muted">{filter ? '没有匹配的会话' : '发起任务后，会话将保存在这里。'}</p>
-        )}
+        {!filtered.length && <p className="ha-muted">{filter ? '没有匹配的记录' : emptyLabel}</p>}
       </nav>
     </div>
+  )
+}
+
+/** Switches between the conversation and task workspaces. */
+export function ModeSwitch({
+  mode,
+  workEnabled = true,
+  onChange,
+}: {
+  mode: Mode
+  workEnabled?: boolean
+  onChange: (mode: Mode) => void
+}) {
+  return (
+    <nav className="ha-mode-switch" aria-label="工作模式">
+      <Button variant="ghost" size="sm" aria-pressed={mode === 'chat'} onClick={() => onChange('chat')}>
+        Chat
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        aria-pressed={mode === 'work'}
+        disabled={!workEnabled}
+        onClick={() => onChange('work')}
+      >
+        Work
+      </Button>
+    </nav>
   )
 }
 
@@ -132,6 +171,7 @@ function useMediaQuery(query: string) {
 
 export function SplitLayout({
   navigation,
+  modeSwitch,
   actions,
   detail,
   children,
@@ -143,6 +183,7 @@ export function SplitLayout({
   onNavChange,
 }: {
   navigation: ReactNode
+  modeSwitch?: ReactNode
   actions?: ReactNode
   detail: ReactNode
   children: ReactNode
@@ -197,6 +238,7 @@ export function SplitLayout({
             </IconButton>
           </Tooltip>
         )}
+        {modeSwitch}
         <div className="ha-bar-context">
           {collapsed && workspace && (
             <span className="ha-workspace" title={'工作区 ' + workspace}>

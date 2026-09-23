@@ -56,7 +56,7 @@ function chatModel(client: OpenAI, model: string, reasoningEffort?: ReasoningEff
           model,
           reasoning_effort: reasoningEffort,
           messages: [{ role: 'system', content: instructions }, ...messages.map(serialize)],
-          tools: tools.map((tool) => ({ type: 'function', function: tool })),
+          tools: tools.length ? tools.map((tool) => ({ type: 'function', function: tool })) : undefined,
         },
         { signal },
       )

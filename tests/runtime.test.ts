@@ -2,9 +2,10 @@ import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { createServer, type Server } from 'node:http'
 import { EventEmitter, once } from 'node:events'
-import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 import type { AddressInfo } from 'node:net'
 import { createRuntime, service, type LoopService, type RuntimeConfig } from '@hala/core'
@@ -14,9 +15,76 @@ import { SessionBusy } from '@hala/core'
 import type { AgentEvent } from '@hala/core'
 import type { Run, RuntimeInfo } from '@hala/protocol'
 import { openModelSettings } from '../apps/server/src/model-settings.ts'
+import { writeDocument } from '../packages/core/src/plugins/tools.ts'
 
 const directory = fileURLToPath(new URL('../examples/notes/', import.meta.url))
 const base: RuntimeConfig = { directory, database: ':memory:', profile: 'scripted' }
+
+test('旧数据库保留已有 Chat 会话及其 Work 交接记录', async (context) => {
+  const temp = await mkdtemp(join(tmpdir(), 'hala-work-modes-'))
+  context.onTestFinished(() => rm(temp, { recursive: true, force: true }))
+  const database = join(temp, 'sessions.sqlite')
+  const runtime = await createRuntime({
+    ...base,
+    database,
+    plugins: {
+      modelProvider: {
+        provide: ['modelProvider'],
+        apply(ctx) {
+          ctx.provide('modelProvider', {
+            current: () => ({ service: { decide: async () => ({ kind: 'answer', text: '测试' }) } }),
+          })
+        },
+      },
+    },
+  })
+  const chat = runtime.sessions.create()
+  const task = crypto.randomUUID()
+  const run = runtime.start(chat, '列出目录', null)
+  try {
+    await run.done
+    await runtime.startWork(chat, { taskId: task, sourceRunId: run.id }).done
+  } finally {
+    await runtime.close()
+  }
+  const legacy = new DatabaseSync(database)
+  try {
+    legacy.exec('ALTER TABLE sessions DROP COLUMN mode')
+  } finally {
+    legacy.close()
+  }
+  const reopened = await createRuntime({ ...base, database })
+  try {
+    assert.equal(reopened.sessions.get(chat)?.mode, 'chat')
+    assert.equal(reopened.sessions.get(task)?.mode, 'work')
+    assert.deepEqual(reopened.sessions.get(task)?.work, { sessionId: chat, runId: run.id })
+    assert.equal(reopened.sessions.list().find(({ id }) => id === task)?.mode, 'work')
+  } finally {
+    await reopened.close()
+  }
+})
+
+test('Work 原子创建工作区文档，保留同名文件并拒绝越界写入', async (context) => {
+  const temp = await mkdtemp(join(tmpdir(), 'hala-work-files-'))
+  context.onTestFinished(() => rm(temp, { recursive: true, force: true }))
+  const workspace = join(temp, 'workspace')
+  await mkdir(workspace)
+  await symlink(temp, join(workspace, 'elsewhere'), 'dir')
+  const args = (path: string, content = '内容') => JSON.stringify({ path, content })
+  const writes = await Promise.allSettled([
+    writeDocument(workspace, args('guide.md', '甲')),
+    writeDocument(workspace, args('guide.md', '乙')),
+  ])
+  assert.equal(writes.filter((result) => result.status === 'fulfilled').length, 1)
+  const saved = await readFile(join(workspace, 'guide.md'), 'utf8')
+  assert.ok(saved === '甲' || saved === '乙')
+  await assert.rejects(writeDocument(workspace, args('guide.md', '丙')), /同名文件已存在/)
+  await assert.rejects(writeDocument(workspace, args('../outside.md')), /相对路径/)
+  await assert.rejects(writeDocument(workspace, args('elsewhere/outside.md')), /真实目录/)
+  await assert.rejects(writeDocument(workspace, args('stopped.txt'), AbortSignal.abort()))
+  assert.equal(await readFile(join(workspace, 'guide.md'), 'utf8'), saved)
+  assert.deepEqual((await readdir(workspace)).sort(), ['elsewhere', 'guide.md'])
+})
 async function listen(server: Server) {
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')

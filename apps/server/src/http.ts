@@ -2,7 +2,14 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Runtime } from '@hala/core'
-import { isModelId, isReasoningEffort, type RunRequest, type RuntimeInfo } from '@hala/protocol'
+import {
+  isModelId,
+  isReasoningEffort,
+  type DirectWorkRequest,
+  type RunRequest,
+  type RuntimeInfo,
+  type WorkRequest,
+} from '@hala/protocol'
 import { follow } from './stream.ts'
 import { ModelUnavailable, SessionBusy } from '@hala/core'
 import { ModelSettingsError, type ModelSettingsStore } from './model-settings.ts'
@@ -27,6 +34,10 @@ async function runFrom(req: IncomingMessage): Promise<RunRequest> {
   const value = await readJson(req).catch(() => {
     throw new ModelSettingsError('任务格式无效。')
   })
+  return promptFrom(value)
+}
+
+function promptFrom(value: unknown): RunRequest {
   if (
     !value ||
     typeof value !== 'object' ||
@@ -36,13 +47,41 @@ async function runFrom(req: IncomingMessage): Promise<RunRequest> {
     value.prompt.length > 8000
   )
     throw new ModelSettingsError('请输入 1 至 8000 字的问题')
-  const model = 'model' in value ? value.model : undefined
+  return { prompt: value.prompt.trim(), ...modelFrom(value) }
+}
+
+function modelFrom(value: Record<string, unknown>) {
+  const { model, reasoningEffort } = value
   if (model !== undefined && model !== null && !isModelId(model))
     throw new ModelSettingsError('模型选择无效。')
-  const reasoningEffort = 'reasoningEffort' in value ? value.reasoningEffort : undefined
   if (reasoningEffort !== undefined && (model === null || !isReasoningEffort(reasoningEffort)))
     throw new ModelSettingsError('推理强度无效。')
-  return { prompt: value.prompt.trim(), model, reasoningEffort }
+  return { model, reasoningEffort }
+}
+
+function isId(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value)
+}
+
+async function workFrom(req: IncomingMessage): Promise<WorkRequest> {
+  const value = await readJson(req).catch(() => undefined)
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    !('taskId' in value) ||
+    !isId(value.taskId) ||
+    !('sourceRunId' in value) ||
+    !isId(value.sourceRunId)
+  )
+    throw new ModelSettingsError('Work 任务格式无效。')
+  return { taskId: value.taskId, sourceRunId: value.sourceRunId, ...modelFrom(value) }
+}
+
+async function directWorkFrom(req: IncomingMessage): Promise<DirectWorkRequest> {
+  const value = await readJson(req).catch(() => undefined)
+  if (!value || typeof value !== 'object' || !('taskId' in value) || !isId(value.taskId))
+    throw new ModelSettingsError('Work 任务格式无效。')
+  return { ...promptFrom(value), taskId: value.taskId }
 }
 
 export function webServer(runtime: Runtime, assets: string, settings?: ModelSettingsStore) {
@@ -52,6 +91,7 @@ export function webServer(runtime: Runtime, assets: string, settings?: ModelSett
     modelSettings: settings?.public(),
     workspace: runtime.workspace,
     tools: runtime.tools,
+    workTools: runtime.workTools,
   })
   return createServer(async (req, res) => {
     const host = req.headers.host
@@ -99,6 +139,19 @@ export function webServer(runtime: Runtime, assets: string, settings?: ModelSett
       }
       if (method === 'POST' && path === '/api/sessions')
         return send(res, 201, { id: runtime.sessions.create() })
+      if (method === 'POST' && path === '/api/work') {
+        const request = await directWorkFrom(req)
+        const job = runtime.createWork(request)
+        job.done.catch((error) => console.error('Work 记录写入失败', error))
+        return send(res, 202, { sessionId: request.taskId, id: job.id })
+      }
+      const handoff = /^\/api\/sessions\/([a-f0-9-]{36})\/work$/.exec(path)
+      if (method === 'POST' && handoff) {
+        const request = await workFrom(req)
+        const job = runtime.startWork(handoff[1], request)
+        job.done.catch((error) => console.error('Work 记录写入失败', error))
+        return send(res, 202, { sessionId: request.taskId, id: job.id })
+      }
       const match = /^\/api\/sessions\/([a-f0-9-]{36})(?:\/(runs)(?:\/([a-f0-9-]{36})\/cancel)?)?$/.exec(path)
       if (match) {
         const [, id, action, cancelId] = match

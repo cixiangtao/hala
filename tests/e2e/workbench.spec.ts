@@ -1,7 +1,15 @@
 import { chromium, type Browser, type Page } from 'playwright'
 import { expect } from 'playwright/test'
 import { beforeAll, inject, test as baseTest } from 'vitest'
-import type { ModelSettings, ModelSettingsUpdate, RunRequest, RuntimeInfo } from '@hala/protocol'
+import { once } from 'node:events'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type { AddressInfo } from 'node:net'
+import { createRuntime, type ModelProvider } from '@hala/core'
+import { webServer } from '@hala/server'
+import type { ModelSettings, ModelSettingsUpdate, RunRequest, RuntimeInfo, WorkRequest } from '@hala/protocol'
+import { openModelSettings } from '../../apps/server/src/model-settings.ts'
 
 let browser: Browser
 
@@ -20,6 +28,147 @@ const test = baseTest.extend<{ page: Page }>({
     context.setDefaultTimeout(10_000)
     await use(await context.newPage())
   },
+})
+
+test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onTestFinished }) => {
+  const directory = await mkdtemp(join(tmpdir(), 'hala-work-e2e-'))
+  const file = 'getting-started.zh.md'
+  const target = join(directory, file)
+  const directFile = 'direct-guide.md'
+  const directPrompt = `读取 README，生成 ${directFile}`
+  const source = '项目启动命令为 node index.mjs。'
+  const modelId = 'fixture-work'
+  await writeFile(join(directory, 'README.md'), source)
+  const settings = await openModelSettings(join(directory, '.models.json'))
+  await settings.save({ apiKey: 'fixture-key' })
+  const provider: ModelProvider = {
+    current: () => ({
+      name: modelId,
+      service: {
+        async decide(messages, tools) {
+          const last = messages.at(-1)
+          if (!tools.length) {
+            expect(last?.text).toContain('根据 README 生成中文上手指南')
+            expect(last?.text).toContain(file)
+            return { kind: 'answer', text: `根据 README 编写中文上手指南，保存为 ${file}。` }
+          }
+          if (!tools.some(({ name }) => name === 'create_document'))
+            return { kind: 'answer', text: '方案已确认。' }
+          const direct = messages.find((entry) => entry.role === 'user')?.text.includes(directFile)
+          if (last?.role === 'user') {
+            expect(last.text).toContain(direct ? directPrompt : '根据 README 编写中文上手指南')
+            return {
+              kind: 'tools',
+              text: '',
+              calls: [{ id: 'read', name: 'read_file', args: '{"path":"README.md"}' }],
+            }
+          }
+          if (last?.role === 'tool' && last.id === 'read') {
+            expect(last.text).toBe(source)
+            return {
+              kind: 'tools',
+              text: '',
+              calls: [
+                {
+                  id: 'write',
+                  name: 'create_document',
+                  args: JSON.stringify({
+                    path: direct ? directFile : file,
+                    content: `# 上手指南\n\n${last.text}\n`,
+                  }),
+                },
+              ],
+            }
+          }
+          return { kind: 'answer', text: '上手指南已保存。' }
+        },
+      },
+    }),
+  }
+  const runtime = await createRuntime({
+    directory,
+    database: ':memory:',
+    profile: 'scripted',
+    plugins: {
+      modelProvider: {
+        provide: ['modelProvider'],
+        apply: (ctx) => {
+          ctx.provide('modelProvider', provider)
+        },
+      },
+    },
+  })
+  const server = webServer(runtime, 'apps/web/dist', settings)
+  server.listen(0, '127.0.0.1')
+  onTestFinished(async () => {
+    server.closeAllConnections()
+    await new Promise<void>((resolve) => server.close(() => resolve()))
+    await runtime.close()
+    await rm(directory, { recursive: true, force: true })
+  })
+  await once(server, 'listening')
+  const url = 'http://127.0.0.1:' + (server.address() as AddressInfo).port
+  await page.goto(url)
+  const compose = page.getByRole('textbox', { name: '任务内容' })
+  const modes = page.getByRole('navigation', { name: '工作模式' })
+  const chatMode = modes.getByRole('button', { name: 'Chat', exact: true })
+  const workMode = modes.getByRole('button', { name: 'Work', exact: true })
+  await compose.fill('Chat 草稿')
+  await workMode.click()
+  await expect(workMode).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('heading', { name: '新建 Work 任务' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: '任务记录' })).toBeVisible()
+  await compose.fill(directPrompt)
+  await chatMode.click()
+  await expect(compose).toHaveValue('Chat 草稿')
+  await workMode.click()
+  await expect(compose).toHaveValue(directPrompt)
+  await compose.press('Enter')
+  await expect(page.getByText('上手指南已保存。')).toBeVisible()
+  await expect(page.getByRole('link', { name: '原对话' })).toHaveCount(0)
+  expect(await readFile(join(directory, directFile), 'utf8')).toContain(source)
+  const directUrl = page.url()
+  await chatMode.click()
+  await workMode.click()
+  await expect(page).toHaveURL(directUrl)
+  await page.goBack()
+  await expect(chatMode).toHaveAttribute('aria-pressed', 'true')
+  await compose.fill('根据 README 生成中文上手指南')
+  await compose.press('Enter')
+  await expect(page.getByText('方案已确认。')).toBeVisible()
+  const original = page.url()
+  await compose.fill(`文件名用 ${file}`)
+  await compose.press('Enter')
+  await expect(page.getByText('方案已确认。')).toHaveCount(2)
+  const handoff = page.waitForRequest(
+    (request) => request.method() === 'POST' && request.url().endsWith('/work'),
+  )
+  await page.getByRole('button', { name: '去 Work 执行' }).click()
+  const request = await handoff
+  const task = request.postDataJSON() as WorkRequest
+  await expect(page.getByRole('heading', { name: 'Work 任务' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '任务说明' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '交付文件' })).toBeVisible()
+  await expect(page.getByText('上手指南已保存。')).toBeVisible()
+  expect(await readFile(target, 'utf8')).toContain(source)
+  const duplicate = await page.request.post(request.url(), { data: task })
+  expect(duplicate.status()).toBe(202)
+  expect(await duplicate.json()).toMatchObject({ sessionId: task.taskId })
+  expect(runtime.sessions.get(task.taskId)?.runs).toHaveLength(1)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.reload()
+  await expect(page.getByRole('heading', { name: '交付文件' })).toBeVisible()
+  await expect(workMode).toHaveAttribute('aria-pressed', 'true')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  const workUrl = page.url()
+  await chatMode.click()
+  await expect(page).toHaveURL(original)
+  await workMode.click()
+  await expect(page).toHaveURL(workUrl)
+  await page.getByRole('link', { name: '原对话' }).click()
+  await expect(page).toHaveURL(original)
+  await expect(page.getByText('方案已确认。')).toHaveCount(2)
 })
 
 test.concurrent('运行、回看、切换会话及刷新', async ({ page }) => {

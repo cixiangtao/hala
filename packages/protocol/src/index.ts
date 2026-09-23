@@ -1,4 +1,5 @@
 export type Profile = 'scripted' | 'model'
+export type Mode = 'chat' | 'work'
 
 export interface ToolRequest {
   id: string
@@ -9,7 +10,8 @@ export interface ToolRequest {
 export type AgentEvent =
   | { kind: 'step'; text: string }
   | { kind: 'request'; calls: ToolRequest[]; text: string }
-  | { kind: 'result'; id: string; text: string; failed: boolean }
+  | { kind: 'result'; id: string; text: string; failed: boolean; artifact?: string }
+  | { kind: 'brief'; text: string }
   | { kind: 'answer' | 'error' | 'cancelled'; text: string }
 
 export interface Run {
@@ -21,12 +23,16 @@ export interface Run {
 }
 export interface Session {
   id: string
+  mode?: Mode
+  work?: WorkSource
   cursor: number
   runs: Run[]
 }
 
 export interface SessionSummary {
   id: string
+  mode?: Mode
+  work?: WorkSource
   title: string
   count: number
   status: Run['status'] | null
@@ -37,6 +43,25 @@ export interface RuntimeInfo {
   modelSettings?: ModelSettings
   workspace: string
   tools: { name: string; description: string }[]
+  workTools?: RuntimeInfo['tools']
+}
+
+/** The Chat turn that supplied a Work task's context. */
+export interface WorkSource {
+  sessionId: string
+  runId: string
+}
+
+/** The task ID doubles as an idempotency key for retries of the handoff request. */
+export interface WorkRequest extends ModelRunOptions {
+  taskId: string
+  sourceRunId: string
+  model?: string | null
+}
+
+/** Starts Work from a directly entered brief instead of a Chat turn. */
+export interface DirectWorkRequest extends RunRequest {
+  taskId: string
 }
 
 /** Public settings for the workbench. The stored API key is represented by its presence. */

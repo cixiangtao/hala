@@ -11,7 +11,7 @@ import {
   Square,
   Terminal,
 } from 'lucide-react'
-import type { Profile, Run } from '@hala/protocol'
+import type { Mode, Profile, Run } from '@hala/protocol'
 import { Markdown } from './markdown.js'
 import { BrandMark, Button, Textarea } from './primitives.js'
 
@@ -30,7 +30,7 @@ export function ConversationPane({
   suggestions,
 }: {
   children?: ReactNode
-  composer: ReactNode
+  composer?: ReactNode
   intro?: ReactNode
   suggestions?: ReactNode
 }) {
@@ -39,11 +39,13 @@ export function ConversationPane({
       <div className="ha-content" hidden={!!intro}>
         {children}
       </div>
-      <div className="ha-compose-region">
-        {intro}
-        {composer}
-        {suggestions}
-      </div>
+      {(intro || composer || suggestions) && (
+        <div className="ha-compose-region">
+          {intro}
+          {composer}
+          {suggestions}
+        </div>
+      )}
     </div>
   )
 }
@@ -58,6 +60,7 @@ export function Composer({
   profile,
   model,
   leadingControl,
+  placeholder = '描述一个任务，或继续追问…',
 }: {
   value: string
   onChange: (text: string) => void
@@ -68,6 +71,7 @@ export function Composer({
   profile?: Profile
   model?: string
   leadingControl?: ReactNode
+  placeholder?: string
 }) {
   const mode = model || (profile ? profileText(profile) : undefined)
   const send = () => {
@@ -84,7 +88,7 @@ export function Composer({
       <Textarea
         aria-label="任务内容"
         value={value}
-        placeholder="描述一个任务，或继续追问…"
+        placeholder={placeholder}
         maxLength={8000}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
@@ -134,16 +138,20 @@ export function MessageList({
   runs,
   selected,
   onInspect,
+  afterLast,
+  work = false,
 }: {
   runs: Run[]
   selected?: string
   onInspect: (id: string) => void
+  afterLast?: ReactNode
+  work?: boolean
 }) {
   const bottom = useRef<HTMLDivElement>(null)
   const last = runs.at(-1)
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: 'nearest' })
-  }, [last?.id, last?.status])
+    if (!work) bottom.current?.scrollIntoView({ block: 'nearest' })
+  }, [last?.id, last?.status, work])
   return (
     <div className="ha-messages">
       {runs.map((run) => {
@@ -157,9 +165,11 @@ export function MessageList({
         const status = statusText[run.status]
         return (
           <article key={run.id}>
-            <div className="ha-question">
-              <p>{run.prompt}</p>
-            </div>
+            {!work && (
+              <div className="ha-question">
+                <p>{run.prompt}</p>
+              </div>
+            )}
             <div className="ha-response">
               <div className="ha-answer-label">
                 <BrandMark size={21} />
@@ -194,6 +204,7 @@ export function MessageList({
                   {reply}
                 </p>
               )}
+              {run.id === last?.id && afterLast}
             </div>
           </article>
         )
@@ -203,7 +214,14 @@ export function MessageList({
   )
 }
 
-export function ConversationStart({ workspace }: { workspace?: string }) {
+export function ConversationStart({ workspace, mode = 'chat' }: { workspace?: string; mode?: Mode }) {
+  if (mode === 'work')
+    return (
+      <div className="ha-welcome">
+        <h1>新建 Work 任务</h1>
+        <p>描述要交付的文档，Work 会把它保存到{workspace ? <strong> {workspace}</strong> : '工作区'}。</p>
+      </div>
+    )
   return (
     <div className="ha-welcome">
       <h1>开始一个任务</h1>
