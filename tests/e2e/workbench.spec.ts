@@ -1,7 +1,7 @@
 import { chromium, type Browser, type Page } from 'playwright'
 import { expect } from 'playwright/test'
 import { beforeAll, inject, test as baseTest } from 'vitest'
-import { once } from 'node:events'
+import { EventEmitter, once } from 'node:events'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -108,7 +108,17 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
       },
     },
   })
-  const server = webServer(runtime, 'apps/web/dist', settings)
+  const nativePicker = new EventEmitter()
+  let folderRequests = 0
+  const server = webServer(runtime, 'apps/web/dist', settings, async (signal) => {
+    folderRequests++
+    if (folderRequests === 1) {
+      await once(nativePicker, 'cancel', { signal })
+      return null
+    }
+    if (folderRequests === 2) return join(project, 'README.md')
+    return project
+  })
   server.listen(0, '127.0.0.1')
   onTestFinished(async () => {
     server.closeAllConnections()
@@ -138,14 +148,20 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(workspacePicker).toContainText('默认工作区')
   await workspacePicker.click()
-  await workspaceMenu.getByRole('button', { name: '添加目录' }).click()
-  const path = workspaceMenu.getByLabel('本机目录的绝对路径')
-  await expect(path).toBeFocused()
-  await path.fill('relative/path')
-  await path.press('Enter')
-  await expect(workspaceMenu.getByRole('alert')).toContainText('请输入本机目录的绝对路径')
-  await path.fill(project)
-  await path.press('Enter')
+  await expect(workspaceMenu.getByRole('textbox')).toHaveCount(0)
+  const pickFolder = workspaceMenu.getByRole('button', { name: '选择文件夹…' })
+  await pickFolder.click()
+  await expect(workspaceMenu.getByRole('status')).toContainText('正在等待系统文件夹选择')
+  await expect(pickFolder).toBeDisabled()
+  const duplicatePick = await page.request.post(url + '/api/workspaces/pick', { data: {} })
+  expect(duplicatePick.status()).toBe(409)
+  nativePicker.emit('cancel')
+  await expect(pickFolder).toBeEnabled()
+  await expect(workspacePicker).toContainText('默认工作区')
+  expect(runtime.workspaces?.list()).toHaveLength(1)
+  await pickFolder.click()
+  await expect(workspaceMenu.getByRole('alert')).toContainText('无法打开此目录')
+  await pickFolder.click()
   await expect(workspacePicker).toContainText('项目甲')
   await expect(workspaceMenu).toBeHidden()
   await page.setViewportSize({ width: 1360, height: 850 })

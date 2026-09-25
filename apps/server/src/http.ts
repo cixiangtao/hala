@@ -14,6 +14,7 @@ import {
 import { follow } from './stream.ts'
 import { ModelUnavailable, SessionBusy, WorkspaceError } from '@hala/core'
 import { ModelSettingsError, type ModelSettingsStore } from './model-settings.ts'
+import { FolderPickerError, pickWorkspaceDirectory } from './folder-picker.ts'
 
 function send(res: ServerResponse, code: number, value: unknown) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
@@ -117,7 +118,13 @@ async function directWorkFrom(req: IncomingMessage): Promise<DirectWorkRequest> 
   return { ...promptFrom(value), taskId: value.taskId, workspaceId: workspaceFrom(value) }
 }
 
-export function webServer(runtime: Runtime, assets: string, settings?: ModelSettingsStore) {
+export function webServer(
+  runtime: Runtime,
+  assets: string,
+  settings?: ModelSettingsStore,
+  chooseDirectory = pickWorkspaceDirectory,
+) {
+  let pickingWorkspace = false
   const config = (): RuntimeInfo => ({
     profile: runtime.profile,
     model: runtime.modelName,
@@ -186,6 +193,30 @@ export function webServer(runtime: Runtime, assets: string, settings?: ModelSett
           throw new WorkspaceError('请输入要添加的目录路径。')
         return send(res, 200, await runtime.workspaces.add(value.directory.trim()))
       }
+      if (method === 'POST' && path === '/api/workspaces/pick' && runtime.workspaces) {
+        const value = await readJson(req, true).catch(() => null)
+        if (res.destroyed) return
+        if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length)
+          throw new WorkspaceError('工作区请求格式无效。')
+        if (pickingWorkspace) return send(res, 409, { error: '请先完成已打开的文件夹选择。' })
+
+        const controller = new AbortController()
+        const abort = () => controller.abort()
+        res.once('close', abort)
+        pickingWorkspace = true
+        try {
+          const directory = await chooseDirectory(controller.signal)
+          controller.signal.throwIfAborted()
+          const workspace = directory === null ? null : await runtime.workspaces.add(directory)
+          if (!controller.signal.aborted) return send(res, 200, workspace)
+        } catch (error) {
+          if (!controller.signal.aborted) throw error
+        } finally {
+          pickingWorkspace = false
+          res.off('close', abort)
+        }
+        return
+      }
       if (method === 'POST' && path === '/api/sessions') {
         const value = await readJson(req, true).catch(() => undefined)
         if (!value || typeof value !== 'object' || Array.isArray(value))
@@ -234,6 +265,7 @@ export function webServer(runtime: Runtime, assets: string, settings?: ModelSett
       }
       return send(res, 404, { error: '未找到' })
     } catch (error) {
+      if (error instanceof FolderPickerError) return send(res, error.status, { error: error.message })
       if (error instanceof SessionBusy || error instanceof ModelUnavailable)
         return send(res, 409, { error: error.message })
       if (error instanceof ModelSettingsError || error instanceof WorkspaceError)

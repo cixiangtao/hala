@@ -626,19 +626,21 @@
   .ha-workspace-add-trigger {
     justify-content: flex-start;
     min-height: 38px;
-    margin-top: 4px;
+    width: 100%;
   }
 
   .ha-workspace-add {
     display: grid;
-    gap: 8px;
-    margin-top: 6px;
-    padding: 10px 5px 4px;
+    gap: 4px;
+    margin-top: 4px;
+    padding-top: 4px;
     border-top: 1px solid var(--hala-border);
   }
 
-  .ha-workspace-add > button {
-    justify-self: end;
+  .ha-workspace-pending {
+    padding: 0 8px 5px;
+    color: var(--hala-muted);
+    font-size: 12px;
   }
 
   .ha-examples {
@@ -1759,10 +1761,6 @@
     .ha-workspace-trigger,
     .ha-workspace-add-trigger {
       min-height: 44px;
-    }
-
-    .ha-workspace-add input {
-      font-size: 16px;
     }
 
     .ha-example-list {

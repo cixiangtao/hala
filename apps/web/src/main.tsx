@@ -212,13 +212,14 @@ function App() {
       [mode]: id === info?.defaultWorkspaceId ? undefined : id,
     }))
   }
-  async function addWorkspace(directory: string) {
-    if (inFlight.current) throw new Error('请等当前操作完成再添加目录。')
+  async function pickWorkspace(signal: AbortSignal) {
+    if (inFlight.current) throw new Error('请等当前操作完成再选择文件夹。')
     const origin = active.current
     inFlight.current = true
     setRegisteringWorkspace(true)
     try {
-      const workspace = await api<Workspace>('workspaces', { directory })
+      const workspace = await api<Workspace | null>('workspaces/pick', {}, signal)
+      if (!workspace || signal.aborted) return false
       setInfo(
         (current) =>
           current && {
@@ -227,6 +228,7 @@ function App() {
           },
       )
       if (active.current === origin) selectWorkspace(workspace.id)
+      return true
     } finally {
       inFlight.current = false
       setRegisteringWorkspace(false)
@@ -407,7 +409,7 @@ function App() {
                       value={draftWorkspaceId}
                       workspaces={info.workspaces}
                       disabled={Boolean(sending)}
-                      onAdd={addWorkspace}
+                      onPick={pickWorkspace}
                       onChange={selectWorkspace}
                     />
                   ) : undefined
