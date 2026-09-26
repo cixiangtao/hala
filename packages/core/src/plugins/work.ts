@@ -3,17 +3,27 @@ import { workArtifacts, workBrief } from '@hala/protocol'
 import type { LoopService, ModelSelection, ModelService, Run, ToolService } from '../contracts.ts'
 import { transcript } from '../contracts.ts'
 import { createModelLoop } from './loops.ts'
-import { createDocument, writeDocument } from './tools.ts'
+import { createDocument, editDocument, editFile, writeDocument } from './documents.ts'
 
-/** Returns the execution tools for Work. Chat keeps its existing catalog. */
+const documentTools = [
+  { definition: createDocument, execute: writeDocument },
+  { definition: editFile, execute: editDocument },
+]
+const documentTool = (name: string) => documentTools.find(({ definition }) => definition.name === name)
+
+/** Adds document writes to the read tools for the bound Work workspace. */
 export function workTools(directory: string, tools: ToolService): ToolService {
   return {
-    catalog: [...tools.catalog.filter(({ name }) => name !== createDocument.name), createDocument],
+    catalog: [
+      ...tools.catalog.filter(({ name }) => !documentTool(name)),
+      ...documentTools.map(({ definition }) => definition),
+    ],
     async execute(call, signal) {
-      if (call.name !== createDocument.name) return tools.execute(call, signal)
+      const tool = documentTool(call.name)
+      if (!tool) return tools.execute(call, signal)
       if ((await realpath(directory).catch(() => undefined)) !== directory)
         throw new Error('工作区目录不可用，请检查路径。')
-      return writeDocument(directory, call.args, signal)
+      return tool.execute(directory, call.args, signal)
     },
   }
 }
@@ -69,7 +79,8 @@ async function summarize(source: Run[], model: ModelService, signal: AbortSignal
 
 const deliveryInstructions = [
   '按需要查看工作区资料。用户要求交付 Markdown 或纯文本文件时，使用 create_document 创建。',
-  '使用相对路径，保留已有文件并用新文件名保存修订稿。只报告工具确认成功创建的文件路径。',
+  '用户要求修改现有文档时，先读取目标，再用 edit_file 精确替换原文。用户要求另存时，用新文件名创建。',
+  '使用相对路径。只报告工具确认写入成功的文件路径。',
   '可以直接回答问题。资料或要求缺失时，先向用户确认具体缺少的信息。',
 ]
 
@@ -118,19 +129,19 @@ export function createWorkLoop(
       const instructions = preparation?.kind === 'continue' ? preparation.instructions : workInstructions
       const prompt = instructions + '\n\n' + text
       const writes = new Set<string>()
-      let created = false
+      let saved = false
       let failedWrite = false
       for await (const event of loop.run({ ...input, prompt })) {
         if (event.kind === 'request') {
-          for (const call of event.calls) if (call.name === createDocument.name) writes.add(call.id)
+          for (const call of event.calls) if (documentTool(call.name)) writes.add(call.id)
         }
-        if (event.kind === 'answer' && failedWrite && !created) {
-          yield { kind: 'error', text: '未生成交付文件。\n\n' + event.text }
+        if (event.kind === 'answer' && failedWrite && !saved) {
+          yield { kind: 'error', text: '本轮的文件写入未完成。\n\n' + event.text }
           return
         }
         if (event.kind === 'result' && writes.delete(event.id)) {
           if (!event.failed) {
-            created = true
+            saved = true
             yield { ...event, artifact: event.text }
             continue
           }

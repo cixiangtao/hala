@@ -47,6 +47,7 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
   const directPrompt = `读取 README，生成 ${directFile}`
   const question = '为什么指南里用了这个启动命令？'
   const revision = '把指南浓缩成一句话，另存为 revised.md'
+  const edit = '把简版里面的“运行”改成“请运行”'
   const source = '项目启动命令为 node index.mjs。'
   const modelId = 'fixture-work'
   await mkdir(project)
@@ -103,6 +104,35 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
                 ],
               }
             return { kind: 'answer', text: '简版已保存。' }
+          }
+          if (prompt?.endsWith(edit)) {
+            expect(prompt).toContain('revised.md')
+            if (last?.role === 'user')
+              return {
+                kind: 'tools',
+                text: '',
+                calls: [{ id: 'read-revision', name: 'read_file', args: '{"path":"revised.md"}' }],
+              }
+            if (last?.role === 'tool' && last.id === 'read-revision') {
+              expect(last.text).toBe('运行 `node index.mjs`。')
+              return {
+                kind: 'tools',
+                text: '',
+                calls: [
+                  {
+                    id: 'edit-revision',
+                    name: 'edit_file',
+                    args: JSON.stringify({
+                      path: 'revised.md',
+                      old_text: '运行',
+                      new_text: '请运行',
+                    }),
+                  },
+                ],
+              }
+            }
+            expect(last?.text).toBe('revised.md')
+            return { kind: 'answer', text: '简版已更新。' }
           }
           const direct = messages.find((entry) => entry.role === 'user')?.text.includes(directFile)
           if (last?.role === 'user') {
@@ -168,6 +198,9 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
   })
   await once(server, 'listening')
   const url = 'http://127.0.0.1:' + (server.address() as AddressInfo).port
+  const toolConfig = (await (await page.request.get(url + '/api/config')).json()) as RuntimeInfo
+  expect(toolConfig.tools.map(({ name }) => name)).not.toContain('edit_file')
+  expect(toolConfig.workTools?.map(({ name }) => name)).toContain('edit_file')
   await page.goto(url)
   const compose = page.getByRole('textbox', { name: '任务内容' })
   const modes = page.getByRole('navigation', { name: '工作模式' })
@@ -278,6 +311,15 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
   expect(runtime.sessions.get(task.taskId)?.runs).toHaveLength(2)
   const retryHandoff = await page.request.post(request.url(), { data: task })
   expect(await retryHandoff.json()).toEqual(handoffResult)
+
+  await compose.fill(edit)
+  await compose.press('Enter')
+  await expect(page.getByText('简版已更新。')).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: /查看 2 次工具调用/ }).filter({ hasText: 'edit_file' }),
+  ).toBeVisible()
+  expect(await readFile(join(project, 'revised.md'), 'utf8')).toBe('请运行 `node index.mjs`。')
+  expect(await readFile(target, 'utf8')).toBe(firstDelivery)
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.reload()

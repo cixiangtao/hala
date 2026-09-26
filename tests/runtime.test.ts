@@ -15,7 +15,8 @@ import { SessionBusy } from '@hala/core'
 import type { AgentEvent } from '@hala/core'
 import type { ContextAnalysis, ContextPreviewRequest, Run, RuntimeInfo } from '@hala/protocol'
 import { openModelSettings } from '../apps/server/src/model-settings.ts'
-import { createWorkspaceTools, writeDocument } from '../packages/core/src/plugins/tools.ts'
+import { createWorkspaceTools } from '../packages/core/src/plugins/tools.ts'
+import { editDocument, writeDocument } from '../packages/core/src/plugins/documents.ts'
 
 const directory = fileURLToPath(new URL('../examples/notes/', import.meta.url))
 const base: RuntimeConfig = { directory, database: ':memory:', profile: 'scripted' }
@@ -186,6 +187,42 @@ test('Work 原子创建工作区文档，保留同名文件并拒绝越界写入
   await assert.rejects(writeDocument(workspace, args('stopped.txt'), AbortSignal.abort()))
   assert.equal(await readFile(join(workspace, 'guide.md'), 'utf8'), saved)
   assert.deepEqual((await readdir(workspace)).sort(), ['elsewhere', 'guide.md'])
+})
+
+test('Work 安全编辑唯一原文，保留编码和权限并拒绝冲突写入', async (context) => {
+  const temp = await mkdtemp(join(tmpdir(), 'hala-edit-tools-'))
+  context.onTestFinished(() => rm(temp, { recursive: true, force: true }))
+  const workspace = join(temp, 'workspace')
+  const document = join(workspace, 'guide.md')
+  const outside = join(temp, 'outside.txt')
+  const original = '\uFEFF第一行\r\n可更新\r\n重复\r\n重复\r\n'
+  await mkdir(workspace)
+  await writeFile(document, original, { mode: 0o640 })
+  await writeFile(outside, '可更新')
+  await writeFile(join(workspace, 'binary.txt'), Buffer.from([0xff, 0xfe, 0]))
+  await symlink(outside, join(workspace, 'linked.md'))
+  const mode = (await stat(document)).mode
+  const edit = (path: string, before: string, after: string, signal?: AbortSignal) =>
+    editDocument(workspace, JSON.stringify({ path, old_text: before, new_text: after }), signal)
+
+  await assert.rejects(edit('../outside.txt', '可更新', '新'), /相对路径/)
+  await assert.rejects(edit('linked.md', '可更新', '新'), /普通文件/)
+  await assert.rejects(edit('binary.txt', '可更新', '新'), /UTF-8/)
+  await assert.rejects(edit('guide.md', '重复', '新'), /原文出现多次/)
+  await assert.rejects(edit('guide.md', '不存在', '新'), /找不到要替换的原文/)
+  await assert.rejects(edit('guide.md', '可更新', '新', AbortSignal.abort()))
+  assert.equal(await readFile(document, 'utf8'), original)
+
+  const attempts = await Promise.allSettled([
+    edit('guide.md', '可更新', '甲'),
+    edit('guide.md', '可更新', '乙'),
+  ])
+  assert.equal(attempts.filter((attempt) => attempt.status === 'fulfilled').length, 1)
+  assert.match(await readFile(document, 'utf8'), /^\uFEFF第一行\r\n[甲乙]\r\n重复\r\n重复\r\n$/)
+  assert.equal(await edit('guide.md', '第一行', ''), 'guide.md')
+  assert.equal((await stat(document)).mode, mode)
+  assert.equal(await readFile(outside, 'utf8'), '可更新')
+  assert.deepEqual((await readdir(workspace)).sort(), ['binary.txt', 'guide.md', 'linked.md'])
 })
 async function listen(server: Server) {
   server.listen(0, '127.0.0.1')
