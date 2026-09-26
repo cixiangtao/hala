@@ -45,6 +45,8 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
   const target = join(project, file)
   const directFile = 'direct-guide.md'
   const directPrompt = `读取 README，生成 ${directFile}`
+  const question = '为什么指南里用了这个启动命令？'
+  const revision = '把指南浓缩成一句话，另存为 revised.md'
   const source = '项目启动命令为 node index.mjs。'
   const modelId = 'fixture-work'
   await mkdir(project)
@@ -55,6 +57,18 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
     current: () => ({
       name: modelId,
       service: {
+        analyzeContext({ history, prompt, taskInstructions, tools }) {
+          return {
+            contextWindow: 400_000,
+            tokens: {
+              instructions: taskInstructions?.length ?? 0,
+              toolDefinitions: tools.length,
+              history: history.filter(({ role }) => role === 'user' || role === 'assistant').length,
+              toolHistory: history.filter(({ role }) => role === 'tool' || role === 'request').length,
+              draft: prompt.length,
+            },
+          }
+        },
         async decide(messages, tools) {
           const last = messages.at(-1)
           if (!tools.length) {
@@ -64,6 +78,32 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
           }
           if (!tools.some(({ name }) => name === 'create_document'))
             return { kind: 'answer', text: '方案已确认。' }
+          const prompt = messages.findLast(({ role }) => role === 'user')?.text
+          if (prompt?.endsWith(question)) {
+            expect(messages[0]?.text).toBe(directPrompt)
+            expect(messages.some((entry) => entry.role === 'tool' && entry.text === source)).toBe(true)
+            expect(prompt).toContain(directFile)
+            return { kind: 'answer', text: '启动命令来自工作区的 README。' }
+          }
+          if (prompt?.endsWith(revision)) {
+            expect(
+              messages.some((entry) => entry.role === 'assistant' && entry.text === '上手指南已保存。'),
+            ).toBe(true)
+            expect(prompt).toContain(`根据 README 编写中文上手指南，保存为 ${file}`)
+            if (last?.role === 'user')
+              return {
+                kind: 'tools',
+                text: '',
+                calls: [
+                  {
+                    id: 'write-revision',
+                    name: 'create_document',
+                    args: JSON.stringify({ path: 'revised.md', content: '运行 `node index.mjs`。' }),
+                  },
+                ],
+              }
+            return { kind: 'answer', text: '简版已保存。' }
+          }
           const direct = messages.find((entry) => entry.role === 'user')?.text.includes(directFile)
           if (last?.role === 'user') {
             expect(last.text).toContain(direct ? directPrompt : '根据 README 编写中文上手指南')
@@ -184,6 +224,17 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
     page.getByRole('navigation', { name: '任务记录' }).getByRole('heading', { name: '项目甲' }),
   ).toBeVisible()
   const directUrl = page.url()
+  await compose.fill(question)
+  await page.getByRole('button', { name: '上下文分析' }).click()
+  const context = page.getByRole('dialog', { name: '上下文分析' })
+  await expect(context.getByRole('meter')).toHaveAttribute('max', '400000')
+  await expect(context.locator('dl > div').filter({ hasText: '对话历史' }).locator('dd')).toHaveText('2')
+  await page.keyboard.press('Escape')
+  await compose.press('Enter')
+  await expect(page.getByText('启动命令来自工作区的 README。')).toBeVisible()
+  await expect(page).toHaveURL(directUrl)
+  await expect(page.getByText(question, { exact: true })).toBeVisible()
+  expect(runtime.sessions.get(direct.taskId)?.runs).toHaveLength(2)
   await chatMode.click()
   await workMode.click()
   await expect(page).toHaveURL(directUrl)
@@ -209,19 +260,32 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
   await expect(page.getByRole('heading', { name: '任务说明' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '交付文件' })).toBeVisible()
   await expect(page.getByText('上手指南已保存。')).toBeVisible()
-  expect(await readFile(target, 'utf8')).toContain(source)
+  const firstDelivery = await readFile(target, 'utf8')
+  expect(firstDelivery).toContain(source)
   const duplicate = await page.request.post(request.url(), { data: task })
   expect(duplicate.status()).toBe(202)
-  expect(await duplicate.json()).toMatchObject({ sessionId: task.taskId })
+  const handoffResult = await duplicate.json()
+  expect(handoffResult).toMatchObject({ sessionId: task.taskId })
   expect(runtime.sessions.get(task.taskId)?.runs).toHaveLength(1)
   expect(runtime.sessions.get(task.taskId)?.workspaceId).toBe(workspaceId)
+  const workUrl = page.url()
+  await compose.fill(revision)
+  await compose.press('Enter')
+  await expect(page.getByText('简版已保存。')).toBeVisible()
+  await expect(page).toHaveURL(workUrl)
+  expect(await readFile(target, 'utf8')).toBe(firstDelivery)
+  expect(await readFile(join(project, 'revised.md'), 'utf8')).toContain('node index.mjs')
+  expect(runtime.sessions.get(task.taskId)?.runs).toHaveLength(2)
+  const retryHandoff = await page.request.post(request.url(), { data: task })
+  expect(await retryHandoff.json()).toEqual(handoffResult)
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.reload()
   await expect(page.getByRole('heading', { name: '交付文件' })).toBeVisible()
   await expect(workMode).toHaveAttribute('aria-pressed', 'true')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  const workUrl = page.url()
+  await expect(page.locator('.ha-work-task li code')).toHaveText([file, 'revised.md'])
+  await expect(page.getByText(revision, { exact: true })).toBeVisible()
   await chatMode.click()
   await expect(page).toHaveURL(original)
   await workMode.click()

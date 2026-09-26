@@ -152,12 +152,13 @@ export function MessageList({
 }) {
   const bottom = useRef<HTMLDivElement>(null)
   const last = runs.at(-1)
+  const followLatest = !work || runs.length > 1
   useEffect(() => {
-    if (!work) bottom.current?.scrollIntoView({ block: 'nearest' })
-  }, [last?.id, last?.status, work])
+    if (followLatest) bottom.current?.scrollIntoView({ block: 'nearest' })
+  }, [last?.id, last?.status, followLatest])
   return (
     <div className="ha-messages">
-      {runs.map((run) => {
+      {runs.map((run, index) => {
         const end = run.events.at(-1)
         const complete = end && (end.kind === 'answer' || end.kind === 'error' || end.kind === 'cancelled')
         const step = run.events.findLast((event) => event.kind === 'step')
@@ -168,7 +169,7 @@ export function MessageList({
         const status = statusText[run.status]
         return (
           <article key={run.id}>
-            {!work && (
+            {(!work || index > 0) && (
               <div className="ha-question">
                 <p>{run.prompt}</p>
               </div>

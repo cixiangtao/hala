@@ -24,7 +24,7 @@ test('旧数据库保留已有 Chat 会话及其 Work 交接记录，并迁移�
   const temp = await mkdtemp(join(tmpdir(), 'hala-work-modes-'))
   context.onTestFinished(() => rm(temp, { recursive: true, force: true }))
   const database = join(temp, 'sessions.sqlite')
-  const runtime = await createRuntime({
+  const config: RuntimeConfig = {
     ...base,
     database,
     plugins: {
@@ -32,12 +32,15 @@ test('旧数据库保留已有 Chat 会话及其 Work 交接记录，并迁移�
         provide: ['modelProvider'],
         apply(ctx) {
           ctx.provide('modelProvider', {
-            current: () => ({ service: { decide: async () => ({ kind: 'answer', text: '测试' }) } }),
+            current: () => ({
+              service: { decide: async () => ({ kind: 'answer', text: '还需要交付规格。' }) },
+            }),
           })
         },
       },
     },
-  })
+  }
+  const runtime = await createRuntime(config)
   const chat = runtime.sessions.create()
   const task = crypto.randomUUID()
   const run = runtime.start(chat, '列出目录', null)
@@ -58,7 +61,7 @@ test('旧数据库保留已有 Chat 会话及其 Work 交接记录，并迁移�
   } finally {
     legacy.close()
   }
-  const reopened = await createRuntime({ ...base, database })
+  const reopened = await createRuntime(config)
   try {
     assert.equal(reopened.sessions.get(chat)?.mode, 'chat')
     assert.equal(reopened.sessions.get(task)?.mode, 'work')
@@ -68,6 +71,13 @@ test('旧数据库保留已有 Chat 会话及其 Work 交接记录，并迁移�
     assert.equal(summary?.mode, 'work')
     assert.equal(summary?.workspaceId, reopened.workspaces!.defaultId)
     assert.equal(summary?.updatedAt, undefined)
+    assert.equal(reopened.sessions.get(task)?.runs[0].status, 'answer')
+    assert.throws(() => reopened.start(task, '追加要求', null), /Work 需要已配置的模型/)
+    await reopened.start(task, '生成一页说明。').done
+    assert.deepEqual(
+      reopened.sessions.get(task)?.runs.map(({ status }) => status),
+      ['answer', 'answer'],
+    )
   } finally {
     await reopened.close()
   }

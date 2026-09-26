@@ -30,6 +30,22 @@ export interface Session {
   runs: Run[]
 }
 
+/** Returns the original Work brief, including the prepared brief from a Chat handoff. */
+export function workBrief(run: Run): string {
+  return run.events.find((event) => event.kind === 'brief')?.text ?? run.prompt
+}
+
+/** Collects paths confirmed by tool results, including files written before a cancellation. */
+export function workArtifacts(runs: readonly Run[]): string[] {
+  const paths = new Set<string>()
+  for (const run of runs) {
+    for (const event of run.events) {
+      if (event.kind === 'result' && !event.failed && event.artifact) paths.add(event.artifact)
+    }
+  }
+  return [...paths]
+}
+
 export interface SessionSummary {
   id: string
   mode?: Mode
@@ -109,7 +125,7 @@ export interface RunRequest extends ModelRunOptions {
   model?: string | null
 }
 
-/** Inputs for a local preview of the next Chat or directly entered Work request. */
+/** Inputs for a local preview of the next Chat or Work request. */
 export interface ContextPreviewRequest {
   mode: Mode
   model: string

@@ -86,8 +86,7 @@ async function contextFrom(req: IncomingMessage): Promise<ContextPreviewRequest>
   )
     throw new ModelSettingsError('上下文预览格式无效。')
   const sessionId = 'sessionId' in value ? value.sessionId : undefined
-  if (sessionId !== undefined && (value.mode !== 'chat' || !isId(sessionId)))
-    throw new ModelSettingsError('会话选择无效。')
+  if (sessionId !== undefined && !isId(sessionId)) throw new ModelSettingsError('会话选择无效。')
   return {
     mode: value.mode,
     model: value.model,

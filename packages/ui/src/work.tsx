@@ -1,5 +1,5 @@
-import { ArrowLeft, ArrowRight, Square } from 'lucide-react'
-import type { Run } from '@hala/protocol'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { workArtifacts, workBrief, type Run } from '@hala/protocol'
 import { Markdown } from './markdown.js'
 import { Button } from './primitives.js'
 
@@ -27,38 +27,22 @@ export function WorkAction({
   )
 }
 
-/** Renders the persisted handoff brief and paths confirmed by the document creation tool. */
-export function WorkTask({
-  run,
-  sourceHref,
-  onCancel,
-}: {
-  run: Run
-  sourceHref?: string
-  onCancel: () => void
-}) {
-  const brief = run.events.find((event) => event.kind === 'brief')?.text
-  const files = run.events.flatMap((event) =>
-    event.kind === 'result' && event.artifact ? [event.artifact] : [],
-  )
+/** Renders the original brief and confirmed deliverables across the task's turns. */
+export function WorkTask({ runs, sourceHref }: { runs: readonly Run[]; sourceHref?: string }) {
+  const first = runs[0]
+  if (!first) return null
+  const brief = workBrief(first)
+  const files = workArtifacts(runs)
   return (
     <section className="ha-work-task">
       <header className="ha-work-header">
-        <div>
-          {sourceHref && (
-            <a href={sourceHref}>
-              <ArrowLeft size={15} aria-hidden="true" />
-              原对话
-            </a>
-          )}
-          <h1>Work 任务</h1>
-        </div>
-        {run.status === 'running' && (
-          <Button variant="outline" size="sm" onClick={onCancel}>
-            <Square data-icon="inline-start" aria-hidden="true" />
-            停止运行
-          </Button>
+        {sourceHref && (
+          <a href={sourceHref}>
+            <ArrowLeft size={15} aria-hidden="true" />
+            原对话
+          </a>
         )}
+        <h1>Work 任务</h1>
       </header>
       {brief && (
         <section>

@@ -6,6 +6,7 @@ import type {
   DirectWorkRequest,
   ModelRunOptions,
   Run,
+  Session,
   WorkRequest,
   WorkSource,
 } from '@hala/protocol'
@@ -24,7 +25,9 @@ import {
 import { sqliteSessions } from './plugins/sessions.ts'
 import { createWorkspaceTools, workspaceTools } from './plugins/tools.ts'
 import { createModelLoop, createScriptedLoop, scriptedLoop } from './plugins/loops.ts'
-import { createWorkLoop, workInstructions, workTools } from './plugins/work.ts'
+import { createWorkLoop, workContinuation, workInstructions, workTools } from './plugins/work.ts'
+
+const isWork = (session: Session) => session.mode === 'work' || Boolean(session.work)
 
 export interface RuntimeConfig {
   profile: Profile
@@ -144,7 +147,10 @@ export async function createRuntime(config: RuntimeConfig) {
     const executor = selectModel(model, options)
     const summarizer = origin && selectModel(model, options)
     if (!executor || (origin && !summarizer)) throw new ModelUnavailable('Work 需要已配置的模型。')
-    const handoff = origin && summarizer ? { source: origin.runs, summarizer: summarizer.service } : undefined
+    const handoff =
+      origin && summarizer
+        ? { kind: 'handoff' as const, source: origin.runs, summarizer: summarizer.service }
+        : undefined
     const root = workspace?.directory ?? directory
     const loop = createWorkLoop(executor, workTools(root, toolsFor(root)), handoff)
     const id = sessions.beginWork(taskId, prompt, origin?.source, workspace?.id)
@@ -182,15 +188,16 @@ export async function createRuntime(config: RuntimeConfig) {
       const service = selectModel(model)?.service
       if (!service?.analyzeContext || (mode === 'chat' && plugins.loop)) return null
       const session = sessionId ? sessions.get(sessionId) : undefined
-      if (sessionId && (!session || session.mode === 'work' || session.work || mode === 'work'))
-        throw new SessionBusy('请为有效的 Chat 会话分析上下文。')
+      if (sessionId && (!session || isWork(session) !== (mode === 'work')))
+        throw new SessionBusy('请为当前模式的有效会话分析上下文。')
       const root = workspaceFor(session ? session.workspaceId : workspaceId)?.directory ?? directory
       const catalog = toolsFor(root)
       if (mode === 'work') {
+        const context = session ? workContinuation(session.runs) : undefined
         return service.analyzeContext({
-          history: [],
+          history: context?.history ?? [],
           prompt,
-          taskInstructions: workInstructions,
+          taskInstructions: context?.instructions ?? workInstructions,
           tools: workTools(root, catalog).catalog,
         })
       }
@@ -203,12 +210,21 @@ export async function createRuntime(config: RuntimeConfig) {
     start(session: string, prompt: string, model?: string | null, options?: ModelRunOptions) {
       const snapshot = sessions.get(session)
       if (!snapshot) throw new Error('会话不存在')
-      if (snapshot.mode === 'work' || snapshot.work) throw new SessionBusy('请新建 Work 任务。')
-      const history = transcript(snapshot.runs)
       const selected = model === null ? undefined : selectModel(model, options)
+      const root = workspaceFor(snapshot.workspaceId)?.directory ?? directory
+      if (isWork(snapshot)) {
+        if (!selected) throw new ModelUnavailable('Work 需要已配置的模型。')
+        const { history, instructions } = workContinuation(snapshot.runs)
+        const loop = createWorkLoop(selected, workTools(root, toolsFor(root)), {
+          kind: 'continue',
+          instructions,
+        })
+        const id = sessions.begin(session, 'model', prompt)
+        return launch(id, loop, prompt, history)
+      }
       if (!selected && (model || options?.reasoningEffort))
         throw new ModelUnavailable('所选模型不可用，请检查模型设置。')
-      const root = workspaceFor(snapshot.workspaceId)?.directory ?? directory
+      const history = transcript(snapshot.runs)
       let loop = defaultLoop
       if (!plugins.loop) {
         if (selected) loop = createModelLoop(selected, toolsFor(root))
@@ -221,7 +237,7 @@ export async function createRuntime(config: RuntimeConfig) {
       const source = sessions.get(sessionId)
       const index = source?.runs.findIndex(({ id }) => id === sourceRunId) ?? -1
       const origin = source?.runs[index]
-      if (!source || source.mode === 'work' || source.work || !origin || origin.status !== 'answer')
+      if (!source || isWork(source) || !origin || origin.status !== 'answer')
         throw new SessionBusy('请选择一轮已完成的 Chat 对话。')
       return launchWork(
         { taskId, model, reasoningEffort, prompt: origin.prompt, workspaceId: source.workspaceId },

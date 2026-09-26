@@ -1068,13 +1068,6 @@
     border-bottom: 1px solid var(--hala-border);
   }
 
-  .ha-work-header {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
   .ha-work-header a {
     display: inline-flex;
     align-items: center;
@@ -1104,7 +1097,7 @@
     overflow-wrap: anywhere;
   }
 
-  .ha-work-task + .ha-messages .ha-response {
+  .ha-work-task + .ha-messages article:first-child > .ha-response {
     margin-top: 0;
   }
 

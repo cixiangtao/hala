@@ -202,8 +202,10 @@ function App() {
     prompt: draft.trim(),
     sessionId: id ?? undefined,
     workspaceId: id ? undefined : draftWorkspaceId,
-    enabled: !inWorkTask && (!id || session?.id === id),
-    lastCompletedRun: session?.runs.findLast((run) => run.status === 'answer')?.id,
+    enabled: !id || session?.id === id,
+    lastCompletedRun: session?.runs.findLast((run) =>
+      mode === 'work' ? run.status !== 'running' : run.status === 'answer',
+    )?.id,
   })
   const last = session?.runs.at(-1)
   function selectWorkspace(id: string) {
@@ -234,10 +236,16 @@ function App() {
       setRegisteringWorkspace(false)
     }
   }
+  function readyForWork() {
+    if (model) return true
+    if (!modelsConfigured) setSettings('openai')
+    else setError('请先在输入框下方选择 Work 使用的模型。')
+    return false
+  }
   async function send(text: string) {
-    if (inFlight.current || running) return
+    if (inFlight.current || running || (mode === 'work' && !readyForWork())) return
     inFlight.current = true
-    setSending('chat')
+    setSending(mode)
     setError('')
     const origin = active.current
     try {
@@ -260,15 +268,7 @@ function App() {
     }
   }
   async function sendWork(input: { prompt: string } | { sessionId: string; sourceRunId: string }) {
-    if (inFlight.current) return
-    if (!modelsConfigured) {
-      setSettings('openai')
-      return
-    }
-    if (!model) {
-      setError('请先在输入框下方选择 Work 使用的模型。')
-      return
-    }
+    if (inFlight.current || !readyForWork()) return
     const origin = active.current
     const key =
       'prompt' in input
@@ -423,47 +423,47 @@ function App() {
             ) : undefined
           }
           composer={
-            !inWorkTask && (
-              <Composer
-                value={draft}
-                placeholder={mode === 'work' ? '描述交付物、资料和文件名…' : undefined}
-                onChange={setDraft}
-                disabled={blocked}
-                contextControl={<ContextPreview state={context.state} onRetry={context.retry} />}
-                leadingControl={
-                  <ModelPicker
-                    value={model}
-                    configured={modelsConfigured}
-                    models={openAIModels}
-                    onConfigure={() => setSettings('openai')}
-                    reasoningEffort={reasoningEffort}
-                    onReasoningEffortChange={(value) => {
-                      if (!preset) return
-                      const next = { ...effortPreferences, [preset.id]: value }
-                      localStorage.setItem(effortPreferenceKey, JSON.stringify(next))
-                      setEffortPreferences(next)
-                    }}
-                    onChange={(next) => {
-                      const preference = next ?? ''
-                      localStorage.setItem('hala.model', preference)
-                      setModelPreference(preference)
-                    }}
-                  />
-                }
-                running={!!running}
-                onSend={(text) => void (mode === 'work' ? sendWork({ prompt: text }) : send(text))}
-                onCancel={stopRun}
-              />
-            )
-          }
-        >
-          {inWorkTask && last && (
-            <WorkTask
-              run={last}
-              sourceHref={work ? '?session=' + work.sessionId : undefined}
+            <Composer
+              value={draft}
+              placeholder={
+                inWorkTask
+                  ? '追问结果，或补充下一步要求…'
+                  : mode === 'work'
+                    ? '描述交付物、资料和文件名…'
+                    : undefined
+              }
+              onChange={setDraft}
+              disabled={blocked}
+              contextControl={<ContextPreview state={context.state} onRetry={context.retry} />}
+              leadingControl={
+                <ModelPicker
+                  value={model}
+                  configured={modelsConfigured}
+                  models={openAIModels}
+                  onConfigure={() => setSettings('openai')}
+                  reasoningEffort={reasoningEffort}
+                  onReasoningEffortChange={(value) => {
+                    if (!preset) return
+                    const next = { ...effortPreferences, [preset.id]: value }
+                    localStorage.setItem(effortPreferenceKey, JSON.stringify(next))
+                    setEffortPreferences(next)
+                  }}
+                  onChange={(next) => {
+                    const preference = next ?? ''
+                    localStorage.setItem('hala.model', preference)
+                    setModelPreference(preference)
+                  }}
+                />
+              }
+              running={!!running}
+              onSend={(text) => void (mode === 'work' && !id ? sendWork({ prompt: text }) : send(text))}
               onCancel={stopRun}
             />
-          )}
+          }
+        >
+          {inWorkTask && session?.runs.length ? (
+            <WorkTask runs={session.runs} sourceHref={work ? '?session=' + work.sessionId : undefined} />
+          ) : null}
           {session?.runs.length ? (
             <MessageList
               runs={session.runs}

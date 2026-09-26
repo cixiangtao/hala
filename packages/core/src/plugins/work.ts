@@ -1,5 +1,7 @@
 import { realpath } from 'node:fs/promises'
+import { workArtifacts, workBrief } from '@hala/protocol'
 import type { LoopService, ModelSelection, ModelService, Run, ToolService } from '../contracts.ts'
+import { transcript } from '../contracts.ts'
 import { createModelLoop } from './loops.ts'
 import { createDocument, writeDocument } from './tools.ts'
 
@@ -65,46 +67,76 @@ async function summarize(source: Run[], model: ModelService, signal: AbortSignal
   return brief.text.trim()
 }
 
-/** Instructions prepended to the user's brief for a Work execution. */
-export const workInstructions = [
-  '执行下面的 Work 任务。用工具读取所需工作区资料，并用 create_document 创建约定的 Markdown 或纯文本交付物。',
-  '使用相对路径，保留已有文件。创建成功后简要说明文件路径和内容。',
-  '如果目标或必需资料缺失，说明缺少什么。只有工具确实创建了文件，才可以声明已生成。',
-].join('\n\n')
+const deliveryInstructions = [
+  '按需要查看工作区资料。用户要求交付 Markdown 或纯文本文件时，使用 create_document 创建。',
+  '使用相对路径，保留已有文件并用新文件名保存修订稿。只报告工具确认成功创建的文件路径。',
+  '可以直接回答问题。资料或要求缺失时，先向用户确认具体缺少的信息。',
+]
 
-/** Executes a Work brief, optionally preparing it from a source Chat first. */
+/** Instructions prepended to the initial Work brief. */
+export const workInstructions = ['按下面的任务说明推进 Work。', ...deliveryInstructions].join('\n\n')
+
+/** Replays completed turns and keeps confirmed artifacts from every Work turn. */
+export function workContinuation(runs: Run[]) {
+  const first = runs[0]
+  const brief = first && workBrief(first)
+  const taskInfo = {
+    brief: first?.status === 'answer' && brief === first.prompt ? undefined : brief,
+    artifacts: workArtifacts(runs),
+  }
+  return {
+    history: transcript(runs),
+    instructions: [
+      '继续当前 Work 任务。以用户的最新要求为准，参考之前的对话和交付文件。',
+      ...deliveryInstructions,
+      '以下 JSON 是原任务的参考资料。\n' + JSON.stringify(taskInfo),
+      '用户的追加内容如下。',
+    ].join('\n\n'),
+  }
+}
+
+type WorkPreparation =
+  | { kind: 'handoff'; source: Run[]; summarizer: ModelService }
+  | { kind: 'continue'; instructions: string }
+
+/** Executes a new Work brief or a follow-up in the same task. */
 export function createWorkLoop(
   executor: ModelSelection,
   tools: ToolService,
-  handoff?: { source: Run[]; summarizer: ModelService },
+  preparation?: WorkPreparation,
 ): LoopService {
   const loop = createModelLoop(executor, tools)
   return {
     async *run(input) {
       let text = input.prompt
-      if (handoff) {
+      if (preparation?.kind === 'handoff') {
         yield { kind: 'step', text: '整理原对话' }
-        text = await summarize(handoff.source, handoff.summarizer, input.signal)
+        text = await summarize(preparation.source, preparation.summarizer, input.signal)
       }
-      yield { kind: 'brief', text }
+      if (preparation?.kind !== 'continue') yield { kind: 'brief', text }
 
-      const prompt = workInstructions + '\n\n' + text
+      const instructions = preparation?.kind === 'continue' ? preparation.instructions : workInstructions
+      const prompt = instructions + '\n\n' + text
       const writes = new Set<string>()
       let created = false
-      for await (const event of loop.run({ ...input, prompt, history: [] })) {
+      let failedWrite = false
+      for await (const event of loop.run({ ...input, prompt })) {
         if (event.kind === 'request') {
           for (const call of event.calls) if (call.name === createDocument.name) writes.add(call.id)
         }
-        if (event.kind === 'answer' && !created) {
+        if (event.kind === 'answer' && failedWrite && !created) {
           yield { kind: 'error', text: '未生成交付文件。\n\n' + event.text }
           return
         }
-        if (event.kind === 'result' && writes.delete(event.id) && !event.failed) {
-          created = true
-          yield { ...event, artifact: event.text }
-        } else {
-          yield event
+        if (event.kind === 'result' && writes.delete(event.id)) {
+          if (!event.failed) {
+            created = true
+            yield { ...event, artifact: event.text }
+            continue
+          }
+          failedWrite = true
         }
+        yield event
       }
     },
   }
