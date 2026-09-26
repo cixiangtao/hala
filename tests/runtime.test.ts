@@ -16,7 +16,7 @@ import type { AgentEvent } from '@hala/core'
 import type { ContextAnalysis, ContextPreviewRequest, Run, RuntimeInfo } from '@hala/protocol'
 import { openModelSettings } from '../apps/server/src/model-settings.ts'
 import { createWorkspaceTools } from '../packages/core/src/plugins/tools.ts'
-import { editDocument, writeDocument } from '../packages/core/src/plugins/documents.ts'
+import { editTextFile, writeDocument } from '../packages/core/src/plugins/documents.ts'
 
 const directory = fileURLToPath(new URL('../examples/notes/', import.meta.url))
 const base: RuntimeConfig = { directory, database: ':memory:', profile: 'scripted' }
@@ -203,7 +203,7 @@ test('Work 安全编辑唯一原文，保留编码和权限并拒绝冲突写入
   await symlink(outside, join(workspace, 'linked.md'))
   const mode = (await stat(document)).mode
   const edit = (path: string, before: string, after: string, signal?: AbortSignal) =>
-    editDocument(workspace, JSON.stringify({ path, old_text: before, new_text: after }), signal)
+    editTextFile(workspace, JSON.stringify({ path, old_text: before, new_text: after }), signal)
 
   await assert.rejects(edit('../outside.txt', '可更新', '新'), /相对路径/)
   await assert.rejects(edit('linked.md', '可更新', '新'), /普通文件/)
@@ -223,6 +223,31 @@ test('Work 安全编辑唯一原文，保留编码和权限并拒绝冲突写入
   assert.equal((await stat(document)).mode, mode)
   assert.equal(await readFile(outside, 'utf8'), '可更新')
   assert.deepEqual((await readdir(workspace)).sort(), ['binary.txt', 'guide.md', 'linked.md'])
+})
+
+test('Work 按 UTF-8 内容识别源码、配置和无后缀文件', async (context) => {
+  const workspace = await mkdtemp(join(tmpdir(), 'hala-edit-file-types-'))
+  context.onTestFinished(() => rm(workspace, { recursive: true, force: true }))
+  const edit = (path: string, old_text: string, new_text: string) =>
+    editTextFile(workspace, JSON.stringify({ path, old_text, new_text }))
+  const fixtures = [
+    ['server.ts', 'export const port = 4391\n', '4391', '4392'],
+    ['settings.yaml', 'port: 4391\n', '4391', '4392'],
+    ['Makefile', 'run:\n\tnode app.js\n', 'app.js', 'server.js'],
+  ] as const
+  for (const [filename, original, before, after] of fixtures) {
+    const path = join(workspace, filename)
+    await writeFile(path, original)
+    assert.equal(await edit(filename, before, after), filename)
+    assert.equal(await readFile(path, 'utf8'), original.replace(before, after))
+  }
+  await writeFile(join(workspace, 'binary.data'), 'text\u0001payload')
+  await assert.rejects(edit('binary.data', 'text', 'content'), /非文本控制字符/)
+  await assert.rejects(edit('server.ts', '4392', '4393\u0000'), /有效的替换文本/)
+  await assert.rejects(
+    writeDocument(workspace, JSON.stringify({ path: 'new.ts', content: 'export {}' })),
+    /新建 .md 或 .txt/,
+  )
 })
 async function listen(server: Server) {
   server.listen(0, '127.0.0.1')

@@ -5,8 +5,15 @@ import type { ToolDescription } from '../contracts.ts'
 import { visibleWorkspaceEntry } from './tools.ts'
 
 const documentLimit = 256 * 1024
-const documentLimitMessage = '只支持不超过 256 KiB 的 .md 或 .txt 文件'
+const documentLimitMessage = '文本文件不能超过 256 KiB'
 const pathProperty = { type: 'string', description: '工作区内的相对文件路径，例如 docs/guide.md' }
+
+function hasNonTextControls(text: string) {
+  for (const character of text) {
+    if (character < '\t' || (character > '\r' && character < ' ') || character === '\u007f') return true
+  }
+  return false
+}
 
 export const createDocument: ToolDescription = {
   name: 'create_document',
@@ -21,7 +28,7 @@ export const createDocument: ToolDescription = {
 
 export const editFile: ToolDescription = {
   name: 'edit_file',
-  description: '精确替换现有 .md 或 .txt 文档中唯一匹配的一段原文，返回修改后的文件路径。',
+  description: '精确替换现有 UTF-8 文本文件中唯一匹配的原文。支持源码、配置和无后缀文本文件，返回相对路径。',
   parameters: {
     type: 'object',
     properties: {
@@ -39,7 +46,7 @@ async function requireRealDirectory(folder: string) {
     throw new Error('请选择工作区内已存在的真实目录')
 }
 
-async function documentTarget(directory: string, filename: string) {
+async function workspaceFileTarget(directory: string, filename: string) {
   const path = filename.replace(/^\.\//, '')
   if (
     isAbsolute(path) ||
@@ -48,14 +55,13 @@ async function documentTarget(directory: string, filename: string) {
     !path.split('/').every((part) => part && visibleWorkspaceEntry(part))
   )
     throw new Error('请提供工作区内可见的相对路径')
-  if (!/\.(md|txt)$/i.test(path)) throw new Error(documentLimitMessage)
   const folder = resolve(await realpath(directory), dirname(path))
   await requireRealDirectory(folder)
   return { path, folder, target: join(folder, basename(path)) }
 }
 
 /** Stages changes on the destination filesystem before publishing them. */
-async function publishDocument(
+async function publishTextFile(
   folder: string,
   text: string,
   signal: AbortSignal | undefined,
@@ -88,8 +94,9 @@ export async function writeDocument(directory: string, json: string, signal?: Ab
     !args.content.trim()
   )
     throw new Error('请提供文件路径和正文')
-  const { path, folder, target } = await documentTarget(directory, args.path)
-  await publishDocument(folder, args.content, signal, async (draft) => {
+  const { path, folder, target } = await workspaceFileTarget(directory, args.path)
+  if (!/\.(md|txt)$/i.test(path)) throw new Error('只支持新建 .md 或 .txt 文件')
+  await publishTextFile(folder, args.content, signal, async (draft) => {
     try {
       await link(draft, target)
     } catch (error) {
@@ -132,22 +139,21 @@ async function readRevision(path: string, revision: BigIntStats, signal?: AbortS
       length += bytesRead
     }
     if (length !== Number(revision.size)) throw new Error(changed)
+    let text: string
     try {
-      const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
-        bytes.subarray(0, length),
-      )
-      if (text.includes('\0')) throw new Error()
-      return text
+      text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes.subarray(0, length))
     } catch {
       throw new Error('请选择有效的 UTF-8 文本文件')
     }
+    if (hasNonTextControls(text)) throw new Error('文件包含非文本控制字符')
+    return text
   } finally {
     await handle.close()
   }
 }
 
 /** Replaces a unique text span and publishes the edit only if the original revision still matches. */
-export async function editDocument(directory: string, json: string, signal?: AbortSignal) {
+export async function editTextFile(directory: string, json: string, signal?: AbortSignal) {
   const args: unknown = JSON.parse(json)
   if (
     !args ||
@@ -159,12 +165,12 @@ export async function editDocument(directory: string, json: string, signal?: Abo
     !args.old_text ||
     !('new_text' in args) ||
     typeof args.new_text !== 'string' ||
-    args.new_text.includes('\0')
+    hasNonTextControls(args.new_text)
   )
     throw new Error('请提供文件路径、非空原文和有效的替换文本')
   const { old_text: before, new_text: after } = args
   if (before === after) throw new Error('替换文本与原文相同')
-  const { path, folder, target } = await documentTarget(directory, args.path)
+  const { path, folder, target } = await workspaceFileTarget(directory, args.path)
   if (documentChanges.has(target)) throw new Error('当前文件正在修改，请稍后重试')
   documentChanges.add(target)
   try {
@@ -178,7 +184,7 @@ export async function editDocument(directory: string, json: string, signal?: Abo
     if (index < 0) throw new Error('找不到要替换的原文，请重新读取文件')
     if (text.indexOf(before, index + 1) >= 0) throw new Error('原文出现多次，请提供能唯一定位的上下文')
     const revised = text.slice(0, index) + after + text.slice(index + before.length)
-    await publishDocument(folder, revised, signal, async (draft) => {
+    await publishTextFile(folder, revised, signal, async (draft) => {
       await chmod(draft, Number(revision.mode & 0o777n))
       await requireRealDirectory(folder)
       if (!sameRevision(revision, await lstat(target, { bigint: true }).catch(() => undefined)))

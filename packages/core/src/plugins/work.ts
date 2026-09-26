@@ -3,11 +3,11 @@ import { workArtifacts, workBrief } from '@hala/protocol'
 import type { LoopService, ModelSelection, ModelService, Run, ToolService } from '../contracts.ts'
 import { transcript } from '../contracts.ts'
 import { createModelLoop } from './loops.ts'
-import { createDocument, editDocument, editFile, writeDocument } from './documents.ts'
+import { createDocument, editFile, editTextFile, writeDocument } from './documents.ts'
 
 const documentTools = [
   { definition: createDocument, execute: writeDocument },
-  { definition: editFile, execute: editDocument },
+  { definition: editFile, execute: editTextFile },
 ]
 const documentTool = (name: string) => documentTools.find(({ definition }) => definition.name === name)
 
@@ -79,7 +79,7 @@ async function summarize(source: Run[], model: ModelService, signal: AbortSignal
 
 const deliveryInstructions = [
   '按需要查看工作区资料。用户要求交付 Markdown 或纯文本文件时，使用 create_document 创建。',
-  '用户要求修改现有文档时，先读取目标，再用 edit_file 精确替换原文。用户要求另存时，用新文件名创建。',
+  '用户要求修改现有 UTF-8 文本文件时，先读取目标，再用 edit_file 精确替换原文。Markdown 或纯文本交付物也可以另存。',
   '使用相对路径。只报告工具确认写入成功的文件路径。',
   '可以直接回答问题。资料或要求缺失时，先向用户确认具体缺少的信息。',
 ]

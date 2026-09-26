@@ -47,11 +47,14 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
   const directPrompt = `读取 README，生成 ${directFile}`
   const question = '为什么指南里用了这个启动命令？'
   const revision = '把指南浓缩成一句话，另存为 revised.md'
-  const edit = '把简版里面的“运行”改成“请运行”'
+  const configFile = 'package.json'
+  const originalConfig = '{"version":"0.1.0"}\n'
+  const edit = '把 package.json 的版本号改为 0.2.0'
   const source = '项目启动命令为 node index.mjs。'
   const modelId = 'fixture-work'
   await mkdir(project)
   await writeFile(join(project, 'README.md'), source)
+  await writeFile(join(project, configFile), originalConfig)
   const settings = await openModelSettings(join(directory, '.models.json'))
   await settings.save({ apiKey: 'fixture-key' })
   const provider: ModelProvider = {
@@ -111,28 +114,28 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
               return {
                 kind: 'tools',
                 text: '',
-                calls: [{ id: 'read-revision', name: 'read_file', args: '{"path":"revised.md"}' }],
+                calls: [{ id: 'read-config', name: 'read_file', args: JSON.stringify({ path: configFile }) }],
               }
-            if (last?.role === 'tool' && last.id === 'read-revision') {
-              expect(last.text).toBe('运行 `node index.mjs`。')
+            if (last?.role === 'tool' && last.id === 'read-config') {
+              expect(last.text).toBe(originalConfig)
               return {
                 kind: 'tools',
                 text: '',
                 calls: [
                   {
-                    id: 'edit-revision',
+                    id: 'edit-config',
                     name: 'edit_file',
                     args: JSON.stringify({
-                      path: 'revised.md',
-                      old_text: '运行',
-                      new_text: '请运行',
+                      path: configFile,
+                      old_text: '"0.1.0"',
+                      new_text: '"0.2.0"',
                     }),
                   },
                 ],
               }
             }
-            expect(last?.text).toBe('revised.md')
-            return { kind: 'answer', text: '简版已更新。' }
+            expect(last?.text).toBe(configFile)
+            return { kind: 'answer', text: '配置已更新。' }
           }
           const direct = messages.find((entry) => entry.role === 'user')?.text.includes(directFile)
           if (last?.role === 'user') {
@@ -314,11 +317,11 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
 
   await compose.fill(edit)
   await compose.press('Enter')
-  await expect(page.getByText('简版已更新。')).toBeVisible()
+  await expect(page.getByText('配置已更新。')).toBeVisible()
   await expect(
     page.getByRole('button', { name: /查看 2 次工具调用/ }).filter({ hasText: 'edit_file' }),
   ).toBeVisible()
-  expect(await readFile(join(project, 'revised.md'), 'utf8')).toBe('请运行 `node index.mjs`。')
+  expect(await readFile(join(project, configFile), 'utf8')).toBe('{"version":"0.2.0"}\n')
   expect(await readFile(target, 'utf8')).toBe(firstDelivery)
 
   await page.setViewportSize({ width: 390, height: 844 })
@@ -326,7 +329,7 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
   await expect(page.getByRole('heading', { name: '交付文件' })).toBeVisible()
   await expect(workMode).toHaveAttribute('aria-pressed', 'true')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  await expect(page.locator('.ha-work-task li code')).toHaveText([file, 'revised.md'])
+  await expect(page.locator('.ha-work-task li code')).toHaveText([file, 'revised.md', configFile])
   await expect(page.getByText(revision, { exact: true })).toBeVisible()
   await chatMode.click()
   await expect(page).toHaveURL(original)
