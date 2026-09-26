@@ -2,7 +2,7 @@ import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import { createServer, type Server } from 'node:http'
 import { EventEmitter, once } from 'node:events'
-import { mkdir, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -15,7 +15,7 @@ import { SessionBusy } from '@hala/core'
 import type { AgentEvent } from '@hala/core'
 import type { ContextAnalysis, ContextPreviewRequest, Run, RuntimeInfo } from '@hala/protocol'
 import { openModelSettings } from '../apps/server/src/model-settings.ts'
-import { writeDocument } from '../packages/core/src/plugins/tools.ts'
+import { createWorkspaceTools, writeDocument } from '../packages/core/src/plugins/tools.ts'
 
 const directory = fileURLToPath(new URL('../examples/notes/', import.meta.url))
 const base: RuntimeConfig = { directory, database: ':memory:', profile: 'scripted' }
@@ -126,6 +126,44 @@ test('Chat 使用绑定的目录，服务重启和默认目录调整后继续使
   } finally {
     await reopened.close()
   }
+})
+
+test('工作区工具查找文件、分段读取大文件，并保留原有的读取结果与访问边界', async (context) => {
+  const temp = await mkdtemp(join(tmpdir(), 'hala-read-tools-'))
+  context.onTestFinished(() => rm(temp, { recursive: true, force: true }))
+  const root = await realpath(temp)
+  for (const folder of ['src/nested', '.private', 'node_modules'])
+    await mkdir(join(root, folder), { recursive: true })
+  await writeFile(join(root, 'readme.md'), '原文\r\n第二行\r\n')
+  await writeFile(join(root, 'src/nested/more.md'), '可见的搜索内容\n')
+  await writeFile(join(root, '.private/hidden.md'), '隐藏')
+  await writeFile(join(root, 'node_modules/dependency.md'), '依赖')
+  await symlink(join(root, 'src'), join(root, 'linked'), 'dir')
+  await writeFile(join(root, 'large.txt'), '内容\r\n'.repeat(4500) + '结尾\r\n')
+  const tools = createWorkspaceTools(root)
+  const execute = (name: string, args: Record<string, unknown>, signal?: AbortSignal) =>
+    tools.execute({ id: 'fixture', name, args: JSON.stringify(args) }, signal)
+  assert.deepEqual((await execute('find_files', { path: '.', pattern: '*.md' })).split('\n').sort(), [
+    'readme.md',
+    'src/nested/more.md',
+  ])
+  assert.equal(await execute('find_files', { path: '.', pattern: 'src/**/*.md' }), 'src/nested/more.md')
+  assert.equal(await execute('find_files', { path: 'src', pattern: 'nested/mor?.md' }), 'src/nested/more.md')
+  await assert.rejects(execute('find_files', { path: '.', pattern: '../*.md' }), /路径模式/)
+  await assert.rejects(execute('find_files', { path: '..', pattern: '*.md' }), /访问的工作区/)
+  await assert.rejects(execute('find_files', { path: '.', pattern: '*.md' }, AbortSignal.abort()))
+  assert.match(await execute('search_text', { path: '.', query: '搜索内容' }), /more\.md:1 可见的搜索内容/)
+  assert.equal(await execute('read_file', { path: 'readme.md' }), '原文\r\n第二行\r\n')
+  await assert.rejects(execute('read_file', { path: 'large.txt' }), /32 KiB/)
+  assert.equal(
+    await execute('read_file', { path: 'large.txt', start_line: 4500, line_count: 2 }),
+    '4500: 内容\n4501: 结尾',
+  )
+  assert.match(
+    await execute('read_file', { path: 'large.txt', start_line: 5, line_count: 2 }),
+    /^5: 内容\n6: 内容\n.*第 7 行/,
+  )
+  await assert.rejects(execute('read_file', { path: 'large.txt', start_line: 0 }), /起始行/)
 })
 
 test('Work 原子创建工作区文档，保留同名文件并拒绝越界写入', async (context) => {
