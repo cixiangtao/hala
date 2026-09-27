@@ -3,21 +3,15 @@ import { access, chmod, link, lstat, mkdtemp, open, realpath, rename, rm, writeF
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import type { ToolDescription } from '../contracts.ts'
 import { visibleWorkspaceEntry } from './tools.ts'
+import { decodeWorkspaceText, validateWorkspaceText, writableTextBytes } from './text-files.ts'
 
-const documentLimit = 256 * 1024
 const documentLimitMessage = '文本文件不能超过 256 KiB'
-const pathProperty = { type: 'string', description: '工作区内的相对文件路径，例如 docs/guide.md' }
-
-function hasNonTextControls(text: string) {
-  for (const character of text) {
-    if (character < '\t' || (character > '\r' && character < ' ') || character === '\u007f') return true
-  }
-  return false
-}
+const pathProperty = { type: 'string', description: '工作区内的相对文件路径，例如 assets/mark.svg' }
 
 export const createDocument: ToolDescription = {
   name: 'create_document',
-  description: '在工作区已有目录中创建 Markdown 或纯文本文件，返回相对路径。同名文件会保留。',
+  description:
+    '在工作区已有目录中创建 UTF-8 文本文件，包括 SVG、HTML、源码、配置和无后缀文本。返回相对路径，同名文件会保留。',
   parameters: {
     type: 'object',
     properties: { path: pathProperty, content: { type: 'string', description: '完整的 UTF-8 文件内容' } },
@@ -28,7 +22,8 @@ export const createDocument: ToolDescription = {
 
 export const editFile: ToolDescription = {
   name: 'edit_file',
-  description: '精确替换现有 UTF-8 文本文件中唯一匹配的原文。支持源码、配置和无后缀文本文件，返回相对路径。',
+  description:
+    '精确替换现有 UTF-8 文本文件中唯一匹配的原文。支持 SVG、HTML、源码、配置和无后缀文本，返回相对路径。',
   parameters: {
     type: 'object',
     properties: {
@@ -67,7 +62,8 @@ async function publishTextFile(
   signal: AbortSignal | undefined,
   publish: (draft: string) => Promise<void>,
 ) {
-  if (Buffer.byteLength(text) > documentLimit) throw new Error(documentLimitMessage)
+  if (Buffer.byteLength(text) > writableTextBytes) throw new Error(documentLimitMessage)
+  validateWorkspaceText(text)
   signal?.throwIfAborted()
   const staging = await mkdtemp(join(folder, '.hala-'))
   try {
@@ -81,7 +77,7 @@ async function publishTextFile(
   }
 }
 
-/** Creates a document atomically, preserving any existing file at the selected path. */
+/** Creates a UTF-8 text file atomically, preserving any existing file at the selected path. */
 export async function writeDocument(directory: string, json: string, signal?: AbortSignal) {
   const args: unknown = JSON.parse(json)
   if (
@@ -95,7 +91,6 @@ export async function writeDocument(directory: string, json: string, signal?: Ab
   )
     throw new Error('请提供文件路径和正文')
   const { path, folder, target } = await workspaceFileTarget(directory, args.path)
-  if (!/\.(md|txt)$/i.test(path)) throw new Error('只支持新建 .md 或 .txt 文件')
   await publishTextFile(folder, args.content, signal, async (draft) => {
     try {
       await link(draft, target)
@@ -139,14 +134,7 @@ async function readRevision(path: string, revision: BigIntStats, signal?: AbortS
       length += bytesRead
     }
     if (length !== Number(revision.size)) throw new Error(changed)
-    let text: string
-    try {
-      text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes.subarray(0, length))
-    } catch {
-      throw new Error('请选择有效的 UTF-8 文本文件')
-    }
-    if (hasNonTextControls(text)) throw new Error('文件包含非文本控制字符')
-    return text
+    return decodeWorkspaceText(bytes.subarray(0, length))
   } finally {
     await handle.close()
   }
@@ -164,8 +152,7 @@ export async function editTextFile(directory: string, json: string, signal?: Abo
     typeof args.old_text !== 'string' ||
     !args.old_text ||
     !('new_text' in args) ||
-    typeof args.new_text !== 'string' ||
-    hasNonTextControls(args.new_text)
+    typeof args.new_text !== 'string'
   )
     throw new Error('请提供文件路径、非空原文和有效的替换文本')
   const { old_text: before, new_text: after } = args
@@ -177,7 +164,7 @@ export async function editTextFile(directory: string, json: string, signal?: Abo
     signal?.throwIfAborted()
     const revision = await lstat(target, { bigint: true }).catch(() => undefined)
     if (!revision?.isFile()) throw new Error('请选择已有的普通文件')
-    if (revision.size > BigInt(documentLimit)) throw new Error(documentLimitMessage)
+    if (revision.size > BigInt(writableTextBytes)) throw new Error(documentLimitMessage)
     await access(target, constants.W_OK)
     const text = await readRevision(target, revision, signal)
     const index = text.indexOf(before)

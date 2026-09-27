@@ -2,6 +2,7 @@ import type { Context } from 'cordis'
 import { readdir, readFile, realpath, stat } from 'node:fs/promises'
 import { basename, resolve, relative, isAbsolute, join, posix, sep } from 'node:path'
 import type { ToolService, ToolDescription } from '../contracts.ts'
+import { decodeWorkspaceText, WorkspaceTextError, writableTextBytes } from './text-files.ts'
 
 const pathProperty = { type: 'string', description: '工作区内的相对路径，根目录为 .' }
 const parameters = {
@@ -17,6 +18,7 @@ const textLimit = 32 * 1024
 const rangeSourceLimit = 2 * 1024 * 1024
 const rangeLineLimit = 200
 const scanLimit = 2000
+const searchByteBudget = scanLimit * textLimit
 const scanLimitNotice = '已达到扫描上限。'
 const catalog: ToolDescription[] = [
   { name: 'list_files', description: '列出目录中的文件和子目录', parameters },
@@ -29,7 +31,7 @@ const catalog: ToolDescription[] = [
         path: pathProperty,
         pattern: {
           type: 'string',
-          description: '支持 *、? 和 **。例如 *.md 匹配所有层级的文件名，src/**/*.ts 匹配指定路径。',
+          description: '支持 *、? 和 **。例如 *.svg 匹配所有层级的文件名，src/**/*.ts 匹配指定路径。',
         },
       },
       required: ['path', 'pattern'],
@@ -37,7 +39,8 @@ const catalog: ToolDescription[] = [
   },
   {
     name: 'read_file',
-    description: '读取 UTF-8 文本。整文件读取上限为 32 KiB，按行读取支持最大 2 MiB 的文件。',
+    description:
+      '读取 SVG、源码、配置等 UTF-8 文本。整文件读取上限为 32 KiB，按行读取支持最大 2 MiB 的文件。',
     parameters: {
       ...parameters,
       properties: {
@@ -54,7 +57,7 @@ const catalog: ToolDescription[] = [
   },
   {
     name: 'search_text',
-    description: '在目录中按字面量搜索文本，返回相对路径、行号和匹配行',
+    description: '在目录中按字面量搜索 UTF-8 文本，支持单个文件最大 256 KiB，返回相对路径、行号和匹配行。',
     parameters: {
       ...parameters,
       properties: { path: pathProperty, query: { type: 'string' } },
@@ -88,14 +91,31 @@ async function* workspaceFiles(directory: string, signal?: AbortSignal) {
 async function search(root: string, directory: string, query: string, signal?: AbortSignal) {
   const hits: string[] = []
   const term = query.toLowerCase()
+  let searchedBytes = 0
   for await (const path of workspaceFiles(directory, signal)) {
     if (!path) return [...hits, scanLimitNotice].join('\n')
-    if ((await stat(path)).size > textLimit) continue
-    const content = await readFile(path, { encoding: 'utf8', signal })
-    if (content.includes('\0')) continue
+    const { size } = await stat(path)
+    if (size > writableTextBytes) continue
+    if (searchedBytes + size > searchByteBudget)
+      return [...hits, '已达到搜索内容上限，请缩小目录范围。'].join('\n')
+    const bytes = await readFile(path, { signal })
+    searchedBytes += bytes.length
+    if (bytes.length > writableTextBytes) continue
+    let content: string
+    try {
+      content = decodeWorkspaceText(bytes)
+    } catch (error) {
+      if (error instanceof WorkspaceTextError) continue
+      throw error
+    }
     for (const [index, line] of content.split(/\r?\n/).entries()) {
-      if (line.toLowerCase().includes(term))
-        hits.push(relative(root, path) + ':' + (index + 1) + ' ' + line.slice(0, 240))
+      const match = line.toLowerCase().indexOf(term)
+      if (match >= 0) {
+        const start = match < 200 ? 0 : match - 80
+        hits.push(
+          `${relative(root, path)}:${index + 1} ${start > 0 ? '…' : ''}${line.slice(start, start + 240)}`,
+        )
+      }
       if (hits.length === 40) return [...hits, '已达到 40 条匹配上限。'].join('\n')
     }
   }
@@ -136,9 +156,9 @@ async function readTextFile(
     ? '按行读取支持 2 MiB 以内的文本文件。'
     : '只支持 32 KiB 以内的整文件读取，可指定行号分段查看。'
   if (size > sizeLimit) throw new Error(sizeError)
-  const text = await readFile(path, { encoding: 'utf8', signal })
-  if (Buffer.byteLength(text) > sizeLimit) throw new Error(sizeError)
-  if (text.includes('\0')) throw new Error('请选择文本文件')
+  const input = await readFile(path, { signal })
+  if (input.length > sizeLimit) throw new Error(sizeError)
+  const text = decodeWorkspaceText(input)
   if (!ranged) return text
 
   const { start_line: start = 1, line_count: count = rangeLineLimit } = args
@@ -157,11 +177,11 @@ async function readTextFile(
   if (lines.at(-1) === '') lines.pop()
   if (start > lines.length) throw new Error('起始行超出文件范围。')
   const result: string[] = []
-  let bytes = 0
+  let resultBytes = 0
   for (const [offset, line] of lines.slice(start - 1, start - 1 + count).entries()) {
     const numbered = `${start + offset}: ${line}`
-    bytes += Buffer.byteLength(numbered) + 1
-    if (bytes > textLimit) {
+    resultBytes += Buffer.byteLength(numbered) + 1
+    if (resultBytes > textLimit) {
       if (!result.length) throw new Error('所选单行超过 32 KiB，无法返回完整内容。')
       break
     }

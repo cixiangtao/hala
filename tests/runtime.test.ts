@@ -225,29 +225,50 @@ test('Work 安全编辑唯一原文，保留编码和权限并拒绝冲突写入
   assert.deepEqual((await readdir(workspace)).sort(), ['binary.txt', 'guide.md', 'linked.md'])
 })
 
-test('Work 按 UTF-8 内容识别源码、配置和无后缀文件', async (context) => {
-  const workspace = await mkdtemp(join(tmpdir(), 'hala-edit-file-types-'))
+test('工作区工具按 UTF-8 内容新建、查找、读取和编辑 SVG 及其他文本', async (context) => {
+  const workspace = await mkdtemp(join(tmpdir(), 'hala-text-file-types-'))
   context.onTestFinished(() => rm(workspace, { recursive: true, force: true }))
+  const tools = createWorkspaceTools(await realpath(workspace))
+  const execute = (name: string, args: Record<string, unknown>) =>
+    tools.execute({ id: 'fixture', name, args: JSON.stringify(args) })
+  const create = (path: string, content: string) =>
+    writeDocument(workspace, JSON.stringify({ path, content }))
   const edit = (path: string, old_text: string, new_text: string) =>
     editTextFile(workspace, JSON.stringify({ path, old_text, new_text }))
   const fixtures = [
+    ['mark.svg', '<svg xmlns="http://www.w3.org/2000/svg"><title>树🌱</title></svg>', '树🌱', '森林'],
+    ['index.html', '<main>旧标题</main>', '旧标题', '新标题'],
     ['server.ts', 'export const port = 4391\n', '4391', '4392'],
     ['settings.yaml', 'port: 4391\n', '4391', '4392'],
     ['Makefile', 'run:\n\tnode app.js\n', 'app.js', 'server.js'],
   ] as const
   for (const [filename, original, before, after] of fixtures) {
-    const path = join(workspace, filename)
-    await writeFile(path, original)
+    assert.equal(await create(filename, original), filename)
+    assert.equal(await execute('read_file', { path: filename }), original)
     assert.equal(await edit(filename, before, after), filename)
-    assert.equal(await readFile(path, 'utf8'), original.replace(before, after))
+    assert.equal(await execute('read_file', { path: filename }), original.replace(before, after))
   }
+  assert.equal(await execute('find_files', { path: '.', pattern: '*.svg' }), 'mark.svg')
+  await assert.rejects(create('mark.svg', '<svg/>'), /同名文件已存在/)
+
+  const largeSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg">\n' + ' '.repeat(40_000) + '<title>后部标签</title>\n</svg>'
+  await create('large.svg', largeSvg)
+  await assert.rejects(execute('read_file', { path: 'large.svg' }), /32 KiB/)
+  assert.match(await execute('read_file', { path: 'large.svg', start_line: 3 }), /^3: <\/svg>$/)
+  assert.match(
+    await execute('search_text', { path: '.', query: '后部标签' }),
+    /large\.svg:2 .*<title>后部标签<\/title>/,
+  )
+
   await writeFile(join(workspace, 'binary.data'), 'text\u0001payload')
   await assert.rejects(edit('binary.data', 'text', 'content'), /非文本控制字符/)
-  await assert.rejects(edit('server.ts', '4392', '4393\u0000'), /有效的替换文本/)
-  await assert.rejects(
-    writeDocument(workspace, JSON.stringify({ path: 'new.ts', content: 'export {}' })),
-    /新建 .md 或 .txt/,
-  )
+  await assert.rejects(execute('read_file', { path: 'binary.data' }), /非文本控制字符/)
+  assert.equal(await execute('search_text', { path: '.', query: 'payload' }), '未找到匹配文本。')
+  await assert.rejects(edit('server.ts', '4392', '4393\u0000'), /非文本控制字符/)
+  await assert.rejects(create('invalid.svg', '<svg>\u0000</svg>'), /非文本控制字符/)
+  await assert.rejects(create('invalid.ts', '\ud800'), /UTF-8/)
+  assert.equal(await execute('find_files', { path: '.', pattern: 'invalid.*' }), '未找到匹配文件。')
 })
 async function listen(server: Server) {
   server.listen(0, '127.0.0.1')

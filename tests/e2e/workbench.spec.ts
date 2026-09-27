@@ -46,7 +46,10 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
   const directFile = 'direct-guide.md'
   const directPrompt = `读取 README，生成 ${directFile}`
   const question = '为什么指南里用了这个启动命令？'
-  const revision = '把指南浓缩成一句话，另存为 revised.md'
+  const svgFile = 'mark.svg'
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/></svg>'
+  const createSvg = '生成一个 SVG 标识，保存为 mark.svg'
   const configFile = 'package.json'
   const originalConfig = '{"version":"0.1.0"}\n'
   const edit = '把 package.json 的版本号改为 0.2.0'
@@ -89,7 +92,7 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
             expect(prompt).toContain(directFile)
             return { kind: 'answer', text: '启动命令来自工作区的 README。' }
           }
-          if (prompt?.endsWith(revision)) {
+          if (prompt?.endsWith(createSvg)) {
             expect(
               messages.some((entry) => entry.role === 'assistant' && entry.text === '上手指南已保存。'),
             ).toBe(true)
@@ -100,16 +103,16 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
                 text: '',
                 calls: [
                   {
-                    id: 'write-revision',
+                    id: 'write-svg',
                     name: 'create_document',
-                    args: JSON.stringify({ path: 'revised.md', content: '运行 `node index.mjs`。' }),
+                    args: JSON.stringify({ path: svgFile, content: svg }),
                   },
                 ],
               }
-            return { kind: 'answer', text: '简版已保存。' }
+            return { kind: 'answer', text: 'SVG 标识已保存。' }
           }
           if (prompt?.endsWith(edit)) {
-            expect(prompt).toContain('revised.md')
+            expect(prompt).toContain(svgFile)
             if (last?.role === 'user')
               return {
                 kind: 'tools',
@@ -305,12 +308,12 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
   expect(runtime.sessions.get(task.taskId)?.runs).toHaveLength(1)
   expect(runtime.sessions.get(task.taskId)?.workspaceId).toBe(workspaceId)
   const workUrl = page.url()
-  await compose.fill(revision)
+  await compose.fill(createSvg)
   await compose.press('Enter')
-  await expect(page.getByText('简版已保存。')).toBeVisible()
+  await expect(page.getByText('SVG 标识已保存。')).toBeVisible()
   await expect(page).toHaveURL(workUrl)
   expect(await readFile(target, 'utf8')).toBe(firstDelivery)
-  expect(await readFile(join(project, 'revised.md'), 'utf8')).toContain('node index.mjs')
+  expect(await readFile(join(project, svgFile), 'utf8')).toBe(svg)
   expect(runtime.sessions.get(task.taskId)?.runs).toHaveLength(2)
   const retryHandoff = await page.request.post(request.url(), { data: task })
   expect(await retryHandoff.json()).toEqual(handoffResult)
@@ -329,8 +332,8 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
   await expect(page.getByRole('heading', { name: '交付文件' })).toBeVisible()
   await expect(workMode).toHaveAttribute('aria-pressed', 'true')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  await expect(page.locator('.ha-work-task li code')).toHaveText([file, 'revised.md', configFile])
-  await expect(page.getByText(revision, { exact: true })).toBeVisible()
+  await expect(page.locator('.ha-work-task li code')).toHaveText([file, svgFile, configFile])
+  await expect(page.getByText(createSvg, { exact: true })).toBeVisible()
   await chatMode.click()
   await expect(page).toHaveURL(original)
   await workMode.click()

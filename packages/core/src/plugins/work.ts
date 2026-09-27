@@ -78,8 +78,8 @@ async function summarize(source: Run[], model: ModelService, signal: AbortSignal
 }
 
 const deliveryInstructions = [
-  '按需要查看工作区资料。用户要求交付 Markdown 或纯文本文件时，使用 create_document 创建。',
-  '用户要求修改现有 UTF-8 文本文件时，先读取目标，再用 edit_file 精确替换原文。Markdown 或纯文本交付物也可以另存。',
+  '按需要查看工作区资料。用户要求新建或另存 UTF-8 文本文件（包括 SVG、HTML、源码和配置）时，用 create_document 按指定格式保存。',
+  '用户要求修改现有文本文件时，先读取目标，再用 edit_file 精确替换原文。',
   '使用相对路径。只报告工具确认写入成功的文件路径。',
   '可以直接回答问题。资料或要求缺失时，先向用户确认具体缺少的信息。',
 ]
