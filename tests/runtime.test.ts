@@ -8,7 +8,14 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 import type { AddressInfo } from 'node:net'
-import { createRuntime, service, type LoopService, type RuntimeConfig } from '@hala/core'
+import {
+  createRuntime,
+  service,
+  type LoopService,
+  type ModelProvider,
+  type RuntimeConfig,
+  type ToolProvider,
+} from '@hala/core'
 import { listOpenAIModels, openAIPlugin } from '@hala/plugin-openai'
 import { webServer } from '@hala/server'
 import { SessionBusy } from '@hala/core'
@@ -702,4 +709,140 @@ test('自定义循环和工具可通过 Cordis 装配到同一会话服务', asy
   } finally {
     await runtime.close()
   }
+})
+
+test('Cordis 增量工具按工作区和模式接入，并与预览和工具列表保持一致', async (context) => {
+  const temp = await mkdtemp(join(tmpdir(), 'hala-tool-provider-'))
+  context.onTestFinished(() => rm(temp, { recursive: true, force: true }))
+  const project = await realpath(temp)
+  await writeFile(join(project, 'README.md'), '绑定工作区中的内容')
+  const describeTool = (name: string, description = name) => ({ name, description, parameters: {} })
+  const toolProvider: ToolProvider = {
+    forScope(scope) {
+      if (scope.directory !== project) return []
+      return [
+        {
+          catalog: [describeTool('read_file', '重名工具'), describeTool('workspace_label')],
+          async execute({ name }, signal) {
+            assert.equal(name, 'workspace_label')
+            assert.ok(signal)
+            return scope.mode + ':' + scope.workspaceId
+          },
+        },
+        {
+          catalog: [
+            describeTool('workspace_label', '较晚注册的来源'),
+            ...(scope.mode === 'work' ? [describeTool('work_marker')] : []),
+          ],
+          async execute() {
+            throw new Error('本次测试应使用已匹配的工具来源')
+          },
+        },
+      ]
+    },
+  }
+  let previewed: string[] = []
+  let executed: string[] = []
+  const modelProvider: ModelProvider = {
+    current: () => ({
+      service: {
+        analyzeContext({ tools }) {
+          previewed = tools.map(({ name }) => name)
+          return {
+            contextWindow: null,
+            tokens: { instructions: 0, history: 0, toolDefinitions: 0, toolHistory: 0, draft: 0 },
+          }
+        },
+        async decide(messages, tools) {
+          const last = messages.at(-1)
+          if (last?.role === 'user') {
+            executed = tools.map(({ name }) => name)
+            return {
+              kind: 'tools',
+              text: '',
+              calls: [
+                { id: 'read', name: 'read_file', args: '{"path":"README.md"}' },
+                { id: 'label', name: 'workspace_label', args: '{}' },
+              ],
+            }
+          }
+          return {
+            kind: 'answer',
+            text: messages
+              .filter(({ role }) => role === 'tool')
+              .map(({ text }) => text)
+              .join('\n'),
+          }
+        },
+      },
+    }),
+  }
+  const runtime = await createRuntime({
+    ...base,
+    plugins: {
+      toolProvider: { provide: ['toolProvider'], apply: (ctx) => ctx.provide('toolProvider', toolProvider) },
+      modelProvider: {
+        provide: ['modelProvider'],
+        apply: (ctx) => ctx.provide('modelProvider', modelProvider),
+      },
+    },
+  })
+  const server = webServer(runtime, directory)
+  const url = await listen(server)
+  context.onTestFinished(async () => {
+    await close(server)
+    await runtime.close()
+  })
+  const workspace = await runtime.workspaces!.add(project)
+  const chat = runtime.createSession(workspace.id)
+  const expectedChat = ['list_files', 'find_files', 'read_file', 'search_text', 'workspace_label']
+  assert.ok(!runtime.tools.some(({ name }) => name === 'workspace_label'))
+  const response = await fetch(
+    `${url}/api/tools?mode=chat&sessionId=${chat}&workspaceId=${runtime.workspaces!.defaultId}`,
+  )
+  assert.equal(response.status, 200)
+  const list = (await response.json()) as RuntimeInfo['tools']
+  assert.deepEqual(
+    list.map(({ name }) => name),
+    expectedChat,
+  )
+  assert.equal(
+    list.find(({ name }) => name === 'read_file')?.description,
+    runtime.tools.find(({ name }) => name === 'read_file')?.description,
+  )
+  assert.equal(list.find(({ name }) => name === 'workspace_label')?.description, 'workspace_label')
+  assert.equal((await fetch(`${url}/api/tools?mode=work&sessionId=${chat}`)).status, 409)
+  assert.equal((await fetch(`${url}/api/tools?mode=chat&workspaceId=bad`)).status, 400)
+
+  runtime.analyzeContext({ mode: 'chat', sessionId: chat, model: 'fixture', prompt: '' })
+  assert.deepEqual(previewed, expectedChat)
+  await runtime.start(chat, '查看工作区标签', 'fixture').done
+  assert.deepEqual(executed, expectedChat)
+  assert.equal(
+    runtime.sessions.get(chat)?.runs[0].events.at(-1)?.text,
+    '绑定工作区中的内容\nchat:' + workspace.id,
+  )
+
+  const taskId = crypto.randomUUID()
+  const expectedWork = [
+    'list_files',
+    'find_files',
+    'read_file',
+    'search_text',
+    'create_document',
+    'edit_file',
+    'workspace_label',
+    'work_marker',
+  ]
+  assert.deepEqual(
+    runtime.availableTools({ mode: 'work', workspaceId: workspace.id }).map(({ name }) => name),
+    expectedWork,
+  )
+  await runtime.createWork({ taskId, workspaceId: workspace.id, model: 'fixture', prompt: '查看工作区标签' })
+    .done
+  assert.deepEqual(executed, expectedWork)
+  assert.equal(
+    runtime.sessions.get(taskId)?.runs[0].events.at(-1)?.text,
+    '绑定工作区中的内容\nwork:' + workspace.id,
+  )
 })

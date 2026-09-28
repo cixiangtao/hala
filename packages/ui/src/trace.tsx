@@ -98,11 +98,13 @@ export type InspectorView = 'trace' | 'tools'
 export function Inspector({
   run,
   tools,
+  toolsStatus,
   view,
   onViewChange,
 }: {
   run?: Run
   tools: readonly { name: string; description: string }[]
+  toolsStatus?: string
   view?: InspectorView
   onViewChange?: (view: InspectorView) => void
 }) {
@@ -123,17 +125,23 @@ export function Inspector({
         <RunTimeline key={run?.id} run={run} />
       </TabsContent>
       <TabsContent value="tools">
-        <ul aria-label="可用工具" className="ha-tools">
-          {tools.map((tool) => (
-            <li key={tool.name}>
-              <div>
-                <Code2 size={15} />
-                <code>{tool.name}</code>
-              </div>
-              <p>{tool.description}</p>
-            </li>
-          ))}
-        </ul>
+        {toolsStatus ? (
+          <div className="ha-trace-empty">
+            <output>{toolsStatus}</output>
+          </div>
+        ) : (
+          <ul aria-label="可用工具" className="ha-tools">
+            {tools.map((tool) => (
+              <li key={tool.name}>
+                <div>
+                  <Code2 size={15} />
+                  <code>{tool.name}</code>
+                </div>
+                <p>{tool.description}</p>
+              </li>
+            ))}
+          </ul>
+        )}
       </TabsContent>
     </Tabs>
   )

@@ -2,11 +2,11 @@ import { chromium, type Browser, type Page } from 'playwright'
 import { expect } from 'playwright/test'
 import { beforeAll, inject, test as baseTest } from 'vitest'
 import { EventEmitter, once } from 'node:events'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
-import { createRuntime, type ModelProvider } from '@hala/core'
+import { createRuntime, type ModelProvider, type ToolProvider } from '@hala/core'
 import { webServer } from '@hala/server'
 import type {
   ContextPreviewRequest,
@@ -56,6 +56,7 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
   const source = '项目启动命令为 node index.mjs。'
   const modelId = 'fixture-work'
   await mkdir(project)
+  const projectRoot = await realpath(project)
   await writeFile(join(project, 'README.md'), source)
   await writeFile(join(project, configFile), originalConfig)
   const settings = await openModelSettings(join(directory, '.models.json'))
@@ -176,6 +177,27 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
     database: ':memory:',
     profile: 'scripted',
     plugins: {
+      toolProvider: {
+        provide: ['toolProvider'],
+        apply(ctx) {
+          ctx.provide('toolProvider', {
+            forScope({ mode, directory }) {
+              return mode === 'work' && directory === projectRoot
+                ? [
+                    {
+                      catalog: [
+                        { name: 'project_marker', description: '项目甲的示例扩展工具', parameters: {} },
+                      ],
+                      async execute() {
+                        return '项目甲'
+                      },
+                    },
+                  ]
+                : []
+            },
+          } satisfies ToolProvider)
+        },
+      },
       modelProvider: {
         provide: ['modelProvider'],
         apply: (ctx) => {
@@ -244,6 +266,12 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
   await expect(workspacePicker).toContainText('项目甲')
   await expect(workspaceMenu).toBeHidden()
   await page.setViewportSize({ width: 1360, height: 850 })
+  await page.getByRole('button', { name: '打开运行详情' }).click()
+  await page.getByRole('tab', { name: '可用工具' }).click()
+  const availableTools = page.getByRole('list', { name: '可用工具' })
+  await expect(availableTools.getByText('project_marker', { exact: true })).toBeVisible()
+  await expect(availableTools.getByText('create_document', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '关闭运行详情' }).click()
   const directRequest = page.waitForRequest(
     (request) => request.method() === 'POST' && request.url().endsWith('/api/work'),
   )

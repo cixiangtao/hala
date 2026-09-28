@@ -125,13 +125,17 @@ export interface RunRequest extends ModelRunOptions {
   model?: string | null
 }
 
-/** Inputs for a local preview of the next Chat or Work request. */
-export interface ContextPreviewRequest {
+/** Identifies the mode and workspace of a draft or an existing session. */
+export interface SessionScope {
   mode: Mode
-  model: string
-  prompt: string
   sessionId?: string
   workspaceId?: string
+}
+
+/** Inputs for a local preview of the next Chat or Work request. */
+export interface ContextPreviewRequest extends SessionScope {
+  model: string
+  prompt: string
 }
 
 /** Estimated input tokens for the first model request, before any new tool calls. */

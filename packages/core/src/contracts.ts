@@ -8,6 +8,7 @@ import type {
   Change,
   ReasoningEffort,
   ModelRunOptions,
+  Mode,
   WorkSource,
   Workspace,
   ContextAnalysis,
@@ -23,6 +24,18 @@ export interface ToolDescription {
 export interface ToolService {
   catalog: ToolDescription[]
   execute(call: ToolRequest, signal?: AbortSignal): Promise<string>
+}
+
+/** The mode and resolved working directory for a tool contribution. */
+export interface ToolScope {
+  mode: Mode
+  directory: string
+  workspaceId?: string
+}
+
+/** Supplies already-discovered tool services for a scope. Discovery and connection setup belong to the provider. */
+export interface ToolProvider {
+  forScope(scope: ToolScope): readonly ToolService[]
 }
 
 export type Message =
@@ -96,6 +109,7 @@ export interface SessionStore {
 interface Services {
   sessions: SessionStore
   tools: ToolService
+  toolProvider: ToolProvider
   model: ModelService
   modelProvider: ModelProvider
   loop: LoopService

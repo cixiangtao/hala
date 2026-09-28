@@ -12,6 +12,8 @@ export {
   type ModelSelection,
   type ToolService,
   type ToolDescription,
+  type ToolProvider,
+  type ToolScope,
   type SessionStore,
   type Decision,
   type Message,

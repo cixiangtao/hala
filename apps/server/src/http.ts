@@ -143,6 +143,19 @@ export function webServer(
     const method = req.method
     try {
       if (method === 'GET' && path === '/api/config') return send(res, 200, config())
+      if (method === 'GET' && path === '/api/tools') {
+        const query = new URL(req.url || '/', 'http://localhost').searchParams
+        const mode = query.get('mode')
+        const sessionId = query.get('sessionId') ?? undefined
+        const workspaceId = query.get('workspaceId') ?? undefined
+        if (
+          (mode !== 'chat' && mode !== 'work') ||
+          (sessionId !== undefined && !isId(sessionId)) ||
+          (workspaceId !== undefined && !isId(workspaceId))
+        )
+          return send(res, 400, { error: '工具范围无效。' })
+        return send(res, 200, runtime.availableTools({ mode, sessionId, workspaceId }))
+      }
       if (settings && method === 'GET' && path === '/api/model-settings')
         return send(res, 200, settings.public())
       if (settings && method === 'GET' && path === '/api/models')

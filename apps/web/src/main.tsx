@@ -114,6 +114,7 @@ function App() {
   const [navOpen, setNav] = useState(false),
     [detailOpen, setDetail] = useState(false)
   const [detailView, setDetailView] = useState<InspectorView>('trace')
+  const [toolList, setToolList] = useState<{ route: string; tools: RuntimeInfo['tools']; error?: string }>()
   const [error, setError] = useState(''),
     [streamError, setStreamError] = useState(false),
     [sending, setSending] = useState<'chat' | 'work'>()
@@ -183,6 +184,24 @@ function App() {
       stream?.close()
     }
   }, [route, id])
+  const toolQuery = new URLSearchParams({ mode })
+  if (id) toolQuery.set('sessionId', id)
+  else if (draftWorkspaceId) toolQuery.set('workspaceId', draftWorkspaceId)
+  const toolRoute = 'tools?' + toolQuery.toString()
+  const sessionReady = !id || session?.id === id
+  const scopedTools = toolList?.route === toolRoute ? toolList : undefined
+  useEffect(() => {
+    if (!detailOpen || detailView !== 'tools' || !sessionReady) return
+    const controller = new AbortController()
+    void api<RuntimeInfo['tools']>(toolRoute, undefined, controller.signal)
+      .then((tools) => {
+        if (!controller.signal.aborted) setToolList({ route: toolRoute, tools })
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) setToolList({ route: toolRoute, tools: [], error: message(e) })
+      })
+    return () => controller.abort()
+  }, [detailOpen, detailView, sessionReady, toolRoute])
   const listVersion = useRef(0)
   async function refreshList() {
     const version = ++listVersion.current
@@ -202,7 +221,7 @@ function App() {
     prompt: draft.trim(),
     sessionId: id ?? undefined,
     workspaceId: id ? undefined : draftWorkspaceId,
-    enabled: !id || session?.id === id,
+    enabled: sessionReady,
     lastCompletedRun: session?.runs.findLast((run) =>
       mode === 'work' ? run.status !== 'running' : run.status === 'answer',
     )?.id,
@@ -376,7 +395,8 @@ function App() {
         detail={
           <Inspector
             run={current}
-            tools={(mode === 'work' ? info?.workTools : info?.tools) ?? []}
+            tools={scopedTools?.tools ?? []}
+            toolsStatus={scopedTools ? scopedTools.error : '正在读取可用工具…'}
             view={detailView}
             onViewChange={setDetailView}
           />

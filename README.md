@@ -103,6 +103,7 @@ flowchart TB
 服务端在[启动入口](apps/server/src/main.ts)装配插件。核心的 [`createRuntime`](packages/core/src/runtime.ts) 通过 `plugins` 配置将以下服务注入 Cordis。
 
 - `sessions`、`tools`、`loop` 分别替换会话存储、工具集和运行循环。默认实现使用 SQLite、只读工作区工具和固定测试循环。
+- `toolProvider` 可通过 Cordis 增量提供工具。组件提供 `toolProvider` 服务，`forScope({ mode, directory, workspaceId })` 返回当前任务能使用的 `ToolService` 列表。工具按返回顺序合并，基础工具和较早的来源优先处理同名调用。内置模型循环、上下文预览和「可用工具」共用工作区与模式解析。后续标准插件加载器可以通过这个接口提供外部工具。
 - `modelProvider` 按模型 ID 和生成设置提供本轮的 `ModelService`。OpenAI 插件为 GPT-6 系列和 GPT-5.6 Luna 使用 Responses API，并提供 Chat Completions 适配。使用 `model` 也可以为模型模式注入单个模型服务。[OpenAI 适配器](packages/plugins/openai/src/index.ts)
 
 安装依赖后，将下面的示例保存为仓库根目录的 `example.ts`，运行 `node example.ts` 即可查看一轮任务的完整事件。
@@ -138,6 +139,7 @@ try {
 | 端点                                          | 用途                                                        |
 | --------------------------------------------- | ----------------------------------------------------------- |
 | `GET /api/config`                             | 读取循环、模型设置状态、工作区及工具说明                    |
+| `GET /api/tools`                              | 按 `mode` 和可选 `sessionId` 或 `workspaceId` 读取工具列表  |
 | `POST /api/workspaces`                        | 用 `directory` 登记本机目录并返回工作区 ID                  |
 | `POST /api/workspaces/pick`                   | 用 macOS 选择器登记工作区，取消时返回 `null`                |
 | `GET /api/model-settings`                     | 读取模型服务商和密钥保存状态                                |
