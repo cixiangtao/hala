@@ -15,11 +15,13 @@ import type {
 } from '@hala/protocol'
 export type { Profile, ToolRequest, Run, Session, AgentEvent } from '@hala/protocol'
 import type { Context } from 'cordis'
+import { LocalizedError, messageText, type MessageReference } from '@hala/protocol'
 
 export interface ToolDescription {
   name: string
   description: string
   parameters: Record<string, unknown>
+  descriptionMessage?: MessageReference
 }
 export interface ToolService {
   catalog: ToolDescription[]
@@ -98,9 +100,17 @@ export interface LoopInput {
 export interface LoopService {
   run(input: LoopInput): AsyncIterable<AgentEvent>
 }
-export class SessionBusy extends Error {}
-export class ModelUnavailable extends Error {}
-export class WorkspaceError extends Error {}
+export class SessionBusy extends LocalizedError {}
+export class ModelUnavailable extends LocalizedError {}
+export class WorkspaceError extends LocalizedError {}
+
+/** Builds a system event with presentation metadata and a fallback for older clients. */
+export function runNotice<T extends 'step' | 'answer' | 'error' | 'cancelled'>(
+  kind: T,
+  notice: MessageReference,
+) {
+  return { kind, text: messageText(notice), notice }
+}
 
 /** Stores canonical workspace directories alongside the records that reference them. */
 export interface WorkspaceStore {

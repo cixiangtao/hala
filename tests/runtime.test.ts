@@ -406,7 +406,19 @@ test('网页选择每轮的 OpenAI 模型，当前工具批次使用同一模型
   assert.equal((await post(route, {})).status, 400)
   const failed = await post(route + '/test', { ...initial, apiKey: 'fixture-invalid-key' })
   assert.equal(failed.status, 400)
-  assert.deepEqual(await failed.json(), { error: 'OpenAI 拒绝了 API Key，请检查密钥。' })
+  assert.deepEqual(await failed.json(), {
+    code: 'OPENAI_KEY_REJECTED',
+    error: 'OpenAI 拒绝了 API Key，请检查密钥。',
+  })
+  const failedInEnglish = await fetch(url + route + '/test', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'accept-language': 'en-US' },
+    body: JSON.stringify({ apiKey: 'fixture-invalid-key' }),
+  })
+  assert.deepEqual(await failedInEnglish.json(), {
+    code: 'OPENAI_KEY_REJECTED',
+    error: 'OpenAI rejected the API key. Check your key and try again.',
+  })
   assert.equal((await post(route + '/test', initial)).status, 200)
   assert.deepEqual(checks.at(-1), { path: '/v1/models', auth: 'Bearer fixture-original-key' })
   assert.equal(runtime.profile, 'scripted')

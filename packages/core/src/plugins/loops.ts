@@ -1,5 +1,6 @@
 import type { Context } from 'cordis'
-import { service } from '../contracts.ts'
+import { LocalizedError, messageText, type MessageReference } from '@hala/protocol'
+import { runNotice, service } from '../contracts.ts'
 import type {
   AgentEvent,
   LoopService,
@@ -17,12 +18,14 @@ async function execute(
   try {
     return { kind: 'result', id: call.id, text: await tools.execute(call, signal), failed: false }
   } catch (error) {
-    return {
-      kind: 'result',
-      id: call.id,
-      text: '工具错误：' + (error instanceof Error ? error.message : '执行失败'),
-      failed: true,
-    }
+    const detail =
+      error instanceof LocalizedError && error.notice
+        ? error.notice
+        : error instanceof Error
+          ? error.message
+          : ({ code: 'TOOL_EXECUTION_FAILED' } as const)
+    const notice: MessageReference = { code: 'TOOL_FAILURE', params: { detail } }
+    return { kind: 'result', id: call.id, text: messageText(notice), notice, failed: true }
   }
 }
 
@@ -31,16 +34,18 @@ export function createModelLoop(
   { service: model, name, reasoningEffort }: ModelSelection,
   tools: ToolService,
 ): LoopService {
-  const modelDetails = [name, reasoningEffort && '推理 ' + reasoningEffort].filter(Boolean).join(' · ')
   return {
     async *run({ prompt, history, signal, contextInstructions }) {
       const messages: Message[] = [...history, { role: 'user', text: prompt }]
       for (let step = 1; step <= 8; step++) {
         signal.throwIfAborted()
-        yield {
-          kind: 'step',
-          text: '模型请求 ' + step + (step === 1 && modelDetails ? ' · ' + modelDetails : ''),
-        }
+        const params = { step, model: step === 1 && name ? ' · ' + name : '' }
+        yield runNotice(
+          'step',
+          step === 1 && reasoningEffort
+            ? { code: 'MODEL_REQUEST_WITH_REASONING', params: { ...params, effort: reasoningEffort } }
+            : { code: 'MODEL_REQUEST', params },
+        )
         const decision = await model.decide(messages, tools.catalog, signal, contextInstructions)
         signal.throwIfAborted()
         if (decision.kind === 'answer') {
@@ -57,7 +62,7 @@ export function createModelLoop(
           yield result
         }
       }
-      yield { kind: 'error', text: '已达到八次模型请求上限' }
+      yield runNotice('error', { code: 'MODEL_REQUEST_LIMIT' })
     },
   }
 }
@@ -73,11 +78,11 @@ export function createScriptedLoop(tools: ToolService): LoopService {
           name: 'search_text',
           args: JSON.stringify({ path: '.', query }),
         }
-        yield { kind: 'step', text: '搜索工作区' }
+        yield runNotice('step', { code: 'SEARCH_WORKSPACE' })
         yield { kind: 'request', calls: [call], text: '' }
         const result = await execute(tools, call, signal)
         yield result
-        yield { kind: result.failed ? 'error' : 'answer', text: result.text }
+        yield { kind: result.failed ? 'error' : 'answer', text: result.text, notice: result.notice }
         return
       }
       let file = 'README.md'
@@ -89,23 +94,22 @@ export function createScriptedLoop(tools: ToolService): LoopService {
       if (!/启动|运行|start|不存在|missing/i.test(prompt)) {
         if (/列出|目录|list/i.test(prompt)) steps.pop()
         else {
-          yield {
-            kind: 'answer',
-            text: '固定脚本支持启动说明、列出目录、搜索关键词和读取不存在的文件。自由提问请使用模型循环。',
-          }
+          yield runNotice('answer', { code: 'SCRIPTED_HELP' })
           return
         }
       }
       let evidence = ''
       for (const item of steps) {
         signal.throwIfAborted()
-        yield { kind: 'step', text: item.name === 'list_files' ? '检查示例目录' : '读取指定文件' }
+        yield runNotice('step', {
+          code: item.name === 'list_files' ? 'CHECK_EXAMPLE_DIRECTORY' : 'READ_SELECTED_FILE',
+        })
         const call = { id: crypto.randomUUID(), name: item.name, args: JSON.stringify({ path: item.path }) }
         yield { kind: 'request', calls: [call], text: '' }
         const result = await execute(tools, call, signal)
         yield result
         if (result.failed) {
-          yield { kind: 'error', text: result.text }
+          yield { kind: 'error', text: result.text, notice: result.notice }
           return
         }
         evidence = result.text

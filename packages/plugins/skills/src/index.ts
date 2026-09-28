@@ -1,3 +1,4 @@
+import { LocalizedError, messageText } from '@hala/protocol'
 import { constants } from 'node:fs'
 import { open, readdir, realpath } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
@@ -24,11 +25,11 @@ function within(directory: string, path: string) {
 
 async function skillFile(directory: string, path: string, metadataOnly = false) {
   const absolute = await realpath(resolve(directory, path))
-  if (!within(directory, absolute)) throw new Error('Skill 资源必须位于该技能目录内。')
+  if (!within(directory, absolute)) throw new LocalizedError({ code: 'SKILL_OUTSIDE_DIRECTORY' })
   const file = await open(absolute, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW)
   try {
     const info = await file.stat()
-    if (!info.isFile()) throw new Error('Skill 资源必须是文本文件。')
+    if (!info.isFile()) throw new LocalizedError({ code: 'SKILL_TEXT_REQUIRED' })
     if (metadataOnly) {
       const buffer = Buffer.alloc(frontmatterLimit)
       const { bytesRead } = await file.read(buffer)
@@ -37,11 +38,11 @@ async function skillFile(directory: string, path: string, metadataOnly = false) 
         .toString('utf8')
         .replace(/^\uFEFF/, '')
     }
-    if (info.size > skillFileLimit) throw new Error('Skill 文本文件超过 64 KiB。')
+    if (info.size > skillFileLimit) throw new LocalizedError({ code: 'SKILL_FILE_TOO_LARGE' })
     const buffer = await file.readFile()
-    if (buffer.length > skillFileLimit) throw new Error('Skill 文本文件超过 64 KiB。')
+    if (buffer.length > skillFileLimit) throw new LocalizedError({ code: 'SKILL_FILE_TOO_LARGE' })
     const text = new TextDecoder('utf-8', { fatal: true }).decode(buffer)
-    if (text.includes('\0')) throw new Error('Skill 资源必须是 UTF-8 文本。')
+    if (text.includes('\0')) throw new LocalizedError({ code: 'SKILL_UTF8_REQUIRED' })
     return text
   } finally {
     await file.close()
@@ -77,9 +78,9 @@ async function discover(path: string, allowedRoot?: string) {
 }
 
 async function readSkill(skill: Skill, path = fileName) {
-  if (!path || isAbsolute(path)) throw new Error('请填写相对于该 Skill 目录的文件路径。')
+  if (!path || isAbsolute(path)) throw new LocalizedError({ code: 'SKILL_RELATIVE_PATH_REQUIRED' })
   const directory = await realpath(skill.directory).catch(() => undefined)
-  if (directory !== skill.directory) throw new Error('Skill 目录已移动，请重新开始本轮任务。')
+  if (directory !== skill.directory) throw new LocalizedError({ code: 'SKILL_DIRECTORY_MOVED' })
   return skillFile(directory, path)
 }
 
@@ -105,7 +106,8 @@ async function prepare(skills: Map<string, Skill>, prompt: string): Promise<Skil
       catalog: [
         {
           name: 'read_skill',
-          description: '读取一个已发现 Skill 的 SKILL.md 或它引用的文本资料。',
+          description: messageText({ code: 'TOOL_READ_SKILL' }),
+          descriptionMessage: { code: 'TOOL_READ_SKILL' },
           parameters: {
             type: 'object',
             properties: {
@@ -121,11 +123,12 @@ async function prepare(skills: Map<string, Skill>, prompt: string): Promise<Skil
         signal?.throwIfAborted()
         const args: unknown = JSON.parse(call.args)
         if (!args || typeof args !== 'object' || !('name' in args) || typeof args.name !== 'string')
-          throw new Error('请指定 Skill 名称。')
+          throw new LocalizedError({ code: 'SKILL_NAME_REQUIRED' })
         const skill = skills.get(args.name)
-        if (!skill) throw new Error('当前工作区找不到这个 Skill。')
+        if (!skill) throw new LocalizedError({ code: 'SKILL_NOT_FOUND' })
         const path = 'path' in args ? args.path : undefined
-        if (path !== undefined && typeof path !== 'string') throw new Error('Skill 资源路径格式无效。')
+        if (path !== undefined && typeof path !== 'string')
+          throw new LocalizedError({ code: 'SKILL_PATH_INVALID' })
         const text = await readSkill(skill, path)
         signal?.throwIfAborted()
         return text

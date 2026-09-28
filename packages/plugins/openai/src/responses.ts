@@ -1,3 +1,4 @@
+import { LocalizedError } from '@hala/protocol'
 import type OpenAI from 'openai'
 import type { ResponseInput } from 'openai/resources/responses/responses'
 import { toResponseInputItems } from 'openai/lib/responses/ResponseInputItems'
@@ -23,7 +24,13 @@ function serialize(message: Message): ResponseInput {
   }
 }
 
-const serializeTool = (tool: ToolDescription) => ({ type: 'function' as const, strict: false, ...tool })
+const serializeTool = ({ name, description, parameters }: ToolDescription) => ({
+  type: 'function' as const,
+  strict: false,
+  name,
+  description,
+  parameters,
+})
 
 /** Keeps native response items in memory for the tool loop of one run. */
 export function responsesModel(
@@ -50,8 +57,11 @@ export function responsesModel(
         { signal, timeout: 300_000 },
       )
       if (response.status !== 'completed') {
-        const reason = response.incomplete_details?.reason ?? response.status ?? '未知'
-        throw new Error('模型未返回完整回答，结束原因：' + reason)
+        const reason =
+          response.incomplete_details?.reason ??
+          response.status ??
+          ({ code: 'MODEL_UNKNOWN_REASON' } as const)
+        throw new LocalizedError({ code: 'MODEL_INCOMPLETE', params: { reason } })
       }
       const calls = response.output
         .filter((item) => item.type === 'function_call')
@@ -69,7 +79,7 @@ export function responsesModel(
         return { kind: 'tools', text, calls }
       }
       if (text.trim()) return { kind: 'answer', text }
-      throw new Error('模型未返回最终回答。')
+      throw new LocalizedError({ code: 'MODEL_EMPTY_ANSWER' })
     },
   }
 }

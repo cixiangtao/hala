@@ -1,0 +1,287 @@
+import { defaultLocale, type Locale } from './locale.ts'
+
+const messages = {
+  INVALID_ORIGIN: ['来源无效', 'Invalid request origin.'],
+  INVALID_TOOL_SCOPE: ['工具范围无效。', 'Invalid tool scope.'],
+  SESSION_NOT_FOUND: ['会话不存在', 'Conversation not found.'],
+  INVALID_EVENT_CURSOR: ['无效的事件序号', 'Invalid event cursor.'],
+  JSON_REQUIRED: ['需要 application/json', 'The request must use application/json.'],
+  INVALID_RUN: ['任务格式无效。', 'Invalid task request.'],
+  INVALID_PROMPT: ['请输入 {min} 至 {max} 字的问题', 'Enter a prompt with {min} to {max} characters.'],
+  INVALID_MODEL: ['模型选择无效。', 'Invalid model selection.'],
+  INVALID_REASONING_EFFORT: ['推理强度无效。', 'Invalid reasoning effort.'],
+  INVALID_CONTEXT_PREVIEW: ['上下文预览格式无效。', 'Invalid context preview request.'],
+  INVALID_SESSION_SELECTION: ['会话选择无效。', 'Invalid conversation selection.'],
+  INVALID_WORK: ['Work 任务格式无效。', 'Invalid Work request.'],
+  INVALID_MODEL_SETTINGS: ['模型设置格式无效。', 'Invalid model settings.'],
+  INVALID_API_KEY: ['API Key 格式无效。', 'Invalid API key format.'],
+  API_KEY_REQUIRED: ['请填写 OpenAI API Key。', 'Enter an OpenAI API key.'],
+  OPENAI_KEY_REJECTED: [
+    'OpenAI 拒绝了 API Key，请检查密钥。',
+    'OpenAI rejected the API key. Check your key and try again.',
+  ],
+  OPENAI_MODELS_FORBIDDEN: [
+    '此 API Key 没有读取 OpenAI 模型列表的权限。',
+    'This API key cannot access the OpenAI model list.',
+  ],
+  OPENAI_RATE_LIMITED: [
+    'OpenAI 暂时限制了请求，请稍后重试。',
+    'OpenAI rate-limited the request. Try again shortly.',
+  ],
+  OPENAI_MODELS_UNAVAILABLE: [
+    '暂时无法读取 OpenAI 模型列表，请检查连接后重试。',
+    'The OpenAI model list is unavailable. Check your connection and try again.',
+  ],
+  INVALID_WORKSPACE_SELECTION: ['工作区选择无效。', 'Invalid workspace selection.'],
+  WORKSPACE_REQUIRED: ['请输入要添加的目录路径。', 'Enter the path of the folder to add.'],
+  INVALID_WORKSPACE_REQUEST: ['工作区请求格式无效。', 'Invalid workspace request.'],
+  WORKSPACE_NOT_FOUND: [
+    '找不到所选工作区，请重新选择。',
+    'The selected workspace was not found. Choose a workspace again.',
+  ],
+  WORKSPACE_ABSOLUTE_PATH_REQUIRED: [
+    '请输入本机目录的绝对路径。',
+    'Enter an absolute path to a local folder.',
+  ],
+  WORKSPACE_PATH_INVALID: [
+    '无法打开此目录，请检查路径和访问权限。',
+    'Cannot open this folder. Check its path and permissions.',
+  ],
+  WORKSPACE_PICK_BUSY: ['请先完成已打开的文件夹选择。', 'Finish choosing a folder in the open picker first.'],
+  WORKSPACE_PICK_UNSUPPORTED: [
+    '系统文件夹选择目前仅支持 macOS。',
+    'The system folder picker is available on macOS.',
+  ],
+  WORKSPACE_PICK_FAILED: [
+    '无法打开系统文件夹选择器，请在 macOS 桌面会话中重试。',
+    'Cannot open the folder picker. Try again from a macOS desktop session.',
+  ],
+  WORKSPACE_PICK_PROMPT: ['选择 Hala 的工作区文件夹', 'Choose a workspace folder for Hala'],
+  INVALID_SESSION: ['会话格式无效。', 'Invalid conversation request.'],
+  SESSION_MODE_MISMATCH: ['请为当前模式选择有效的会话。', 'Select a conversation for the current mode.'],
+  SESSION_BUSY: ['该会话已有运行中的任务', 'This conversation already has a task running.'],
+  WORK_ID_IN_USE: ['Work 任务标识已被使用。', 'This Work task ID is already in use.'],
+  WORK_UNSUPPORTED: [
+    '当前会话存储不支持 Work 任务。',
+    'The current session store does not support Work tasks.',
+  ],
+  WORK_MODEL_REQUIRED: ['Work 需要已配置的模型。', 'Configure a model to use Work.'],
+  WORK_CREATE_FAILED: ['Work 任务未能创建，请重试。', 'Could not create the Work task. Try again.'],
+  WORK_SOURCE_REQUIRED: ['请选择一轮已完成的 Chat 对话。', 'Select a completed Chat turn.'],
+  MODEL_UNAVAILABLE: [
+    '所选模型不可用，请检查模型设置。',
+    'The selected model is unavailable. Check your model settings.',
+  ],
+  RUN_NOT_ACTIVE: ['没有可停止的任务', 'There is no active task to stop.'],
+  ASSETS_NOT_FOUND: ['资源不存在，请先运行 pnpm build', 'Web assets not found. Run pnpm build first.'],
+  NOT_FOUND: ['未找到', 'Not found.'],
+  INTERNAL_ERROR: ['服务处理失败', 'The service could not process the request.'],
+  REQUEST_FAILED: ['服务暂时不可用', 'The service is temporarily unavailable.'],
+  CONNECTION_FAILED: ['暂时无法连接 Hala 服务，请重试。', 'Cannot reach Hala. Try again.'],
+  RUN_CANCELLED: ['本次运行已停止。', 'This run was stopped.'],
+  RUN_INTERRUPTED: ['服务退出，本次运行已中断。', 'The service shut down and interrupted this run.'],
+  RUN_FAILED: ['运行失败', 'The run failed.'],
+  RUN_NO_TERMINAL_EVENT: ['循环结束时缺少终止事件', 'The run ended without a completion event.'],
+  MODEL_REQUEST_FAILED: [
+    '模型服务请求失败（{status}），请检查模型配置。',
+    'The model request failed ({status}). Check your model settings.',
+  ],
+  MODEL_CONNECTION: ['连接异常', 'connection error'],
+  MODEL_REQUEST: ['模型请求 {step}{model}', 'Model request {step}{model}'],
+  MODEL_REQUEST_WITH_REASONING: [
+    '模型请求 {step}{model} · 推理 {effort}',
+    'Model request {step}{model} · reasoning {effort}',
+  ],
+  MODEL_REQUEST_LIMIT: ['已达到八次模型请求上限', 'Reached the limit of eight model requests.'],
+  MODEL_UNSUPPORTED_TOOL: ['模型返回了不支持的工具类型', 'The model returned an unsupported tool type.'],
+  MODEL_INCOMPLETE: [
+    '模型未返回完整回答，结束原因：{reason}',
+    'The model did not finish its answer. Reason: {reason}.',
+  ],
+  MODEL_UNKNOWN_REASON: ['未知', 'unknown'],
+  MODEL_EMPTY_ANSWER: ['模型未返回最终回答。', 'The model returned no final answer.'],
+  SEARCH_WORKSPACE: ['搜索工作区', 'Search the workspace'],
+  CHECK_EXAMPLE_DIRECTORY: ['检查示例目录', 'Inspect the example directory'],
+  READ_SELECTED_FILE: ['读取指定文件', 'Read the requested file'],
+  SCRIPTED_HELP: [
+    '固定脚本支持启动说明、列出目录、搜索关键词和读取不存在的文件。自由提问请使用模型循环。',
+    'Local test mode supports startup instructions, directory listings, text searches, and missing-file examples. Select a model to ask other questions.',
+  ],
+  WORK_PREPARE: ['整理原对话', 'Prepare the conversation handoff'],
+  WORK_BRIEF_FAILED: ['未能生成 Work 任务说明。', 'Could not prepare the Work brief.'],
+  WORK_WRITE_FAILED: ['本轮的文件写入未完成。\n\n{detail}', 'The file write did not complete.\n\n{detail}'],
+  WORKSPACE_DIRECTORY_UNAVAILABLE: [
+    '工作区目录不可用，请检查路径。',
+    'The workspace folder is unavailable. Check its path.',
+  ],
+  TOOL_FAILURE: ['工具错误：{detail}', 'Tool error: {detail}'],
+  TOOL_EXECUTION_FAILED: ['执行失败', 'Execution failed.'],
+  TOOL_UNKNOWN: ['未知工具', 'Unknown tool.'],
+  TOOL_PATTERN_REQUIRED: [
+    '请输入工作区内的文件名或路径模式，支持 *、? 和 **。',
+    'Enter a filename or path pattern within the workspace. Use *, ?, or ** as wildcards.',
+  ],
+  TOOL_LINE_RANGE_INVALID: [
+    '起始行须从 1 开始，每次可读取 1 至 200 行。',
+    'Line numbers start at 1. You can read 1 to 200 lines at a time.',
+  ],
+  TOOL_LINE_OUTSIDE_FILE: ['起始行超出文件范围。', 'The starting line is outside the file.'],
+  TOOL_LINE_TOO_LARGE: ['所选单行超过 32 KiB，无法返回完整内容。', 'The selected line exceeds 32 KiB.'],
+  TOOL_RELATIVE_PATH_REQUIRED: ['请提供相对路径', 'Provide a relative path.'],
+  TOOL_PATH_NOT_FOUND: ['找不到指定路径', 'The requested path was not found.'],
+  TOOL_PATH_OUTSIDE_WORKSPACE: [
+    '路径不在允许访问的工作区范围内',
+    'The path is outside the allowed workspace.',
+  ],
+  TOOL_NOT_A_FILE: ['指定路径不是文件', 'The requested path is not a file.'],
+  TOOL_NOT_A_DIRECTORY: ['指定路径不是目录', 'The requested path is not a folder.'],
+  TOOL_SEARCH_TERM_REQUIRED: ['需要搜索词', 'Enter a search term.'],
+  TOOL_FILE_TOO_LARGE: [
+    '只支持 32 KiB 以内的整文件读取，可指定行号分段查看。',
+    'The file exceeds 32 KiB. Read it by line range.',
+  ],
+  TOOL_RANGE_FILE_TOO_LARGE: [
+    '按行读取支持 2 MiB 以内的文本文件。',
+    'The file exceeds 2 MiB and cannot be read by line range.',
+  ],
+  TEXT_CONTROL_CHARACTERS: ['文件包含非文本控制字符', 'The file contains non-text control characters.'],
+  TEXT_INVALID_UTF8: ['请选择有效的 UTF-8 文本文件', 'Select a valid UTF-8 text file.'],
+  DOCUMENT_TOO_LARGE: ['文本文件不能超过 256 KiB', 'A text file cannot exceed 256 KiB.'],
+  DOCUMENT_REAL_DIRECTORY_REQUIRED: [
+    '请选择工作区内已存在的真实目录',
+    'Choose an existing directory within the workspace.',
+  ],
+  DOCUMENT_PATH_INVALID: [
+    '请提供工作区内可见的相对路径',
+    'Provide a visible, relative path within the workspace.',
+  ],
+  DOCUMENT_CONTENT_REQUIRED: ['请提供文件路径和正文', 'Provide a file path and its content.'],
+  DOCUMENT_ALREADY_EXISTS: [
+    '同名文件已存在，请选择新文件名',
+    'A file with that name already exists. Choose a different name.',
+  ],
+  DOCUMENT_CREATE_FAILED: ['无法在工作区创建文件', 'Could not create the file in the workspace.'],
+  DOCUMENT_CHANGED: ['文件已发生变化，请重新读取后再修改', 'The file changed. Read it again before editing.'],
+  DOCUMENT_EDIT_INVALID: [
+    '请提供文件路径、非空原文和有效的替换文本',
+    'Provide a file path, non-empty original text, and valid replacement text.',
+  ],
+  DOCUMENT_EDIT_IDENTICAL: ['替换文本与原文相同', 'The replacement text is identical to the original.'],
+  DOCUMENT_EDIT_BUSY: ['当前文件正在修改，请稍后重试', 'The file is being edited. Try again shortly.'],
+  DOCUMENT_REGULAR_FILE_REQUIRED: ['请选择已有的普通文件', 'Select an existing regular file.'],
+  DOCUMENT_MATCH_NOT_FOUND: [
+    '找不到要替换的原文，请重新读取文件',
+    'The original text was not found. Read the file again.',
+  ],
+  DOCUMENT_MATCH_NOT_UNIQUE: [
+    '原文出现多次，请提供能唯一定位的上下文',
+    'The original text appears more than once. Include enough context to match it once.',
+  ],
+  MCP_REPEAT_CURSOR: [
+    'MCP 工具目录返回了重复的分页标记。',
+    'The MCP catalog returned a duplicate pagination cursor.',
+  ],
+  MCP_CONNECT_FAILED: ['无法连接 MCP 服务 {server}。', 'Cannot connect to MCP server {server}.'],
+  MCP_LIST_FAILED: [
+    '无法读取 MCP 服务 {server} 的工具列表。',
+    'Cannot list the tools on MCP server {server}.',
+  ],
+  MCP_SERVER_REQUIRED: [
+    '请选择当前会话可用的 MCP 服务。',
+    'Choose an MCP server available in this conversation.',
+  ],
+  MCP_SEARCH_INVALID: ['MCP 搜索参数无效。', 'Invalid MCP search arguments.'],
+  MCP_CALL_INVALID: ['MCP 调用参数无效。', 'Invalid MCP tool arguments.'],
+  MCP_TOOL_NOT_FOUND: ['找不到指定的 MCP 工具。', 'The requested MCP tool was not found.'],
+  MCP_CALL_FAILED: ['MCP 工具 {server}/{tool} 调用失败。', 'MCP tool {server}/{tool} failed.'],
+  SKILL_OUTSIDE_DIRECTORY: [
+    'Skill 资源必须位于该技能目录内。',
+    'The Skill resource must be inside its Skill folder.',
+  ],
+  SKILL_TEXT_REQUIRED: ['Skill 资源必须是文本文件。', 'The Skill resource must be a text file.'],
+  SKILL_FILE_TOO_LARGE: ['Skill 文本文件超过 64 KiB。', 'The Skill text file exceeds 64 KiB.'],
+  SKILL_UTF8_REQUIRED: ['Skill 资源必须是 UTF-8 文本。', 'The Skill resource must be UTF-8 text.'],
+  SKILL_RELATIVE_PATH_REQUIRED: [
+    '请填写相对于该 Skill 目录的文件路径。',
+    'Provide a path relative to the Skill folder.',
+  ],
+  SKILL_DIRECTORY_MOVED: [
+    'Skill 目录已移动，请重新开始本轮任务。',
+    'The Skill folder moved. Restart this task.',
+  ],
+  SKILL_NAME_REQUIRED: ['请指定 Skill 名称。', 'Specify a Skill name.'],
+  SKILL_NOT_FOUND: ['当前工作区找不到这个 Skill。', 'The Skill was not found in this workspace.'],
+  SKILL_PATH_INVALID: ['Skill 资源路径格式无效。', 'Invalid Skill resource path.'],
+  TOOL_LIST_FILES: ['列出目录中的文件和子目录', 'List files and subfolders in a directory.'],
+  TOOL_FIND_FILES: [
+    '按文件名或路径模式递归查找文件，返回工作区相对路径。',
+    'Find files recursively by name or pattern and return paths relative to the workspace.',
+  ],
+  TOOL_READ_FILE: [
+    '读取 SVG、源码、配置等 UTF-8 文本。整文件读取上限为 32 KiB，按行读取支持最大 2 MiB 的文件。',
+    'Read UTF-8 text such as SVG, source files, or configuration. Read up to 32 KiB at once or request lines from files up to 2 MiB.',
+  ],
+  TOOL_SEARCH_TEXT: [
+    '在目录中按字面量搜索 UTF-8 文本，支持单个文件最大 256 KiB，返回相对路径、行号和匹配行。',
+    'Search for literal text in UTF-8 files up to 256 KiB. Returns relative paths, line numbers, and matching lines.',
+  ],
+  TOOL_CREATE_DOCUMENT: [
+    '在工作区已有目录中创建 UTF-8 文本文件，包括 SVG、HTML、源码、配置和无后缀文本。返回相对路径，同名文件会保留。',
+    'Create a UTF-8 text file in an existing workspace folder. Supports SVG, HTML, source, configuration, and extensionless text. Returns a relative path and preserves existing files.',
+  ],
+  TOOL_EDIT_FILE: [
+    '精确替换现有 UTF-8 文本文件中唯一匹配的原文。支持 SVG、HTML、源码、配置和无后缀文本，返回相对路径。',
+    'Replace a unique exact match in an existing UTF-8 text file. Supports SVG, HTML, source, configuration, and extensionless text. Returns a relative path.',
+  ],
+  TOOL_MCP_SEARCH: [
+    '在指定 MCP 服务里查找工具，返回名称、用途和参数。可搜索英文关键词。已配置服务：{servers}',
+    'Find tools on an MCP server and return their names, descriptions, and arguments. Configured servers: {servers}.',
+  ],
+  TOOL_MCP_CALL: [
+    '按 mcp_search_tools 返回的参数定义调用一个 MCP 工具。若 Skill 已给出工具名和参数，可以直接调用。',
+    'Call an MCP tool using the arguments from mcp_search_tools. A Skill can supply the tool name and arguments directly.',
+  ],
+  TOOL_READ_SKILL: [
+    '读取一个已发现 Skill 的 SKILL.md 或它引用的文本资料。',
+    'Read a discovered Skill’s SKILL.md or one of its referenced text files.',
+  ],
+} as const satisfies Record<string, readonly [string, string]>
+
+export type MessageCode = keyof typeof messages
+export type MessageParams = Record<string, string | number | MessageReference>
+
+/** Stable identifier and interpolation values for Hala-owned user-facing text. */
+export interface MessageReference {
+  code: MessageCode
+  params?: MessageParams
+}
+
+export function isMessageCode(code: unknown): code is MessageCode {
+  return typeof code === 'string' && Object.hasOwn(messages, code)
+}
+
+/** Renders a message while preserving supplied file paths, upstream text, and other values. */
+export function messageText({ code, params }: MessageReference, locale: Locale = defaultLocale): string {
+  const template = messages[code][locale === 'en' ? 1 : 0]
+  return template.replace(/\{(\w+)\}/g, (match, key: string) => {
+    const value = params?.[key]
+    return typeof value === 'object' ? messageText(value, locale) : String(value ?? match)
+  })
+}
+
+/** An error with localizable text. Plain strings remain supported by existing integrations. */
+export class LocalizedError extends Error {
+  readonly notice?: MessageReference
+
+  constructor(message: MessageReference | string, options?: ErrorOptions) {
+    super(typeof message === 'string' ? message : messageText(message), options)
+    if (typeof message !== 'string') this.notice = message
+  }
+}
+
+/** Keeps the original text for older clients and diagnostics while exposing a stable error identifier. */
+export interface ApiErrorBody {
+  error: string
+  code: MessageCode
+  params?: MessageParams
+}

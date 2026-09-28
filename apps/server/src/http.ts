@@ -3,12 +3,21 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Runtime } from '@hala/core'
 import {
+  eventText,
   isModelId,
+  LocalizedError,
+  messageText,
+  requestLocale,
+  toolDescription,
+  type ApiErrorBody,
+  type Locale,
+  type MessageCode,
+  type MessageParams,
+  type RuntimeInfo,
   isReasoningEffort,
   type ContextPreviewRequest,
   type DirectWorkRequest,
   type RunRequest,
-  type RuntimeInfo,
   type WorkRequest,
 } from '@hala/protocol'
 import { follow } from './stream.ts'
@@ -21,12 +30,18 @@ function send(res: ServerResponse, code: number, value: unknown) {
   res.end(JSON.stringify(value))
 }
 
+function localizedTools(tools: RuntimeInfo['tools'], locale: Locale) {
+  return tools.map((tool) => ({ ...tool, description: toolDescription(tool, locale) }))
+}
+
+const maxPromptLength = 8000
+
 async function readJson(req: IncomingMessage, allowEmpty = false): Promise<unknown> {
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of req) {
     size += chunk.length
-    if (size > 48 * 1024) throw new Error('请求过大')
+    if (size > 48 * 1024) throw new RangeError('Request body too large')
     chunks.push(chunk)
   }
   return allowEmpty && !size ? {} : JSON.parse(Buffer.concat(chunks).toString('utf8'))
@@ -34,7 +49,7 @@ async function readJson(req: IncomingMessage, allowEmpty = false): Promise<unkno
 
 async function runFrom(req: IncomingMessage): Promise<RunRequest> {
   const value = await readJson(req).catch(() => {
-    throw new ModelSettingsError('任务格式无效。')
+    throw new ModelSettingsError({ code: 'INVALID_RUN' })
   })
   return promptFrom(value)
 }
@@ -46,18 +61,18 @@ function promptFrom(value: unknown): RunRequest {
     !('prompt' in value) ||
     typeof value.prompt !== 'string' ||
     !value.prompt.trim() ||
-    value.prompt.length > 8000
+    value.prompt.length > maxPromptLength
   )
-    throw new ModelSettingsError('请输入 1 至 8000 字的问题')
+    throw new ModelSettingsError({ code: 'INVALID_PROMPT', params: { min: 1, max: maxPromptLength } })
   return { prompt: value.prompt.trim(), ...modelFrom(value) }
 }
 
 function modelFrom(value: Record<string, unknown>) {
   const { model, reasoningEffort } = value
   if (model !== undefined && model !== null && !isModelId(model))
-    throw new ModelSettingsError('模型选择无效。')
+    throw new ModelSettingsError({ code: 'INVALID_MODEL' })
   if (reasoningEffort !== undefined && (model === null || !isReasoningEffort(reasoningEffort)))
-    throw new ModelSettingsError('推理强度无效。')
+    throw new ModelSettingsError({ code: 'INVALID_REASONING_EFFORT' })
   return { model, reasoningEffort }
 }
 
@@ -67,7 +82,7 @@ function isId(value: unknown): value is string {
 
 function workspaceFrom(value: object) {
   if (!('workspaceId' in value) || value.workspaceId === undefined) return
-  if (!isId(value.workspaceId)) throw new WorkspaceError('工作区选择无效。')
+  if (!isId(value.workspaceId)) throw new WorkspaceError({ code: 'INVALID_WORKSPACE_SELECTION' })
   return value.workspaceId
 }
 
@@ -82,11 +97,12 @@ async function contextFrom(req: IncomingMessage): Promise<ContextPreviewRequest>
     !isModelId(value.model) ||
     !('prompt' in value) ||
     typeof value.prompt !== 'string' ||
-    value.prompt.length > 8000
+    value.prompt.length > maxPromptLength
   )
-    throw new ModelSettingsError('上下文预览格式无效。')
+    throw new ModelSettingsError({ code: 'INVALID_CONTEXT_PREVIEW' })
   const sessionId = 'sessionId' in value ? value.sessionId : undefined
-  if (sessionId !== undefined && !isId(sessionId)) throw new ModelSettingsError('会话选择无效。')
+  if (sessionId !== undefined && !isId(sessionId))
+    throw new ModelSettingsError({ code: 'INVALID_SESSION_SELECTION' })
   return {
     mode: value.mode,
     model: value.model,
@@ -106,14 +122,14 @@ async function workFrom(req: IncomingMessage): Promise<WorkRequest> {
     !('sourceRunId' in value) ||
     !isId(value.sourceRunId)
   )
-    throw new ModelSettingsError('Work 任务格式无效。')
+    throw new ModelSettingsError({ code: 'INVALID_WORK' })
   return { taskId: value.taskId, sourceRunId: value.sourceRunId, ...modelFrom(value) }
 }
 
 async function directWorkFrom(req: IncomingMessage): Promise<DirectWorkRequest> {
   const value = await readJson(req).catch(() => undefined)
   if (!value || typeof value !== 'object' || !('taskId' in value) || !isId(value.taskId))
-    throw new ModelSettingsError('Work 任务格式无效。')
+    throw new ModelSettingsError({ code: 'INVALID_WORK' })
   return { ...promptFrom(value), taskId: value.taskId, workspaceId: workspaceFrom(value) }
 }
 
@@ -124,25 +140,49 @@ export function webServer(
   chooseDirectory = pickWorkspaceDirectory,
 ) {
   let pickingWorkspace = false
-  const config = (): RuntimeInfo => ({
+  const config = (locale: Locale): RuntimeInfo => ({
+    ...workbenchTools(locale),
     profile: runtime.profile,
     model: runtime.modelName,
     modelSettings: settings?.public(),
     workspace: runtime.workspace,
     defaultWorkspaceId: runtime.workspaces?.defaultId,
     workspaces: runtime.workspaces?.list(),
-    tools: runtime.tools,
-    workTools: runtime.workTools,
   })
+  function workbenchTools(locale: Locale) {
+    const workTools = runtime.workTools
+    return {
+      tools: localizedTools(runtime.tools, locale),
+      workTools: workTools && localizedTools(workTools, locale),
+    }
+  }
   return createServer(async (req, res) => {
+    const locale = requestLocale(req.headers['accept-language'])
+    const path = req.url?.split('?')[0] ?? ''
+    function setLanguageHeaders() {
+      res.setHeader('Content-Language', locale)
+      res.setHeader('Vary', 'Accept-Language')
+    }
+    if (path.startsWith('/api/')) setLanguageHeaders()
+
+    function fail(status: number, code: MessageCode, params?: MessageParams) {
+      setLanguageHeaders()
+      const body: ApiErrorBody = { error: messageText({ code, params }, locale), code, params }
+      return send(res, status, body)
+    }
+
+    function sendError(status: number, error: LocalizedError) {
+      if (error.notice) return fail(status, error.notice.code, error.notice.params)
+      return send(res, status, { error: error.message })
+    }
+
     const host = req.headers.host
     const allowed = ['127.0.0.1:' + req.socket.localPort, 'localhost:' + req.socket.localPort]
     if (!host || !allowed.includes(host) || (req.headers.origin && req.headers.origin !== 'http://' + host))
-      return send(res, 403, { error: '来源无效' })
-    const path = req.url?.split('?')[0] ?? ''
+      return fail(403, 'INVALID_ORIGIN')
     const method = req.method
     try {
-      if (method === 'GET' && path === '/api/config') return send(res, 200, config())
+      if (method === 'GET' && path === '/api/config') return send(res, 200, config(locale))
       if (method === 'GET' && path === '/api/tools') {
         const query = new URL(req.url || '/', 'http://localhost').searchParams
         const mode = query.get('mode')
@@ -153,8 +193,12 @@ export function webServer(
           (sessionId !== undefined && !isId(sessionId)) ||
           (workspaceId !== undefined && !isId(workspaceId))
         )
-          return send(res, 400, { error: '工具范围无效。' })
-        return send(res, 200, await runtime.availableTools({ mode, sessionId, workspaceId }))
+          return fail(400, 'INVALID_TOOL_SCOPE')
+        return send(
+          res,
+          200,
+          localizedTools(await runtime.availableTools({ mode, sessionId, workspaceId }), locale),
+        )
       }
       if (settings && method === 'GET' && path === '/api/model-settings')
         return send(res, 200, settings.public())
@@ -164,18 +208,18 @@ export function webServer(
       const feed = /^\/api\/sessions\/([a-f0-9-]{36})\/events$/.exec(path)
       if (method === 'GET' && feed) {
         const session = runtime.sessions.get(feed[1])
-        if (!session) return send(res, 404, { error: '会话不存在' })
+        if (!session) return fail(404, 'SESSION_NOT_FOUND')
         const after = Number(
           req.headers['last-event-id'] ??
             new URL(req.url || '/', 'http://localhost').searchParams.get('after') ??
             0,
         )
         if (!Number.isSafeInteger(after) || after < 0 || after > session.cursor)
-          return send(res, 400, { error: '无效的事件序号' })
-        return follow(runtime, feed[1], after, res)
+          return fail(400, 'INVALID_EVENT_CURSOR')
+        return follow(runtime, feed[1], after, res, locale)
       }
       if (method === 'POST' && req.headers['content-type']?.split(';')[0] !== 'application/json')
-        return send(res, 415, { error: '需要 application/json' })
+        return fail(415, 'JSON_REQUIRED')
       if (method === 'POST' && path === '/api/context')
         return send(res, 200, await runtime.analyzeContext(await contextFrom(req)))
       if (
@@ -184,14 +228,14 @@ export function webServer(
         (path === '/api/model-settings' || path === '/api/model-settings/test')
       ) {
         const draft = await readJson(req).catch(() => {
-          throw new ModelSettingsError('模型设置格式无效。')
+          throw new ModelSettingsError({ code: 'INVALID_MODEL_SETTINGS' })
         })
         if (path === '/api/model-settings/test') {
           await settings.test(draft)
           return send(res, 200, { ok: true })
         }
         await settings.save(draft)
-        return send(res, 200, config())
+        return send(res, 200, config(locale))
       }
       if (method === 'POST' && path === '/api/workspaces' && runtime.workspaces) {
         const value = await readJson(req).catch(() => undefined)
@@ -202,22 +246,22 @@ export function webServer(
           typeof value.directory !== 'string' ||
           !value.directory.trim()
         )
-          throw new WorkspaceError('请输入要添加的目录路径。')
+          throw new WorkspaceError({ code: 'WORKSPACE_REQUIRED' })
         return send(res, 200, await runtime.workspaces.add(value.directory.trim()))
       }
       if (method === 'POST' && path === '/api/workspaces/pick' && runtime.workspaces) {
         const value = await readJson(req, true).catch(() => null)
         if (res.destroyed) return
         if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length)
-          throw new WorkspaceError('工作区请求格式无效。')
-        if (pickingWorkspace) return send(res, 409, { error: '请先完成已打开的文件夹选择。' })
+          throw new WorkspaceError({ code: 'INVALID_WORKSPACE_REQUEST' })
+        if (pickingWorkspace) return fail(409, 'WORKSPACE_PICK_BUSY')
 
         const controller = new AbortController()
         const abort = () => controller.abort()
         res.once('close', abort)
         pickingWorkspace = true
         try {
-          const directory = await chooseDirectory(controller.signal)
+          const directory = await chooseDirectory(controller.signal, locale)
           controller.signal.throwIfAborted()
           const workspace = directory === null ? null : await runtime.workspaces.add(directory)
           if (!controller.signal.aborted) return send(res, 200, workspace)
@@ -232,7 +276,7 @@ export function webServer(
       if (method === 'POST' && path === '/api/sessions') {
         const value = await readJson(req, true).catch(() => undefined)
         if (!value || typeof value !== 'object' || Array.isArray(value))
-          throw new WorkspaceError('会话格式无效。')
+          throw new WorkspaceError({ code: 'INVALID_SESSION' })
         return send(res, 201, { id: runtime.createSession(workspaceFrom(value)) })
       }
       if (method === 'POST' && path === '/api/work') {
@@ -252,8 +296,16 @@ export function webServer(
       if (match) {
         const [, id, action, cancelId] = match
         const session = runtime.sessions.get(id)
-        if (!session) return send(res, 404, { error: '会话不存在' })
-        if (method === 'GET' && !action) return send(res, 200, session)
+        if (!session) return fail(404, 'SESSION_NOT_FOUND')
+        if (method === 'GET' && !action) {
+          return send(res, 200, {
+            ...session,
+            runs: session.runs.map((run) => ({
+              ...run,
+              events: run.events.map((event) => ({ ...event, text: eventText(event, locale) })),
+            })),
+          })
+        }
         if (method === 'POST' && action === 'runs' && !cancelId) {
           const { prompt, model, reasoningEffort } = await runFrom(req)
           const job = runtime.start(id, prompt, model, { reasoningEffort })
@@ -262,7 +314,7 @@ export function webServer(
         }
         if (method === 'POST' && cancelId) {
           const active = session.runs.find((run) => run.id === cancelId && run.status === 'running')
-          if (!active || !runtime.cancel(active.id)) return send(res, 409, { error: '没有可停止的任务' })
+          if (!active || !runtime.cancel(active.id)) return fail(409, 'RUN_NOT_ACTIVE')
           return send(res, 202, { id: active.id })
         }
       }
@@ -270,20 +322,18 @@ export function webServer(
         const file = await readFile(join(assets, path === '/' ? 'index.html' : path.slice(1))).catch(
           () => undefined,
         )
-        if (!file) return send(res, 404, { error: '资源不存在，请先运行 pnpm build' })
+        if (!file) return fail(404, 'ASSETS_NOT_FOUND')
         const mime = path === '/' ? 'text/html' : path.endsWith('.js') ? 'text/javascript' : 'text/css'
         res.writeHead(200, { 'Content-Type': mime + '; charset=utf-8', 'X-Content-Type-Options': 'nosniff' })
         return res.end(file)
       }
-      return send(res, 404, { error: '未找到' })
+      return fail(404, 'NOT_FOUND')
     } catch (error) {
-      if (error instanceof FolderPickerError) return send(res, error.status, { error: error.message })
-      if (error instanceof SessionBusy || error instanceof ModelUnavailable)
-        return send(res, 409, { error: error.message })
-      if (error instanceof ModelSettingsError || error instanceof WorkspaceError)
-        return send(res, 400, { error: error.message })
+      if (error instanceof FolderPickerError) return sendError(error.status, error)
+      if (error instanceof SessionBusy || error instanceof ModelUnavailable) return sendError(409, error)
+      if (error instanceof ModelSettingsError || error instanceof WorkspaceError) return sendError(400, error)
       console.error('请求处理失败', error)
-      return send(res, 500, { error: '服务处理失败' })
+      return fail(500, 'INTERNAL_ERROR')
     }
   })
 }

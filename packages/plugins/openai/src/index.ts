@@ -1,3 +1,4 @@
+import { LocalizedError, messageText, type MessageReference } from '@hala/protocol'
 import type { Component } from 'cordis'
 import OpenAI from 'openai'
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions'
@@ -49,7 +50,10 @@ function serialize(message: Message): ChatCompletionMessageParam {
   return { role: message.role, content: message.text }
 }
 
-const serializeTool = (tool: ToolDescription) => ({ type: 'function' as const, function: tool })
+const serializeTool = ({ name, description, parameters }: ToolDescription) => ({
+  type: 'function' as const,
+  function: { name, description, parameters },
+})
 
 function chatModel(client: OpenAI, model: string, reasoningEffort?: ReasoningEffort): ModelService {
   return {
@@ -73,7 +77,7 @@ function chatModel(client: OpenAI, model: string, reasoningEffort?: ReasoningEff
           kind: 'tools',
           text: choice.message.content ?? '',
           calls: choice.message.tool_calls.map((call) => {
-            if (call.type !== 'function') throw new Error('模型返回了不支持的工具类型')
+            if (call.type !== 'function') throw new LocalizedError({ code: 'MODEL_UNSUPPORTED_TOOL' })
             return { id: call.id, name: call.function.name, args: call.function.arguments }
           }),
         }
@@ -81,7 +85,10 @@ function chatModel(client: OpenAI, model: string, reasoningEffort?: ReasoningEff
       const text = choice?.message.content ?? choice?.message.refusal
       if (choice?.finish_reason === 'stop' && !choice.message.tool_calls?.length && text?.trim())
         return { kind: 'answer', text }
-      throw new Error('模型未返回完整回答，结束原因：' + (choice?.finish_reason ?? '未知'))
+      throw new LocalizedError({
+        code: 'MODEL_INCOMPLETE',
+        params: { reason: choice?.finish_reason ?? { code: 'MODEL_UNKNOWN_REASON' } },
+      })
     },
   }
 }
@@ -124,7 +131,8 @@ const specializedModel =
 export async function listOpenAIModels(
   apiKey: string,
   transport?: Transport,
-): Promise<{ ok: true; models: string[] } | { ok: false; message: string }> {
+): Promise<{ ok: true; models: string[] } | { ok: false; message: string; notice?: MessageReference }> {
+  const failure = (notice: MessageReference) => ({ ok: false as const, message: messageText(notice), notice })
   try {
     const { data } = await clientFor(apiKey, 10000, transport).models.list()
     const models = [...new Set(data.map(({ id }) => id))]
@@ -135,13 +143,13 @@ export async function listOpenAIModels(
     if (error instanceof OpenAI.APIError) {
       switch (error.status) {
         case 401:
-          return { ok: false, message: 'OpenAI 拒绝了 API Key，请检查密钥。' }
+          return failure({ code: 'OPENAI_KEY_REJECTED' })
         case 403:
-          return { ok: false, message: '此 API Key 没有读取 OpenAI 模型列表的权限。' }
+          return failure({ code: 'OPENAI_MODELS_FORBIDDEN' })
         case 429:
-          return { ok: false, message: 'OpenAI 暂时限制了请求，请稍后重试。' }
+          return failure({ code: 'OPENAI_RATE_LIMITED' })
       }
     }
-    return { ok: false, message: '暂时无法读取 OpenAI 模型列表，请检查连接后重试。' }
+    return failure({ code: 'OPENAI_MODELS_UNAVAILABLE' })
   }
 }

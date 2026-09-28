@@ -1,15 +1,15 @@
 import { readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { listOpenAIModels, type OpenAIConfig } from '@hala/plugin-openai'
-import { isModelId, type ModelCatalog, type ModelSettings } from '@hala/protocol'
+import { isModelId, LocalizedError, type ModelCatalog, type ModelSettings } from '@hala/protocol'
 
-export class ModelSettingsError extends Error {}
+export class ModelSettingsError extends LocalizedError {}
 
 function readKey(input: unknown): string {
-  if (!input || typeof input !== 'object') throw new ModelSettingsError('模型设置格式无效。')
+  if (!input || typeof input !== 'object') throw new ModelSettingsError({ code: 'INVALID_MODEL_SETTINGS' })
   if (!('apiKey' in input)) return ''
-  if (typeof input.apiKey !== 'string') throw new ModelSettingsError('模型设置格式无效。')
+  if (typeof input.apiKey !== 'string') throw new ModelSettingsError({ code: 'INVALID_MODEL_SETTINGS' })
   const key = input.apiKey.trim()
-  if (key && !/^[!-~]{1,4096}$/.test(key)) throw new ModelSettingsError('API Key 格式无效。')
+  if (key && !/^[!-~]{1,4096}$/.test(key)) throw new ModelSettingsError({ code: 'INVALID_API_KEY' })
   return key
 }
 
@@ -42,13 +42,13 @@ export async function openModelSettings(
 
   function keyFor(input: unknown) {
     const key = readKey(input) || current.apiKey
-    if (!key) throw new ModelSettingsError('请填写 OpenAI API Key。')
+    if (!key) throw new ModelSettingsError({ code: 'API_KEY_REQUIRED' })
     return key
   }
 
   async function modelsFor(key: string) {
     const result = await list(key)
-    if (!result.ok) throw new ModelSettingsError(result.message)
+    if (!result.ok) throw new ModelSettingsError(result.notice ?? result.message)
     return result.models
   }
 

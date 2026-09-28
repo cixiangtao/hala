@@ -1,7 +1,7 @@
 import { realpath } from 'node:fs/promises'
-import { workArtifacts, workBrief } from '@hala/protocol'
+import { LocalizedError, workArtifacts, workBrief } from '@hala/protocol'
 import type { LoopService, ModelSelection, ModelService, Run, ToolService } from '../contracts.ts'
-import { transcript } from '../contracts.ts'
+import { runNotice, transcript } from '../contracts.ts'
 import { createModelLoop } from './loops.ts'
 import { createDocument, editFile, editTextFile, writeDocument } from './documents.ts'
 
@@ -22,7 +22,7 @@ export function workTools(directory: string, tools: ToolService): ToolService {
       const tool = documentTool(call.name)
       if (!tool) return tools.execute(call, signal)
       if ((await realpath(directory).catch(() => undefined)) !== directory)
-        throw new Error('工作区目录不可用，请检查路径。')
+        throw new LocalizedError({ code: 'WORKSPACE_DIRECTORY_UNAVAILABLE' })
       return tool.execute(directory, call.args, signal)
     },
   }
@@ -73,7 +73,7 @@ async function summarize(source: Run[], model: ModelService, signal: AbortSignal
     [],
     signal,
   )
-  if (brief.kind !== 'answer' || !brief.text.trim()) throw new Error('未能生成 Work 任务说明。')
+  if (brief.kind !== 'answer' || !brief.text.trim()) throw new LocalizedError({ code: 'WORK_BRIEF_FAILED' })
   return brief.text.trim()
 }
 
@@ -121,7 +121,7 @@ export function createWorkLoop(
     async *run(input) {
       let text = input.prompt
       if (preparation?.kind === 'handoff') {
-        yield { kind: 'step', text: '整理原对话' }
+        yield runNotice('step', { code: 'WORK_PREPARE' })
         text = await summarize(preparation.source, preparation.summarizer, input.signal)
       }
       if (preparation?.kind !== 'continue') yield { kind: 'brief', text }
@@ -136,7 +136,7 @@ export function createWorkLoop(
           for (const call of event.calls) if (documentTool(call.name)) writes.add(call.id)
         }
         if (event.kind === 'answer' && failedWrite && !saved) {
-          yield { kind: 'error', text: '本轮的文件写入未完成。\n\n' + event.text }
+          yield runNotice('error', { code: 'WORK_WRITE_FAILED', params: { detail: event.text } })
           return
         }
         if (event.kind === 'result' && writes.delete(event.id)) {

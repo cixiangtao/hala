@@ -3,7 +3,14 @@ import { basename } from 'node:path'
 import { journal } from './feed.ts'
 import type { Context } from 'cordis'
 import { DatabaseSync } from 'node:sqlite'
-import { SessionBusy, type AgentEvent, type Profile, type Run, type SessionStore } from '../contracts.ts'
+import {
+  runNotice,
+  SessionBusy,
+  type AgentEvent,
+  type Profile,
+  type Run,
+  type SessionStore,
+} from '../contracts.ts'
 import type { Workspace, WorkSource } from '@hala/protocol'
 
 function workSource(row: { origin_session?: unknown; origin_run?: unknown }): WorkSource | undefined {
@@ -110,7 +117,7 @@ export const sqliteSessions = {
         process.kill(Number(row.owner), 0)
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ESRCH')
-          append(String(row.id), { kind: 'error', text: '服务退出，本次运行已中断。' })
+          append(String(row.id), runNotice('error', { code: 'RUN_INTERRUPTED' }))
       }
     }
     const store: SessionStore = {
@@ -195,7 +202,7 @@ export const sqliteSessions = {
       begin(session, profile, prompt) {
         const id = crypto.randomUUID()
         const result = insertRun.run(id, session, profile, prompt, process.pid, Date.now())
-        if (!result.changes) throw new SessionBusy('该会话已有运行中的任务')
+        if (!result.changes) throw new SessionBusy({ code: 'SESSION_BUSY' })
         updates.emit(session)
         return id
       },

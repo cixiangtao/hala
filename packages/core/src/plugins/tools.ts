@@ -1,3 +1,4 @@
+import { LocalizedError, messageText } from '@hala/protocol'
 import type { Context } from 'cordis'
 import { readdir, readFile, realpath, stat } from 'node:fs/promises'
 import { basename, resolve, relative, isAbsolute, join, posix, sep } from 'node:path'
@@ -21,10 +22,16 @@ const scanLimit = 2000
 const searchByteBudget = scanLimit * textLimit
 const scanLimitNotice = '已达到扫描上限。'
 const catalog: ToolDescription[] = [
-  { name: 'list_files', description: '列出目录中的文件和子目录', parameters },
+  {
+    name: 'list_files',
+    description: messageText({ code: 'TOOL_LIST_FILES' }),
+    descriptionMessage: { code: 'TOOL_LIST_FILES' },
+    parameters,
+  },
   {
     name: 'find_files',
-    description: '按文件名或路径模式递归查找文件，返回工作区相对路径。',
+    description: messageText({ code: 'TOOL_FIND_FILES' }),
+    descriptionMessage: { code: 'TOOL_FIND_FILES' },
     parameters: {
       ...parameters,
       properties: {
@@ -39,8 +46,8 @@ const catalog: ToolDescription[] = [
   },
   {
     name: 'read_file',
-    description:
-      '读取 SVG、源码、配置等 UTF-8 文本。整文件读取上限为 32 KiB，按行读取支持最大 2 MiB 的文件。',
+    description: messageText({ code: 'TOOL_READ_FILE' }),
+    descriptionMessage: { code: 'TOOL_READ_FILE' },
     parameters: {
       ...parameters,
       properties: {
@@ -57,7 +64,8 @@ const catalog: ToolDescription[] = [
   },
   {
     name: 'search_text',
-    description: '在目录中按字面量搜索 UTF-8 文本，支持单个文件最大 256 KiB，返回相对路径、行号和匹配行。',
+    description: messageText({ code: 'TOOL_SEARCH_TEXT' }),
+    descriptionMessage: { code: 'TOOL_SEARCH_TEXT' },
     parameters: {
       ...parameters,
       properties: { path: pathProperty, query: { type: 'string' } },
@@ -130,7 +138,7 @@ async function findFiles(root: string, directory: string, pattern: unknown, sign
     (glob.match(/[*?]/g)?.length ?? 0) > 16 ||
     !glob.split('/').every((part) => part && visibleWorkspaceEntry(part))
   )
-    throw new Error('请输入工作区内的文件名或路径模式，支持 *、? 和 **。')
+    throw new LocalizedError({ code: 'TOOL_PATTERN_REQUIRED' })
 
   const matches: string[] = []
   const matchPath = glob.includes('/')
@@ -152,12 +160,10 @@ async function readTextFile(
 ) {
   const ranged = args.start_line !== undefined || args.line_count !== undefined
   const sizeLimit = ranged ? rangeSourceLimit : textLimit
-  const sizeError = ranged
-    ? '按行读取支持 2 MiB 以内的文本文件。'
-    : '只支持 32 KiB 以内的整文件读取，可指定行号分段查看。'
-  if (size > sizeLimit) throw new Error(sizeError)
+  const sizeError = { code: ranged ? 'TOOL_RANGE_FILE_TOO_LARGE' : 'TOOL_FILE_TOO_LARGE' } as const
+  if (size > sizeLimit) throw new LocalizedError(sizeError)
   const input = await readFile(path, { signal })
-  if (input.length > sizeLimit) throw new Error(sizeError)
+  if (input.length > sizeLimit) throw new LocalizedError(sizeError)
   const text = decodeWorkspaceText(input)
   if (!ranged) return text
 
@@ -171,18 +177,18 @@ async function readTextFile(
     count < 1 ||
     count > rangeLineLimit
   )
-    throw new Error('起始行须从 1 开始，每次可读取 1 至 200 行。')
+    throw new LocalizedError({ code: 'TOOL_LINE_RANGE_INVALID' })
   if (!text && start === 1) return text
   const lines = text.split(/\r?\n/)
   if (lines.at(-1) === '') lines.pop()
-  if (start > lines.length) throw new Error('起始行超出文件范围。')
+  if (start > lines.length) throw new LocalizedError({ code: 'TOOL_LINE_OUTSIDE_FILE' })
   const result: string[] = []
   let resultBytes = 0
   for (const [offset, line] of lines.slice(start - 1, start - 1 + count).entries()) {
     const numbered = `${start + offset}: ${line}`
     resultBytes += Buffer.byteLength(numbered) + 1
     if (resultBytes > textLimit) {
-      if (!result.length) throw new Error('所选单行超过 32 KiB，无法返回完整内容。')
+      if (!result.length) throw new LocalizedError({ code: 'TOOL_LINE_TOO_LARGE' })
       break
     }
     result.push(numbered)
@@ -198,7 +204,7 @@ export function createWorkspaceTools(root: string): ToolService {
     catalog,
     async execute(call, signal) {
       signal?.throwIfAborted()
-      if (!catalog.some((tool) => tool.name === call.name)) throw new Error('未知工具')
+      if (!catalog.some((tool) => tool.name === call.name)) throw new LocalizedError({ code: 'TOOL_UNKNOWN' })
       const args: unknown = JSON.parse(call.args)
       if (
         !args ||
@@ -208,28 +214,28 @@ export function createWorkspaceTools(root: string): ToolService {
         !args.path ||
         isAbsolute(args.path)
       )
-        throw new Error('请提供相对路径')
+        throw new LocalizedError({ code: 'TOOL_RELATIVE_PATH_REQUIRED' })
       const path = await realpath(resolve(root, args.path)).catch(() => {
-        throw new Error('找不到指定路径')
+        throw new LocalizedError({ code: 'TOOL_PATH_NOT_FOUND' })
       })
       const local = relative(root, path)
       if (isAbsolute(local) || (local && local.split(sep).some((part) => !visibleWorkspaceEntry(part))))
-        throw new Error('路径不在允许访问的工作区范围内')
+        throw new LocalizedError({ code: 'TOOL_PATH_OUTSIDE_WORKSPACE' })
       const info = await stat(path)
       if (call.name === 'read_file') {
-        if (!info.isFile()) throw new Error('指定路径不是文件')
+        if (!info.isFile()) throw new LocalizedError({ code: 'TOOL_NOT_A_FILE' })
         const range = {
           start_line: 'start_line' in args ? args.start_line : undefined,
           line_count: 'line_count' in args ? args.line_count : undefined,
         }
         return readTextFile(path, info.size, range, signal)
       }
-      if (!info.isDirectory()) throw new Error('指定路径不是目录')
+      if (!info.isDirectory()) throw new LocalizedError({ code: 'TOOL_NOT_A_DIRECTORY' })
       if (call.name === 'find_files')
         return findFiles(root, path, 'pattern' in args ? args.pattern : undefined, signal)
       if (call.name === 'search_text') {
         if (!('query' in args) || typeof args.query !== 'string' || !args.query.trim())
-          throw new Error('需要搜索词')
+          throw new LocalizedError({ code: 'TOOL_SEARCH_TERM_REQUIRED' })
         return search(root, path, args.query.trim(), signal)
       }
       const files = await readdir(path, { withFileTypes: true })

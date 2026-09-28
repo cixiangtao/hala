@@ -1,3 +1,4 @@
+import { LocalizedError, messageText, type MessageReference } from '@hala/protocol'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
@@ -37,7 +38,7 @@ async function listTools(client: Client) {
     tools.push(...page.tools)
     cursor = page.nextCursor
     if (cursor !== undefined) {
-      if (cursors.has(cursor)) throw new Error('MCP 工具目录返回了重复的分页标记。')
+      if (cursors.has(cursor)) throw new LocalizedError({ code: 'MCP_REPEAT_CURSOR' })
       cursors.add(cursor)
     }
   } while (cursor !== undefined)
@@ -86,7 +87,7 @@ export function mcpPlugin(path: string, required = false) {
             : new StdioClientTransport({ ...server.transport, stderr: 'ignore' })
         const ready = client.connect(transport, { timeout: startupTimeout }).catch(async () => {
           await client.close().catch(() => undefined)
-          throw new Error(`无法连接 MCP 服务 ${server.name}。`)
+          throw new LocalizedError({ code: 'MCP_CONNECT_FAILED', params: { server: server.name } })
         })
         const connection: Connection = { client, ready }
         client.onclose = () => {
@@ -107,7 +108,7 @@ export function mcpPlugin(path: string, required = false) {
         if (!connection.catalog) {
           const pending = listTools(connection.client).catch(() => {
             if (connection.catalog === pending) connection.catalog = undefined
-            throw new Error(`无法读取 MCP 服务 ${server.name} 的工具列表。`)
+            throw new LocalizedError({ code: 'MCP_LIST_FAILED', params: { server: server.name } })
           })
           connection.catalog = pending
         }
@@ -119,13 +120,16 @@ export function mcpPlugin(path: string, required = false) {
         const sources = selected.map(({ name, description }) =>
           description ? name + '（' + description + '）' : name,
         )
+        const searchDescription: MessageReference = {
+          code: 'TOOL_MCP_SEARCH',
+          params: { servers: sources.join('、') },
+        }
         return {
           catalog: [
             {
               name: 'mcp_search_tools',
-              description:
-                '在指定 MCP 服务里查找工具，返回名称、用途和参数。可搜索英文关键词。已配置服务：' +
-                sources.join('、'),
+              description: messageText(searchDescription),
+              descriptionMessage: searchDescription,
               parameters: {
                 type: 'object',
                 properties: {
@@ -139,8 +143,8 @@ export function mcpPlugin(path: string, required = false) {
             },
             {
               name: 'mcp_call_tool',
-              description:
-                '按 mcp_search_tools 返回的参数定义调用一个 MCP 工具。若 Skill 已给出工具名和参数，可以直接调用。',
+              description: messageText({ code: 'TOOL_MCP_CALL' }),
+              descriptionMessage: { code: 'TOOL_MCP_CALL' },
               parameters: {
                 type: 'object',
                 properties: {
@@ -156,7 +160,7 @@ export function mcpPlugin(path: string, required = false) {
           async execute(call, signal) {
             const args = objectOf(JSON.parse(call.args))
             const server = selected.find(({ name }) => name === args?.server)
-            if (!args || !server) throw new Error('请选择当前会话可用的 MCP 服务。')
+            if (!args || !server) throw new LocalizedError({ code: 'MCP_SERVER_REQUIRED' })
             if (call.name === 'mcp_search_tools') {
               const query = args.query ?? ''
               const offset = args.offset ?? 0
@@ -166,20 +170,24 @@ export function mcpPlugin(path: string, required = false) {
                 !Number.isSafeInteger(offset) ||
                 offset < 0
               )
-                throw new Error('MCP 搜索参数无效。')
+                throw new LocalizedError({ code: 'MCP_SEARCH_INVALID' })
               return search((await toolsFor(server, signal)).tools, query, offset)
             }
             const name = args.tool
             const input = objectOf(args.arguments)
             if (call.name !== 'mcp_call_tool' || typeof name !== 'string' || !input)
-              throw new Error('MCP 调用参数无效。')
+              throw new LocalizedError({ code: 'MCP_CALL_INVALID' })
             const { connection, tools } = await toolsFor(server, signal)
-            if (!tools.some((tool) => tool.name === name)) throw new Error('找不到指定的 MCP 工具。')
+            if (!tools.some((tool) => tool.name === name))
+              throw new LocalizedError({ code: 'MCP_TOOL_NOT_FOUND' })
             const result = await connection.client
               .callTool({ name, arguments: input }, undefined, { signal, timeout: requestTimeout })
               .catch(() => {
                 signal?.throwIfAborted()
-                throw new Error(`MCP 工具 ${server.name}/${name} 调用失败。`)
+                throw new LocalizedError({
+                  code: 'MCP_CALL_FAILED',
+                  params: { server: server.name, tool: name },
+                })
               })
             const parts =
               'content' in result && Array.isArray(result.content)

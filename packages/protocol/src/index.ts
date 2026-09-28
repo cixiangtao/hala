@@ -1,3 +1,8 @@
+import { messageText, type MessageReference } from './messages.ts'
+import type { Locale } from './locale.ts'
+export * from './locale.ts'
+export * from './messages.ts'
+
 export type Profile = 'scripted' | 'model'
 export type Mode = 'chat' | 'work'
 
@@ -7,12 +12,18 @@ export interface ToolRequest {
   args: string
 }
 /** Tool request batches keep the exact pairing needed to reconstruct model history. */
-export type AgentEvent =
+export type AgentEvent = (
   | { kind: 'step'; text: string }
   | { kind: 'request'; calls: ToolRequest[]; text: string }
   | { kind: 'result'; id: string; text: string; failed: boolean; artifact?: string }
   | { kind: 'brief'; text: string }
   | { kind: 'answer' | 'error' | 'cancelled'; text: string }
+) & { notice?: MessageReference }
+
+/** Resolves Hala-owned events while preserving saved content from older runs or plugins. */
+export function eventText(event: AgentEvent, locale: Locale): string {
+  return event.notice ? messageText(event.notice, locale) : event.text
+}
 
 export interface Run {
   id: string
@@ -57,6 +68,18 @@ export interface SessionSummary {
   count: number
   status: Run['status'] | null
 }
+/** Public tool metadata. The optional notice localizes the display description. */
+export interface ToolSummary {
+  name: string
+  description: string
+  descriptionMessage?: MessageReference
+}
+
+/** Resolves the catalog description for this locale when a tool supplies one. */
+export function toolDescription(tool: ToolSummary, locale: Locale): string {
+  return tool.descriptionMessage ? messageText(tool.descriptionMessage, locale) : tool.description
+}
+
 export interface RuntimeInfo {
   profile: Profile
   model?: string
@@ -64,7 +87,7 @@ export interface RuntimeInfo {
   workspace: string
   defaultWorkspaceId?: string
   workspaces?: Workspace[]
-  tools: { name: string; description: string }[]
+  tools: ToolSummary[]
   workTools?: RuntimeInfo['tools']
 }
 

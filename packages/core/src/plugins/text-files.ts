@@ -1,15 +1,17 @@
+import { LocalizedError } from '@hala/protocol'
+
 /** Maximum size of a text file that Work can create or edit. */
 export const writableTextBytes = 256 * 1024
 
-export class WorkspaceTextError extends Error {}
+export class WorkspaceTextError extends LocalizedError {}
 
 /** Rejects content that cannot be stored or round-tripped as plain UTF-8 text. */
 export function validateWorkspaceText(text: string) {
   for (const character of text) {
     if (character < '\t' || (character > '\r' && character < ' ') || character === '\u007f')
-      throw new WorkspaceTextError('文件包含非文本控制字符')
+      throw new WorkspaceTextError({ code: 'TEXT_CONTROL_CHARACTERS' })
     if (character.length === 1 && character >= '\ud800' && character <= '\udfff')
-      throw new WorkspaceTextError('请选择有效的 UTF-8 文本文件')
+      throw new WorkspaceTextError({ code: 'TEXT_INVALID_UTF8' })
   }
 }
 
@@ -21,7 +23,7 @@ export function decodeWorkspaceText(bytes: Uint8Array) {
   try {
     text = utf8.decode(bytes)
   } catch {
-    throw new WorkspaceTextError('请选择有效的 UTF-8 文本文件')
+    throw new WorkspaceTextError({ code: 'TEXT_INVALID_UTF8' })
   }
   validateWorkspaceText(text)
   return text

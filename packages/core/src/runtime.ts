@@ -1,6 +1,7 @@
 import { realpath, stat } from 'node:fs/promises'
 import { basename, isAbsolute, resolve } from 'node:path'
 import { Context, type Component } from 'cordis'
+import { LocalizedError } from '@hala/protocol'
 import type {
   ContextPreviewRequest,
   DirectWorkRequest,
@@ -14,6 +15,7 @@ import type {
   Workspace,
 } from '@hala/protocol'
 import {
+  runNotice,
   service,
   transcript,
   ModelUnavailable,
@@ -113,13 +115,13 @@ export async function createRuntime(config: RuntimeConfig) {
   function workspaceFor(id?: string) {
     if (id === undefined) return workspaces?.defaultWorkspace
     const workspace = workspaces?.get(id)
-    if (!workspace) throw new WorkspaceError('找不到所选工作区，请重新选择。')
+    if (!workspace) throw new WorkspaceError({ code: 'WORKSPACE_NOT_FOUND' })
     return workspace
   }
   function resolveScope({ mode, sessionId, workspaceId }: SessionScope) {
     const session = sessionId ? sessions.get(sessionId) : undefined
     if (sessionId && (!session || isWork(session) !== (mode === 'work')))
-      throw new SessionBusy('请为当前模式选择有效的会话。')
+      throw new SessionBusy({ code: 'SESSION_MODE_MISMATCH' })
     return { session, workspace: workspaceFor(session ? session.workspaceId : workspaceId) }
   }
   function toolScope(mode: Mode, workspace: Workspace | undefined): ToolScope {
@@ -148,7 +150,7 @@ export async function createRuntime(config: RuntimeConfig) {
   }
   const jobs = new Map<string, { controller: AbortController; done: Promise<void> }>()
   const describe = ({ catalog }: ToolService) =>
-    catalog.map(({ name, description }) => ({ name, description }))
+    catalog.map(({ name, description, descriptionMessage }) => ({ name, description, descriptionMessage }))
   async function drive(id: string, loop: LoopService, input: LoopInput) {
     try {
       for await (const event of loop.run(input)) {
@@ -157,19 +159,18 @@ export async function createRuntime(config: RuntimeConfig) {
         sessions.append(id, event)
         if (['answer', 'error', 'cancelled'].includes(event.kind)) return
       }
-      throw new Error('循环结束时缺少终止事件')
+      throw new LocalizedError({ code: 'RUN_NO_TERMINAL_EVENT' })
     } catch (error) {
       let event: AgentEvent
-      if (input.signal.aborted) event = { kind: 'cancelled', text: '本次运行已停止。' }
+      if (input.signal.aborted) event = runNotice('cancelled', { code: 'RUN_CANCELLED' })
       else if (error instanceof Error && 'status' in error)
-        event = {
-          kind: 'error',
-          text:
-            '模型服务请求失败（' +
-            (typeof error.status === 'number' ? String(error.status) : '连接异常') +
-            '），请检查模型配置。',
-        }
-      else event = { kind: 'error', text: error instanceof Error ? error.message : '运行失败' }
+        event = runNotice('error', {
+          code: 'MODEL_REQUEST_FAILED',
+          params: { status: typeof error.status === 'number' ? error.status : { code: 'MODEL_CONNECTION' } },
+        })
+      else if (error instanceof LocalizedError && error.notice) event = runNotice('error', error.notice)
+      else if (error instanceof Error) event = { kind: 'error', text: error.message }
+      else event = runNotice('error', { code: 'RUN_FAILED' })
       sessions.append(id, event)
     }
   }
@@ -194,7 +195,7 @@ export async function createRuntime(config: RuntimeConfig) {
       task.work?.sessionId !== source?.sessionId ||
       task.work?.runId !== source?.runId
     )
-      throw new SessionBusy('Work 任务标识已被使用。')
+      throw new SessionBusy({ code: 'WORK_ID_IN_USE' })
     return { id: job.id, done: jobs.get(job.id)?.done ?? Promise.resolve() }
   }
 
@@ -205,12 +206,12 @@ export async function createRuntime(config: RuntimeConfig) {
     const workspace = workspaceFor(workspaceId)
     const existing = existingWork(taskId, prompt, workspace?.id, origin?.source)
     if (existing) return existing
-    if (!sessions.beginWork) throw new SessionBusy('当前会话存储不支持 Work 任务。')
-    if (model === null) throw new ModelUnavailable('Work 需要已配置的模型。')
+    if (!sessions.beginWork) throw new SessionBusy({ code: 'WORK_UNSUPPORTED' })
+    if (model === null) throw new ModelUnavailable({ code: 'WORK_MODEL_REQUIRED' })
     const options = { reasoningEffort }
     const executor = selectModel(model, options)
     const summarizer = origin && selectModel(model, options)
-    if (!executor || (origin && !summarizer)) throw new ModelUnavailable('Work 需要已配置的模型。')
+    if (!executor || (origin && !summarizer)) throw new ModelUnavailable({ code: 'WORK_MODEL_REQUIRED' })
     const handoff =
       origin && summarizer
         ? { kind: 'handoff' as const, source: origin.runs, summarizer: summarizer.service }
@@ -220,7 +221,7 @@ export async function createRuntime(config: RuntimeConfig) {
     if (id) return launch(id, loop, prompt, [])
     const concurrent = existingWork(taskId, prompt, workspace?.id, origin?.source)
     if (concurrent) return concurrent
-    throw new SessionBusy('Work 任务未能创建，请重试。')
+    throw new SessionBusy({ code: 'WORK_CREATE_FAILED' })
   }
   return {
     get profile(): Profile {
@@ -237,10 +238,10 @@ export async function createRuntime(config: RuntimeConfig) {
       defaultId: workspaces.defaultWorkspace.id,
       list: () => workspaces.list(),
       async add(path: string) {
-        if (!isAbsolute(path)) throw new WorkspaceError('请输入本机目录的绝对路径。')
+        if (!isAbsolute(path)) throw new WorkspaceError({ code: 'WORKSPACE_ABSOLUTE_PATH_REQUIRED' })
         const root = await realpath(path).catch(() => undefined)
         if (!root || !(await stat(root).catch(() => undefined))?.isDirectory())
-          throw new WorkspaceError('无法打开此目录，请检查路径和访问权限。')
+          throw new WorkspaceError({ code: 'WORKSPACE_PATH_INVALID' })
         return workspaces.add(root)
       },
     },
@@ -283,11 +284,11 @@ export async function createRuntime(config: RuntimeConfig) {
     },
     start(session: string, prompt: string, model?: string | null, options?: ModelRunOptions) {
       const snapshot = sessions.get(session)
-      if (!snapshot) throw new Error('会话不存在')
+      if (!snapshot) throw new LocalizedError({ code: 'SESSION_NOT_FOUND' })
       const selected = model === null ? undefined : selectModel(model, options)
       const workspace = workspaceFor(snapshot.workspaceId)
       if (isWork(snapshot)) {
-        if (!selected) throw new ModelUnavailable('Work 需要已配置的模型。')
+        if (!selected) throw new ModelUnavailable({ code: 'WORK_MODEL_REQUIRED' })
         const { history, instructions } = workContinuation(snapshot.runs)
         const loop = modelLoop(toolScope('work', workspace), (tools) =>
           createWorkLoop(selected, tools, { kind: 'continue', instructions }),
@@ -296,7 +297,7 @@ export async function createRuntime(config: RuntimeConfig) {
         return launch(id, loop, prompt, history)
       }
       if (!selected && (model || options?.reasoningEffort))
-        throw new ModelUnavailable('所选模型不可用，请检查模型设置。')
+        throw new ModelUnavailable({ code: 'MODEL_UNAVAILABLE' })
       const history = transcript(snapshot.runs)
       let loop = defaultLoop
       if (!plugins.loop) {
@@ -313,7 +314,7 @@ export async function createRuntime(config: RuntimeConfig) {
       const index = source?.runs.findIndex(({ id }) => id === sourceRunId) ?? -1
       const origin = source?.runs[index]
       if (!source || isWork(source) || !origin || origin.status !== 'answer')
-        throw new SessionBusy('请选择一轮已完成的 Chat 对话。')
+        throw new SessionBusy({ code: 'WORK_SOURCE_REQUIRED' })
       return launchWork(
         { taskId, model, reasoningEffort, prompt: origin.prompt, workspaceId: source.workspaceId },
         {

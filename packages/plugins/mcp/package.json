@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@hala/core": "workspace:*",
+    "@hala/protocol": "workspace:*",
     "@modelcontextprotocol/sdk": "1.32.2",
     "cordis": "4.0.0-rc.14"
   }
