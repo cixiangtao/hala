@@ -53,6 +53,31 @@ Chat 和 Work 都可以列目录（`list_files`）、按 `*`、`?`、`**` 模式
 
 相对路径以仓库根目录为基准。
 
+### 接入 MCP 工具
+
+在本机 Hala 数据目录（默认 `.data/`）创建 `mcp.json` 后重启服务。也可以在 `.env` 里用 `HALA_MCP_CONFIG` 指定另一份文件。Hala 从这个路径加载 MCP 配置。
+
+```json
+{
+  "mcpServers": {
+    "project": {
+      "url": "https://example.com/mcp",
+      "description": "查询项目任务和进度",
+      "modes": ["chat", "work"]
+    },
+    "local": {
+      "command": "node",
+      "args": ["./my-mcp-server.mjs"],
+      "modes": ["work"]
+    }
+  }
+}
+```
+
+Streamable HTTP 用 `url` 和可选 `headers`。本地 stdio 用 `command`、`args`、可选 `env` 和 `cwd`。相对工作目录以配置文件所在目录为基准。省略 `modes` 时两种模式均可用，`enabled: false` 可暂时关闭一个服务。
+
+选择模型后，可以直接要求它通过某个 MCP 服务处理任务。「可用工具」显示 `mcp_search_tools` 和 `mcp_call_tool`。Hala 按服务搜索工具定义，再转发实际调用。客户端在首次搜索或调用时连接，后续复用，Hala 退出时关闭连接。工具结果支持文本和结构化 JSON，HTTP 鉴权可配置请求头。
+
 ## 架构
 
 ```mermaid

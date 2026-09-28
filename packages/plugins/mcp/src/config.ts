@@ -1,0 +1,89 @@
+import { readFile } from 'node:fs/promises'
+import { dirname, resolve } from 'node:path'
+import type { Mode } from '@hala/core'
+
+export interface McpServer {
+  name: string
+  description: string
+  modes: readonly Mode[]
+  transport:
+    | { command: string; args: string[]; cwd: string; env?: Record<string, string> }
+    | { url: URL; headers?: Record<string, string> }
+}
+
+export function objectOf(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined
+}
+
+function strings(value: unknown) {
+  const record = objectOf(value)
+  if (!record || !Object.values(record).every((item) => typeof item === 'string'))
+    throw new Error('属性必须是一组字符串键值对')
+  return record as Record<string, string>
+}
+
+function transport(entry: Record<string, unknown>, directory: string): McpServer['transport'] {
+  if (typeof entry.url === 'string' && entry.command === undefined) {
+    if (entry.type !== undefined && entry.type !== 'streamable-http')
+      throw new Error('HTTP 服务的类型必须是 streamable-http')
+    const url = URL.parse(entry.url)
+    if (!url || !['http:', 'https:'].includes(url.protocol) || url.username || url.password)
+      throw new Error('请填写有效的 HTTP 地址')
+    return { url, headers: entry.headers === undefined ? undefined : strings(entry.headers) }
+  }
+  if (
+    typeof entry.command !== 'string' ||
+    !entry.command.trim() ||
+    entry.url !== undefined ||
+    (entry.type !== undefined && entry.type !== 'stdio')
+  )
+    throw new Error('请配置一个 stdio 启动命令或 Streamable HTTP 地址')
+  const args = entry.args ?? []
+  if (!Array.isArray(args) || !args.every((arg): arg is string => typeof arg === 'string'))
+    throw new Error('args 必须是字符串数组')
+  if (entry.cwd !== undefined && typeof entry.cwd !== 'string') throw new Error('cwd 必须是目录路径')
+  return {
+    command: entry.command,
+    args,
+    cwd: resolve(directory, entry.cwd ?? '.'),
+    env: entry.env === undefined ? undefined : strings(entry.env),
+  }
+}
+
+/** Loads MCP configuration supplied by the local Hala operator. */
+export async function loadMcpConfig(path: string, required: boolean) {
+  const text = await readFile(path, 'utf8').catch((error: NodeJS.ErrnoException) => {
+    if (!required && error.code === 'ENOENT') return undefined
+    throw new Error('无法读取 Hala MCP 配置。')
+  })
+  if (text === undefined) return []
+  let entries: Record<string, unknown> | undefined
+  try {
+    entries = objectOf(objectOf(JSON.parse(text))?.mcpServers)
+  } catch {
+    // A JSON parser error can include configuration values.
+  }
+  if (!entries) throw new Error('MCP 配置需要一个 mcpServers 对象。')
+  const servers: McpServer[] = []
+  for (const [name, value] of Object.entries(entries)) {
+    const entry = objectOf(value)
+    if (!/^[\w-]{1,64}$/.test(name) || !entry) throw new Error('MCP 服务名称或配置格式无效。')
+    if (entry.enabled === false) continue
+    const modes: unknown = entry.modes ?? ['chat', 'work']
+    if (!Array.isArray(modes) || !modes.length || !modes.every((mode) => mode === 'chat' || mode === 'work'))
+      throw new Error(`MCP 服务 ${name} 的 modes 只接受 chat 和 work。`)
+    try {
+      servers.push({
+        name,
+        description: typeof entry.description === 'string' ? entry.description.trim().slice(0, 240) : '',
+        modes: modes as Mode[],
+        transport: transport(entry, dirname(path)),
+      })
+    } catch (error) {
+      throw new Error(`MCP 服务 ${name} 配置无效。`, { cause: error })
+    }
+  }
+  return servers
+}

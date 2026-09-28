@@ -2,6 +2,7 @@ import { mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join, resolve } from 'node:path'
 import { createRuntime } from '@hala/core'
+import { mcpPlugin } from '@hala/plugin-mcp'
 import { openAIPlugin } from '@hala/plugin-openai'
 import { webServer } from './http.ts'
 import { openModelSettings } from './model-settings.ts'
@@ -15,7 +16,13 @@ const runtime = await createRuntime({
   profile: 'scripted',
   database: join(data, 'sessions.sqlite'),
   directory: resolve(root, process.env.HALA_WORKSPACE || 'examples/notes'),
-  plugins: { modelProvider: openAIPlugin(() => settings.active()) },
+  plugins: {
+    modelProvider: openAIPlugin(() => settings.active()),
+    toolProvider: mcpPlugin(
+      process.env.HALA_MCP_CONFIG ? resolve(root, process.env.HALA_MCP_CONFIG) : join(data, 'mcp.json'),
+      Boolean(process.env.HALA_MCP_CONFIG),
+    ),
+  },
 })
 const server = webServer(runtime, join(root, 'apps/web/dist'), settings)
 server.listen(port, '127.0.0.1', () => {

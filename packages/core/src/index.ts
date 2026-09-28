@@ -1,6 +1,7 @@
 export { createRuntime, type Runtime, type RuntimeConfig } from './runtime.ts'
 export { ModelUnavailable, SessionBusy, WorkspaceError } from './contracts.ts'
 export type { AgentEvent, ContextAnalysis, ModelRunOptions, ReasoningEffort } from '@hala/protocol'
+export type { Mode } from '@hala/protocol'
 
 export {
   service,
