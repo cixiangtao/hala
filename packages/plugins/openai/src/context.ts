@@ -19,6 +19,11 @@ const tokenOptions = { disallowedSpecial: new Set<string>() }
 const textTokens = (text: string) => countTokens(text, tokenOptions)
 const payloadTokens = (payload: unknown) => textTokens(JSON.stringify(payload))
 
+/** Appends the scoped instruction block using the same representation as the preview. */
+export function combineInstructions(base: string, scoped?: string) {
+  return scoped ? base + '\n\n' + scoped : base
+}
+
 /** Estimates visible input locally from the adapter's own message and tool representations. */
 export function contextAnalyzer(
   model: string,
@@ -28,7 +33,7 @@ export function contextAnalyzer(
 ) {
   return ({ history, prompt, tools, taskInstructions }: ModelContextInput): ContextAnalysis => {
     const tokens = {
-      instructions: textTokens(instructions + (taskInstructions ? '\n\n' + taskInstructions : '')),
+      instructions: textTokens(combineInstructions(instructions, taskInstructions)),
       toolDefinitions: tools.length ? payloadTokens(tools.map(serializeTool)) : 0,
       draft: prompt ? payloadTokens(serializeMessage({ role: 'user', text: prompt })) : 0,
       history: 0,

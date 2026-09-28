@@ -2,7 +2,7 @@ import type OpenAI from 'openai'
 import type { ResponseInput } from 'openai/resources/responses/responses'
 import { toResponseInputItems } from 'openai/lib/responses/ResponseInputItems'
 import type { Message, ModelService, ReasoningEffort, ToolDescription } from '@hala/core'
-import { contextAnalyzer } from './context.ts'
+import { combineInstructions, contextAnalyzer } from './context.ts'
 
 function serialize(message: Message): ResponseInput {
   switch (message.role) {
@@ -36,12 +36,12 @@ export function responsesModel(
   let nextMessage = 0
   return {
     analyzeContext: contextAnalyzer(model, instructions, serialize, serializeTool),
-    async decide(messages, tools, signal) {
+    async decide(messages, tools, signal, contextInstructions) {
       input.push(...messages.slice(nextMessage).flatMap(serialize))
       const response = await client.responses.create(
         {
           model,
-          instructions,
+          instructions: combineInstructions(instructions, contextInstructions),
           store: false,
           reasoning: reasoningEffort ? { effort: reasoningEffort } : undefined,
           input,

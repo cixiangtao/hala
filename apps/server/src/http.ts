@@ -154,7 +154,7 @@ export function webServer(
           (workspaceId !== undefined && !isId(workspaceId))
         )
           return send(res, 400, { error: '工具范围无效。' })
-        return send(res, 200, runtime.availableTools({ mode, sessionId, workspaceId }))
+        return send(res, 200, await runtime.availableTools({ mode, sessionId, workspaceId }))
       }
       if (settings && method === 'GET' && path === '/api/model-settings')
         return send(res, 200, settings.public())
@@ -177,7 +177,7 @@ export function webServer(
       if (method === 'POST' && req.headers['content-type']?.split(';')[0] !== 'application/json')
         return send(res, 415, { error: '需要 application/json' })
       if (method === 'POST' && path === '/api/context')
-        return send(res, 200, runtime.analyzeContext(await contextFrom(req)))
+        return send(res, 200, await runtime.analyzeContext(await contextFrom(req)))
       if (
         settings &&
         method === 'POST' &&

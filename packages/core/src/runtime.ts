@@ -24,7 +24,9 @@ import {
   type LoopService,
   type ModelProvider,
   type Profile,
+  type SkillProvider,
   type ToolProvider,
+  type ToolScope,
   type ToolService,
 } from './contracts.ts'
 import { sqliteSessions } from './plugins/sessions.ts'
@@ -58,7 +60,10 @@ export interface RuntimeConfig {
   database: string
   /** Cordis services for the host. `toolProvider` contributes tools alongside the selected base tool service. */
   plugins?: Partial<
-    Record<'sessions' | 'tools' | 'toolProvider' | 'loop' | 'model' | 'modelProvider', Component<void>>
+    Record<
+      'sessions' | 'tools' | 'toolProvider' | 'skillProvider' | 'loop' | 'model' | 'modelProvider',
+      Component<void>
+    >
   >
 }
 
@@ -72,6 +77,7 @@ export async function createRuntime(config: RuntimeConfig) {
   const ctx = new Context()
   let selectModel: ModelProvider['current'] = () => undefined
   let toolProvider: ToolProvider | undefined
+  let skillProvider: SkillProvider | undefined
   try {
     if (plugins.sessions) await ctx.use(plugins.sessions)
     else await ctx.use(sqliteSessions, { path: config.database, directory })
@@ -89,9 +95,11 @@ export async function createRuntime(config: RuntimeConfig) {
     if (config.profile === 'model' && !plugins.loop && !selectModel())
       throw new Error('模型循环需要已配置的模型插件')
     if (plugins.toolProvider) await ctx.use(plugins.toolProvider)
+    if (plugins.skillProvider) await ctx.use(plugins.skillProvider)
     await ctx.use(plugins.loop ?? scriptedLoop)
     for (const key of ['sessions', 'tools', 'loop'] as const) service(ctx, key)
     if (plugins.toolProvider) toolProvider = service(ctx, 'toolProvider')
+    if (plugins.skillProvider) skillProvider = service(ctx, 'skillProvider')
   } catch (error) {
     await ctx.fiber.dispose()
     throw error
@@ -114,12 +122,29 @@ export async function createRuntime(config: RuntimeConfig) {
       throw new SessionBusy('请为当前模式选择有效的会话。')
     return { session, workspace: workspaceFor(session ? session.workspaceId : workspaceId) }
   }
-  function toolsFor(mode: Mode, workspace: Workspace | undefined) {
-    const root = workspace?.directory ?? directory
+  function toolScope(mode: Mode, workspace: Workspace | undefined): ToolScope {
+    return { mode, directory: workspace?.directory ?? directory, workspaceId: workspace?.id }
+  }
+  function toolsFor(scope: ToolScope, skillTools?: ToolService) {
+    const { mode, directory: root } = scope
     const readTools = root === directory || plugins.tools ? tools : createWorkspaceTools(root)
     const base = mode === 'work' ? workTools(root, readTools) : readTools
-    const contributions = toolProvider?.forScope({ mode, directory: root, workspaceId: workspace?.id }) ?? []
-    return combineTools(base, contributions)
+    const contributions = toolProvider?.forScope(scope) ?? []
+    return combineTools(base, skillTools ? [...contributions, skillTools] : contributions)
+  }
+  async function capabilities(scope: ToolScope, prompt = '') {
+    const skills = await skillProvider?.forScope(scope, prompt)
+    return { tools: toolsFor(scope, skills?.tools), instructions: skills?.instructions }
+  }
+  function modelLoop(scope: ToolScope, create: (tools: ToolService) => LoopService): LoopService {
+    if (!skillProvider) return create(toolsFor(scope))
+    return {
+      async *run(input) {
+        const { tools, instructions } = await capabilities(scope, input.prompt)
+        input.signal.throwIfAborted()
+        yield* create(tools).run({ ...input, contextInstructions: instructions })
+      },
+    }
   }
   const jobs = new Map<string, { controller: AbortController; done: Promise<void> }>()
   const describe = ({ catalog }: ToolService) =>
@@ -190,7 +215,7 @@ export async function createRuntime(config: RuntimeConfig) {
       origin && summarizer
         ? { kind: 'handoff' as const, source: origin.runs, summarizer: summarizer.service }
         : undefined
-    const loop = createWorkLoop(executor, toolsFor('work', workspace), handoff)
+    const loop = modelLoop(toolScope('work', workspace), (tools) => createWorkLoop(executor, tools, handoff))
     const id = sessions.beginWork(taskId, prompt, origin?.source, workspace?.id)
     if (id) return launch(id, loop, prompt, [])
     const concurrent = existingWork(taskId, prompt, workspace?.id, origin?.source)
@@ -202,10 +227,10 @@ export async function createRuntime(config: RuntimeConfig) {
       return selectModel() ? 'model' : defaultProfile
     },
     get tools() {
-      return describe(toolsFor('chat', workspaceFor()))
+      return describe(toolsFor(toolScope('chat', workspaceFor())))
     },
     get workTools() {
-      return sessions.beginWork ? describe(toolsFor('work', workspaceFor())) : undefined
+      return sessions.beginWork ? describe(toolsFor(toolScope('work', workspaceFor()))) : undefined
     },
     workspace: workspaces?.defaultWorkspace.name ?? (basename(directory) || directory),
     workspaces: workspaces && {
@@ -226,20 +251,26 @@ export async function createRuntime(config: RuntimeConfig) {
     createSession(workspaceId?: string) {
       return sessions.create(workspaceFor(workspaceId)?.id)
     },
-    availableTools(scope: SessionScope) {
-      return describe(toolsFor(scope.mode, resolveScope(scope).workspace))
+    async availableTools(scope: SessionScope) {
+      const { tools } = await capabilities(toolScope(scope.mode, resolveScope(scope).workspace))
+      return describe(tools)
     },
-    analyzeContext({ model, prompt, ...scope }: ContextPreviewRequest) {
+    async analyzeContext({ model, prompt, ...scope }: ContextPreviewRequest) {
       const service = selectModel(model)?.service
       if (!service?.analyzeContext || (scope.mode === 'chat' && plugins.loop)) return null
       const { session, workspace } = resolveScope(scope)
-      const { catalog } = toolsFor(scope.mode, workspace)
+      const {
+        tools: { catalog },
+        instructions,
+      } = await capabilities(toolScope(scope.mode, workspace), prompt)
       if (scope.mode === 'work') {
         const context = session ? workContinuation(session.runs) : undefined
         return service.analyzeContext({
           history: context?.history ?? [],
           prompt,
-          taskInstructions: context?.instructions ?? workInstructions,
+          taskInstructions: [context?.instructions ?? workInstructions, instructions]
+            .filter(Boolean)
+            .join('\n\n'),
           tools: catalog,
         })
       }
@@ -247,6 +278,7 @@ export async function createRuntime(config: RuntimeConfig) {
         history: transcript(session?.runs ?? []),
         prompt,
         tools: catalog,
+        taskInstructions: instructions,
       })
     },
     start(session: string, prompt: string, model?: string | null, options?: ModelRunOptions) {
@@ -257,10 +289,9 @@ export async function createRuntime(config: RuntimeConfig) {
       if (isWork(snapshot)) {
         if (!selected) throw new ModelUnavailable('Work 需要已配置的模型。')
         const { history, instructions } = workContinuation(snapshot.runs)
-        const loop = createWorkLoop(selected, toolsFor('work', workspace), {
-          kind: 'continue',
-          instructions,
-        })
+        const loop = modelLoop(toolScope('work', workspace), (tools) =>
+          createWorkLoop(selected, tools, { kind: 'continue', instructions }),
+        )
         const id = sessions.begin(session, 'model', prompt)
         return launch(id, loop, prompt, history)
       }
@@ -269,9 +300,10 @@ export async function createRuntime(config: RuntimeConfig) {
       const history = transcript(snapshot.runs)
       let loop = defaultLoop
       if (!plugins.loop) {
-        if (selected) loop = createModelLoop(selected, toolsFor('chat', workspace))
+        if (selected)
+          loop = modelLoop(toolScope('chat', workspace), (tools) => createModelLoop(selected, tools))
         else if ((workspace?.directory ?? directory) !== directory)
-          loop = createScriptedLoop(toolsFor('chat', workspace))
+          loop = createScriptedLoop(toolsFor(toolScope('chat', workspace)))
       }
       const id = sessions.begin(session, selected ? 'model' : defaultProfile, prompt)
       return launch(id, loop, prompt, history)

@@ -18,6 +18,7 @@
     "@hala/core": "workspace:*",
     "@hala/plugin-mcp": "workspace:*",
     "@hala/plugin-openai": "workspace:*",
+    "@hala/plugin-skills": "workspace:*",
     "@hala/protocol": "workspace:*",
     "@hala/server": "workspace:*",
     "@types/node": "^24",

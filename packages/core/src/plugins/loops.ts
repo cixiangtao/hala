@@ -33,7 +33,7 @@ export function createModelLoop(
 ): LoopService {
   const modelDetails = [name, reasoningEffort && '推理 ' + reasoningEffort].filter(Boolean).join(' · ')
   return {
-    async *run({ prompt, history, signal }) {
+    async *run({ prompt, history, signal, contextInstructions }) {
       const messages: Message[] = [...history, { role: 'user', text: prompt }]
       for (let step = 1; step <= 8; step++) {
         signal.throwIfAborted()
@@ -41,7 +41,7 @@ export function createModelLoop(
           kind: 'step',
           text: '模型请求 ' + step + (step === 1 && modelDetails ? ' · ' + modelDetails : ''),
         }
-        const decision = await model.decide(messages, tools.catalog, signal)
+        const decision = await model.decide(messages, tools.catalog, signal, contextInstructions)
         signal.throwIfAborted()
         if (decision.kind === 'answer') {
           yield decision

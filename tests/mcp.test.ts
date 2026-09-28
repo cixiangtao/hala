@@ -1,13 +1,14 @@
 import { strict as assert } from 'node:assert'
 import { once } from 'node:events'
 import { existsSync } from 'node:fs'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createRuntime, type ModelService } from '@hala/core'
 import { mcpPlugin } from '@hala/plugin-mcp'
+import { skillsPlugin } from '@hala/plugin-skills'
 import { test } from 'vitest'
 
 test('MCP stdio 在模型需要时才启动，并复用连接调用搜索到的工具', async () => {
@@ -104,9 +105,15 @@ for await (const line of input) {
   }
 })
 
-test('MCP Streamable HTTP 保留配置的请求头并在 Work 中返回工具结果', async () => {
+test('Work 可以通过 Skill 调用 Streamable HTTP MCP 并保留请求头', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'hala-mcp-http-'))
   const config = join(directory, 'mcp.json')
+  const skills = join(directory, '.agents', 'skills', 'service-status')
+  await mkdir(skills, { recursive: true })
+  await writeFile(
+    join(skills, 'SKILL.md'),
+    '---\nname: service-status\ndescription: 获取远程状态\n---\n调用 remote 的 read_status 工具。',
+  )
   const received: string[] = []
   const server = createServer(async (req, res) => {
     if (req.method !== 'POST') {
@@ -149,8 +156,9 @@ test('MCP Streamable HTTP 保留配置的请求头并在 Work 中返回工具结
       }),
     )
     const model: ModelService = {
-      async decide(messages, tools) {
+      async decide(messages, tools, _signal, instructions) {
         assert.ok(tools.some(({ name }) => name === 'mcp_call_tool'))
+        assert.match(instructions ?? '', /调用 remote 的 read_status 工具。/)
         const match = messages.at(-1)
         if (match?.role === 'tool') return { kind: 'answer', text: match.text }
         return {
@@ -176,12 +184,13 @@ test('MCP Streamable HTTP 保留配置的请求头并在 Work 中返回工具结
           apply: (ctx) => ctx.provide('modelProvider', { current: () => ({ service: model }) }),
         },
         toolProvider: mcpPlugin(config),
+        skillProvider: skillsPlugin(join(directory, 'global-skills')),
       },
     })
     try {
       assert.ok(!runtime.tools.some(({ name }) => name === 'mcp_call_tool'))
       const taskId = crypto.randomUUID()
-      await runtime.createWork({ taskId, prompt: '获取服务状态' }).done
+      await runtime.createWork({ taskId, prompt: '$service-status 获取服务状态' }).done
       assert.equal(runtime.sessions.get(taskId)?.runs[0].events.at(-1)?.text, '{"status":"ready"}')
       assert.deepEqual(
         received.filter((method) => method.startsWith('tools/')),

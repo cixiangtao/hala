@@ -1,0 +1,14 @@
+{
+  "name": "@hala/plugin-skills",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@hala/core": "workspace:*",
+    "cordis": "4.0.0-rc.14",
+    "yaml": "2.9.1"
+  }
+}

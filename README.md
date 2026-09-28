@@ -78,12 +78,27 @@ Streamable HTTP 用 `url` 和可选 `headers`。本地 stdio 用 `command`、`ar
 
 选择模型后，可以直接要求它通过某个 MCP 服务处理任务。「可用工具」显示 `mcp_search_tools` 和 `mcp_call_tool`。Hala 按服务搜索工具定义，再转发实际调用。客户端在首次搜索或调用时连接，后续复用，Hala 退出时关闭连接。工具结果支持文本和结构化 JSON，HTTP 鉴权可配置请求头。
 
+### 加载 Agent Skills
+
+将 Skill 放在当前工作区的 `.agents/skills/<名称>/SKILL.md`，或本机全局目录 `.data/skills/<名称>/SKILL.md`。也可以用 `HALA_SKILLS_DIR` 指定全局目录。目录名与 YAML 头部的 `name` 一致，`description` 描述适用情况。项目内同名 Skill 优先，新增或修改后下一轮生效。
+
+```markdown
+---
+name: weekly-report
+description: 从本周任务和变更整理项目周报
+---
+
+先查本周已完成的事项，再核对仍在阻塞的任务。按完成、风险、下周计划输出。
+```
+
+选择模型后可以直接提出任务，让模型查看目录并选择 Skill。输入 `$weekly-report 汇总本周任务` 可以明确指定。模型通过 `read_skill` 读取正文和 Skill 目录内的 UTF-8 资料。Skill 的流程可以调用本轮已经接入的 MCP 工具。当前 Skill 支持指令和文本资料，可用工具由 Hala 提供。
+
 ## 架构
 
 ```mermaid
 flowchart TB
     accTitle: Hala 架构
-    accDescr: 浏览器通过 HTTP 和 SSE 连接本机服务。Cordis 运行时装配会话存储和智能体循环。循环调用本地工具，在模型模式下请求 OpenAI。
+    accDescr: 浏览器通过 HTTP 和 SSE 连接本机服务。Cordis 运行时装配会话存储、模型循环、工作区工具、MCP 和 Skill。
     Web["浏览器 · @hala/web<br/>界面组件 · @hala/ui"]
     Server["本机 HTTP 服务<br/>@hala/server"]
     Settings[("模型设置")]
@@ -92,6 +107,8 @@ flowchart TB
     Store[("SQLite · 会话与事件")]
     Adapter["@hala/plugin-openai"]
     Tools["工作区工具"]
+    MCP["@hala/plugin-mcp"]
+    Skills["@hala/plugin-skills"]
 
     Web <-->|"HTTP / SSE<br/>@hala/protocol"| Server
     Server <-->|"读写"| Settings
@@ -100,7 +117,10 @@ flowchart TB
     Runtime --> Loop
     Loop <-->|"模型模式 · 请求决策"| Adapter
     Loop <-->|"工具调用与结果"| Tools
+    Loop <-->|"搜索与调用"| MCP
+    Loop <-->|"按工作区发现与读取"| Skills
     Adapter -->|"Responses 或 Chat Completions"| OpenAI["OpenAI API"]
+    MCP <-->|"stdio 或 Streamable HTTP"| External["MCP Server"]
     Tools -->|"读取资料、创建 Work 交付文件"| Workspace["本地工作区"]
 ```
 
@@ -121,6 +141,8 @@ flowchart TB
 | [`@hala/server`](apps/server)                    | 装配运行时，提供本机 HTTP API、模型配置和事件推送        |
 | [`@hala/core`](packages/core)                    | 定义 Cordis 服务契约，实现智能体循环、工具与会话         |
 | [`@hala/plugin-openai`](packages/plugins/openai) | 实现 OpenAI 模型适配、函数调用映射和连接测试             |
+| [`@hala/plugin-mcp`](packages/plugins/mcp)       | 连接 MCP Server，并按需搜索和调用工具                    |
+| [`@hala/plugin-skills`](packages/plugins/skills) | 发现 Agent Skills，提供按需加载和文本资源读取            |
 | [`@hala/protocol`](packages/protocol)            | 定义客户端和服务端共享的事件、会话快照与配置结构         |
 
 ## 插件开发
@@ -129,6 +151,7 @@ flowchart TB
 
 - `sessions`、`tools`、`loop` 分别替换会话存储、工具集和运行循环。默认实现使用 SQLite、只读工作区工具和固定测试循环。
 - `toolProvider` 可通过 Cordis 增量提供工具。组件提供 `toolProvider` 服务，`forScope({ mode, directory, workspaceId })` 返回当前任务能使用的 `ToolService` 列表。工具按返回顺序合并，基础工具和较早的来源优先处理同名调用。内置模型循环、上下文预览和「可用工具」共用工作区与模式解析。后续标准插件加载器可以通过这个接口提供外部工具。
+- `skillProvider` 随工作区解析可用 Skill，提供名称和简介、显式选择的指令以及 `read_skill` 工具。内置模型循环和上下文预览使用同一套加载规则。
 - `modelProvider` 按模型 ID 和生成设置提供本轮的 `ModelService`。OpenAI 插件为 GPT-6 系列和 GPT-5.6 Luna 使用 Responses API，并提供 Chat Completions 适配。使用 `model` 也可以为模型模式注入单个模型服务。[OpenAI 适配器](packages/plugins/openai/src/index.ts)
 
 安装依赖后，将下面的示例保存为仓库根目录的 `example.ts`，运行 `node example.ts` 即可查看一轮任务的完整事件。

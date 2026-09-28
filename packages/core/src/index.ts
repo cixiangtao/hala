@@ -15,6 +15,8 @@ export {
   type ToolDescription,
   type ToolProvider,
   type ToolScope,
+  type SkillContext,
+  type SkillProvider,
   type SessionStore,
   type Decision,
   type Message,

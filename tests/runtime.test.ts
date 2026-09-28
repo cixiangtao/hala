@@ -814,7 +814,7 @@ test('Cordis 增量工具按工作区和模式接入，并与预览和工具列�
   assert.equal((await fetch(`${url}/api/tools?mode=work&sessionId=${chat}`)).status, 409)
   assert.equal((await fetch(`${url}/api/tools?mode=chat&workspaceId=bad`)).status, 400)
 
-  runtime.analyzeContext({ mode: 'chat', sessionId: chat, model: 'fixture', prompt: '' })
+  await runtime.analyzeContext({ mode: 'chat', sessionId: chat, model: 'fixture', prompt: '' })
   assert.deepEqual(previewed, expectedChat)
   await runtime.start(chat, '查看工作区标签', 'fixture').done
   assert.deepEqual(executed, expectedChat)
@@ -835,7 +835,7 @@ test('Cordis 增量工具按工作区和模式接入，并与预览和工具列�
     'work_marker',
   ]
   assert.deepEqual(
-    runtime.availableTools({ mode: 'work', workspaceId: workspace.id }).map(({ name }) => name),
+    (await runtime.availableTools({ mode: 'work', workspaceId: workspace.id })).map(({ name }) => name),
     expectedWork,
   )
   await runtime.createWork({ taskId, workspaceId: workspace.id, model: 'fixture', prompt: '查看工作区标签' })

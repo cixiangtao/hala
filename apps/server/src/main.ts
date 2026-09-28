@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path'
 import { createRuntime } from '@hala/core'
 import { mcpPlugin } from '@hala/plugin-mcp'
 import { openAIPlugin } from '@hala/plugin-openai'
+import { skillsPlugin } from '@hala/plugin-skills'
 import { webServer } from './http.ts'
 import { openModelSettings } from './model-settings.ts'
 
@@ -18,6 +19,9 @@ const runtime = await createRuntime({
   directory: resolve(root, process.env.HALA_WORKSPACE || 'examples/notes'),
   plugins: {
     modelProvider: openAIPlugin(() => settings.active()),
+    skillProvider: skillsPlugin(
+      process.env.HALA_SKILLS_DIR ? resolve(root, process.env.HALA_SKILLS_DIR) : join(data, 'skills'),
+    ),
     toolProvider: mcpPlugin(
       process.env.HALA_MCP_CONFIG ? resolve(root, process.env.HALA_MCP_CONFIG) : join(data, 'mcp.json'),
       Boolean(process.env.HALA_MCP_CONFIG),

@@ -38,6 +38,17 @@ export interface ToolProvider {
   forScope(scope: ToolScope): readonly ToolService[]
 }
 
+/** Skill instructions and tools visible for a single run or context preview. */
+export interface SkillContext {
+  instructions: string
+  tools: ToolService
+}
+
+/** Discovers configured skills after the session's workspace has been resolved. */
+export interface SkillProvider {
+  forScope(scope: ToolScope, prompt: string): Promise<SkillContext | undefined>
+}
+
 export type Message =
   | { role: 'user' | 'assistant'; text: string }
   | { role: 'request'; calls: ToolRequest[]; text: string }
@@ -48,7 +59,12 @@ export type Decision =
   | { kind: 'answer'; text: string }
 
 export interface ModelService {
-  decide(messages: Message[], tools: ToolDescription[], signal: AbortSignal): Promise<Decision>
+  decide(
+    messages: Message[],
+    tools: ToolDescription[],
+    signal: AbortSignal,
+    contextInstructions?: string,
+  ): Promise<Decision>
   /** Previews the request locally, without invoking the model or executing tools. */
   analyzeContext?(input: ModelContextInput): ContextAnalysis
 }
@@ -77,6 +93,7 @@ export interface LoopInput {
   prompt: string
   history: Message[]
   signal: AbortSignal
+  contextInstructions?: string
 }
 export interface LoopService {
   run(input: LoopInput): AsyncIterable<AgentEvent>
@@ -110,6 +127,7 @@ interface Services {
   sessions: SessionStore
   tools: ToolService
   toolProvider: ToolProvider
+  skillProvider: SkillProvider
   model: ModelService
   modelProvider: ModelProvider
   loop: LoopService
