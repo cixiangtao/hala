@@ -1476,6 +1476,31 @@
     font-size: 13px;
   }
 
+  .ha-language-setting {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--hala-border);
+  }
+
+  .ha-language-setting select {
+    min-height: 36px;
+    padding: 4px 10px;
+    border: 1px solid var(--hala-border);
+    border-radius: var(--hala-radius);
+    background: var(--hala-surface);
+    color: var(--hala-text);
+    font: inherit;
+  }
+
+  .ha-language-setting select:focus-visible {
+    outline: 2px solid var(--hala-focus-ring);
+    outline-offset: 2px;
+  }
+
   .ha-settings-section h3 {
     margin: 0 0 5px;
     font-size: 16px;

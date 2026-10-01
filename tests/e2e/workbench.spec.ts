@@ -31,6 +31,7 @@ const test = baseTest.extend<{ page: Page }>({
     const context = await browser.newContext({
       baseURL: inject('e2eBaseURL'),
       viewport: { width: 1360, height: 850 },
+      locale: 'zh-CN',
     })
     onTestFinished(() => context.close())
     context.setDefaultTimeout(10_000)
@@ -654,3 +655,60 @@ test.concurrent('从设置列表管理连接，并在手机上挑选近期模型
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   expect(remoteCatalogRequests).toBe(0)
 })
+
+baseTest(
+  'switches the workbench language and updates API errors without losing the draft',
+  async ({ onTestFinished }) => {
+    const browserContext = await browser.newContext({
+      baseURL: inject('e2eBaseURL'),
+      locale: 'en-GB',
+      viewport: { width: 1360, height: 850 },
+    })
+    onTestFinished(() => browserContext.close())
+    const page = await browserContext.newPage()
+    await page.goto('/')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(page).toHaveTitle('Hala · Agent workbench')
+    await expect(page.getByRole('heading', { name: 'Start a task' })).toBeVisible()
+    const composer = page.getByRole('textbox', { name: 'Task prompt' })
+    await composer.fill('Read missing file')
+    await page.getByRole('button', { name: 'Send task' }).click()
+    await expect(page.getByText('Tool error: The requested path was not found.')).toBeVisible()
+    await composer.fill('Keep this draft')
+
+    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    const settings = page.getByRole('dialog')
+    await settings.getByRole('button', { name: 'Configure OpenAI' }).click()
+    await settings.getByLabel('API Key').fill('invalid key with spaces')
+    const modelRequest = page.waitForRequest((request) => request.url().endsWith('/api/model-settings/test'))
+    await settings.getByRole('button', { name: 'Test connection' }).click()
+    expect((await modelRequest).headers()['accept-language']).toBe('en')
+    await expect(settings.getByRole('alert')).toHaveText('Invalid API key format.')
+
+    await settings.getByRole('combobox', { name: 'Interface language' }).selectOption('zh-CN')
+    await expect(settings.getByRole('heading', { name: '设置', exact: true })).toBeVisible()
+    await expect(settings.getByRole('alert')).toHaveText('API Key 格式无效。')
+    const chineseRequest = page.waitForRequest((request) =>
+      request.url().endsWith('/api/model-settings/test'),
+    )
+    await settings.getByRole('button', { name: '测试连接' }).click()
+    expect((await chineseRequest).headers()['accept-language']).toBe('zh-CN')
+    await expect(settings.getByRole('alert')).toHaveText('API Key 格式无效。')
+    await settings.getByRole('button', { name: '关闭', exact: true }).click()
+
+    await expect(page.getByRole('textbox', { name: '任务内容' })).toHaveValue('Keep this draft')
+    await expect(page.getByRole('article').getByText('Read missing file', { exact: true })).toBeVisible()
+    await expect(page.getByText('工具错误：找不到指定路径')).toBeVisible()
+    await page.reload()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN')
+    await expect(page.getByText('工具错误：找不到指定路径')).toBeVisible()
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.getByRole('button', { name: '设置', exact: true }).click()
+    const language = settings.getByRole('combobox', { name: '界面语言' })
+    await expect(language).toBeInViewport()
+    await language.selectOption('en')
+    await expect(settings.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  },
+)

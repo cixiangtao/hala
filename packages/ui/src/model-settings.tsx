@@ -1,6 +1,7 @@
+import { useLocale } from './locale.js'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown, Cpu, ExternalLink, Settings } from 'lucide-react'
-import type { ModelSettingsUpdate } from '@hala/protocol'
+import { locales, type Locale, type ModelSettingsUpdate } from '@hala/protocol'
 import { Field, FieldDescription, FieldGroup, FieldLabel } from './components/field.js'
 import { Alert } from './layout.js'
 import { Button, Dialog, Input } from './primitives.js'
@@ -21,32 +22,36 @@ export function SettingsDialog({
   onOpenChange,
   connections,
   initialConnection,
+  onLocaleChange,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   connections: readonly ModelConnection[]
   initialConnection?: string
+  onLocaleChange?: (locale: Locale) => void
 }) {
+  const { t } = useLocale()
   return (
     <Dialog
-      title="设置"
+      title={t('settings')}
       className="ha-settings-dialog"
       open={open}
       onOpenChange={onOpenChange}
       trigger={
-        <Button className="ha-settings-trigger" variant="ghost" aria-label="设置">
+        <Button className="ha-settings-trigger" variant="ghost" aria-label={t('settings')}>
           <Settings data-icon="inline-start" />
-          <span>设置</span>
+          <span>{t('settings')}</span>
         </Button>
       }
     >
       {open && (
         <section className="ha-settings">
+          {onLocaleChange && <LanguagePreference onChange={onLocaleChange} />}
           <div className="ha-settings-section">
-            <h3>模型接入</h3>
-            <p>连接服务商后，在输入框选择模型。</p>
+            <h3>{t('modelConnections')}</h3>
+            <p>{t('modelConnectionsHelp')}</p>
           </div>
-          <ul className="ha-connections" aria-label="模型服务商">
+          <ul className="ha-connections" aria-label={t('providers')}>
             {connections.map((connection) => (
               <ConnectionRow
                 key={connection.id}
@@ -61,16 +66,35 @@ export function SettingsDialog({
   )
 }
 
+function LanguagePreference({ onChange }: { onChange: (locale: Locale) => void }) {
+  const { locale, t } = useLocale()
+  const id = useId()
+  return (
+    <Field className="ha-language-setting">
+      <FieldLabel htmlFor={id}>{t('language')}</FieldLabel>
+      <select
+        id={id}
+        value={locale}
+        onChange={({ target }) => {
+          const selected = locales.find((value) => value === target.value)
+          if (selected) onChange(selected)
+        }}
+      >
+        <option value="zh-CN" lang="zh-CN">
+          简体中文
+        </option>
+        <option value="en" lang="en">
+          English
+        </option>
+      </select>
+    </Field>
+  )
+}
+
 type ConnectionState =
   | { kind: 'loading' }
-  | { kind: 'failed'; message: string }
+  | { kind: 'failed'; error: unknown }
   | { kind: 'ready'; hasApiKey: boolean }
-
-function errorMessage(error: unknown) {
-  return error instanceof Error && !(error instanceof TypeError)
-    ? error.message
-    : '暂时无法连接 Hala 服务，请重试。'
-}
 
 function ConnectionRow({
   connection: { name, keyUrl, load, save, test },
@@ -79,11 +103,12 @@ function ConnectionRow({
   connection: ModelConnection
   initiallyOpen: boolean
 }) {
+  const { t, errorText } = useLocale()
   const [expanded, setExpanded] = useState(initiallyOpen)
   const [state, setState] = useState<ConnectionState>({ kind: 'loading' })
   const [attempt, retry] = useState(0)
   const [busy, setBusy] = useState<'test' | 'save'>()
-  const [notice, setNotice] = useState<{ ok: boolean; text: string }>()
+  const [notice, setNotice] = useState<{ ok: true } | { ok: false; error: unknown }>()
   const [saved, setSaved] = useState(false)
   const [apiKey, setApiKey] = useState('')
   const lifecycle = useRef<AbortController | null>(null)
@@ -101,7 +126,7 @@ function ConnectionRow({
         if (!controller.signal.aborted) setState({ kind: 'ready', hasApiKey })
       },
       (error: unknown) => {
-        if (!controller.signal.aborted) setState({ kind: 'failed', message: errorMessage(error) })
+        if (!controller.signal.aborted) setState({ kind: 'failed', error })
       },
     )
     return () => controller.abort()
@@ -114,13 +139,17 @@ function ConnectionRow({
   const hasApiKey = state.kind === 'ready' && state.hasApiKey
   const status =
     state.kind === 'loading'
-      ? '读取中…'
+      ? t('connectionLoading')
       : state.kind === 'failed'
-        ? '读取失败'
+        ? t('connectionLoadFailed')
         : hasApiKey
-          ? '已配置'
-          : '未配置'
-  const action = expanded ? '收起' : hasApiKey ? '管理' : '配置'
+          ? t('connectionConfigured')
+          : t('connectionMissing')
+  const action = expanded
+    ? t('collapseConnection')
+    : hasApiKey
+      ? t('manageConnection')
+      : t('configureConnection')
   const canSave = Boolean(apiKey.trim())
 
   function toggleConnection() {
@@ -138,7 +167,7 @@ function ConnectionRow({
     try {
       if (action === 'test') {
         await test({ apiKey }, signal)
-        if (!signal.aborted) setNotice({ ok: true, text: '连接成功，可以读取模型列表。' })
+        if (!signal.aborted) setNotice({ ok: true })
       } else {
         await save({ apiKey }, signal)
         if (!signal.aborted) {
@@ -149,7 +178,7 @@ function ConnectionRow({
         }
       }
     } catch (error) {
-      if (!signal.aborted) setNotice({ ok: false, text: errorMessage(error) })
+      if (!signal.aborted) setNotice({ ok: false, error })
     } finally {
       if (!signal.aborted) setBusy(undefined)
     }
@@ -172,7 +201,7 @@ function ConnectionRow({
           className="ha-connection-toggle"
           variant="ghost"
           disabled={Boolean(busy)}
-          aria-label={action + ' ' + name}
+          aria-label={t('connectionAction', { action, name })}
           aria-expanded={expanded}
           aria-controls={contentId}
           onClick={toggleConnection}
@@ -180,12 +209,16 @@ function ConnectionRow({
           {action} <ChevronDown data-icon="inline-end" aria-hidden="true" />
         </Button>
       </div>
-      {saved && <output className="ha-settings-success ha-connection-feedback">{name} 连接已保存。</output>}
+      {saved && (
+        <output className="ha-settings-success ha-connection-feedback">
+          {t('connectionSaved', { name })}
+        </output>
+      )}
       <div id={contentId} className="ha-connection-content" hidden={!expanded}>
-        {expanded && state.kind === 'loading' && <output>正在读取连接配置…</output>}
+        {expanded && state.kind === 'loading' && <output>{t('connectionLoadingDetails')}</output>}
         {expanded && state.kind === 'failed' && (
           <div className="ha-connection-form">
-            <Alert>{state.message}</Alert>
+            <Alert>{errorText(state.error)}</Alert>
             <Button
               variant="outline"
               onClick={() => {
@@ -193,7 +226,7 @@ function ConnectionRow({
                 retry(attempt + 1)
               }}
             >
-              重新读取
+              {t('connectionReload')}
             </Button>
           </div>
         )}
@@ -213,7 +246,7 @@ function ConnectionRow({
                   id={keyId}
                   type="password"
                   value={apiKey}
-                  placeholder={hasApiKey ? '已保存，留空沿用' : '输入 ' + name + ' API Key'}
+                  placeholder={hasApiKey ? t('storedKeyPlaceholder') : t('keyPlaceholder', { name })}
                   autoComplete="off"
                   spellCheck={false}
                   aria-describedby={keyHint}
@@ -226,11 +259,11 @@ function ConnectionRow({
                 />
                 <div className="ha-connection-help">
                   <FieldDescription className="ha-settings-hint" id={keyHint}>
-                    密钥保存在本机。
+                    {t('keyStorageHelp')}
                   </FieldDescription>
                   {keyUrl && (
                     <a className="ha-settings-link" href={keyUrl} target="_blank" rel="noreferrer">
-                      获取 API Key <ExternalLink size={12} aria-hidden="true" />
+                      {t('getApiKey')} <ExternalLink size={12} aria-hidden="true" />
                     </a>
                   )}
                 </div>
@@ -238,9 +271,9 @@ function ConnectionRow({
             </FieldGroup>
             {notice &&
               (notice.ok ? (
-                <output className="ha-settings-success">{notice.text}</output>
+                <output className="ha-settings-success">{t('connectionTestPassed')}</output>
               ) : (
-                <Alert>{notice.text}</Alert>
+                <Alert>{errorText(notice.error)}</Alert>
               ))}
             <div className="ha-settings-actions">
               <Button
@@ -248,10 +281,10 @@ function ConnectionRow({
                 disabled={(!hasApiKey && !canSave) || Boolean(busy)}
                 onClick={() => void submit('test')}
               >
-                {busy === 'test' ? '正在测试…' : '测试连接'}
+                {busy === 'test' ? t('connectionTesting') : t('connectionTest')}
               </Button>
               <Button type="submit" disabled={!canSave || Boolean(busy)}>
-                {busy === 'save' ? '正在保存…' : '保存连接'}
+                {busy === 'save' ? t('connectionSaving') : t('connectionSave')}
               </Button>
             </div>
           </form>

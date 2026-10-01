@@ -1,9 +1,9 @@
+import { useLocale } from './locale.js'
 import { cn } from 'cn'
 import { ChevronDown, Check, Code2, ListTree, Terminal, CircleAlert } from 'lucide-react'
-import type { Run, ToolRequest } from '@hala/protocol'
+import { eventText, toolDescription, type Run, type ToolRequest, type ToolSummary } from '@hala/protocol'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './components/collapsible.js'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/tabs.js'
-import { statusText } from './conversation.js'
 
 export function ToolCallDetails({
   call,
@@ -14,6 +14,7 @@ export function ToolCallDetails({
   result?: string
   failed?: boolean
 }) {
+  const { t } = useLocale()
   let args = call.args
   try {
     args = JSON.stringify(JSON.parse(args), null, 2)
@@ -26,34 +27,36 @@ export function ToolCallDetails({
         <Terminal size={14} />
         <code title={call.name}>{call.name}</code>
         <span className={cn(failed && 'ha-failure')}>
-          {failed ? '失败' : result === undefined ? '运行中' : '完成'}
+          {failed ? t('error') : result === undefined ? t('running') : t('toolComplete')}
         </span>
         <ChevronDown size={14} />
       </CollapsibleTrigger>
       <CollapsibleContent className="ha-tool-body">
-        <b>参数</b>
+        <b>{t('toolArguments')}</b>
         <pre>{args}</pre>
-        <b>返回值</b>
-        <pre>{result ?? '等待返回…'}</pre>
+        <b>{t('toolResult')}</b>
+        <pre>{result ?? t('waitingForTool')}</pre>
       </CollapsibleContent>
     </Collapsible>
   )
 }
 export function RunTimeline({ run }: { run?: Run }) {
+  const { locale, t } = useLocale()
   if (!run)
     return (
       <div className="ha-trace-empty">
         <ListTree size={28} />
-        <h3>等待首次运行</h3>
-        <p>发送任务后，在这里查看步骤、工具参数和返回值。</p>
+        <h3>{t('waitingForRun')}</h3>
+        <p>{t('traceEmpty')}</p>
       </div>
     )
+  const steps = run.events.filter((event) => event.kind === 'step').length
   return (
     <div className="ha-timeline">
       <div className="ha-trace-status" data-status={run.status}>
         <i className="ha-dot" />
-        {statusText[run.status]}
-        <span>{run.events.filter((e) => e.kind === 'step').length} 个步骤</span>
+        {t(run.status)}
+        <span>{steps === 1 ? t('traceOneStep') : t('traceSteps', { count: steps })}</span>
       </div>
       <ol>
         {run.events.map((e, i) => {
@@ -65,7 +68,7 @@ export function RunTimeline({ run }: { run?: Run }) {
                 <li key={call.id}>
                   <ToolCallDetails
                     call={call}
-                    result={result?.kind === 'result' ? result.text : undefined}
+                    result={result?.kind === 'result' ? eventText(result, locale) : undefined}
                     failed={result?.kind === 'result' && result.failed}
                   />
                 </li>
@@ -76,15 +79,15 @@ export function RunTimeline({ run }: { run?: Run }) {
               {e.kind === 'answer' ? (
                 <>
                   <Check size={14} />
-                  返回最终回答
+                  {t('finalAnswer')}
                 </>
               ) : e.kind === 'error' ? (
                 <>
                   <CircleAlert size={14} />
-                  {e.text}
+                  {eventText(e, locale)}
                 </>
               ) : (
-                e.text
+                eventText(e, locale)
               )}
             </li>
           )
@@ -103,11 +106,12 @@ export function Inspector({
   onViewChange,
 }: {
   run?: Run
-  tools: readonly { name: string; description: string }[]
+  tools: readonly ToolSummary[]
   toolsStatus?: string
   view?: InspectorView
   onViewChange?: (view: InspectorView) => void
 }) {
+  const { locale, t } = useLocale()
   return (
     <Tabs
       className="ha-inspector"
@@ -117,9 +121,9 @@ export function Inspector({
         if (nextView === 'trace' || nextView === 'tools') onViewChange?.(nextView)
       }}
     >
-      <TabsList className="ha-tabs" aria-label="运行详情视图" activateOnFocus>
-        <TabsTrigger value="trace">执行轨迹</TabsTrigger>
-        <TabsTrigger value="tools">可用工具</TabsTrigger>
+      <TabsList className="ha-tabs" aria-label={t('detailsView')} activateOnFocus>
+        <TabsTrigger value="trace">{t('trace')}</TabsTrigger>
+        <TabsTrigger value="tools">{t('availableTools')}</TabsTrigger>
       </TabsList>
       <TabsContent value="trace">
         <RunTimeline key={run?.id} run={run} />
@@ -130,14 +134,14 @@ export function Inspector({
             <output>{toolsStatus}</output>
           </div>
         ) : (
-          <ul aria-label="可用工具" className="ha-tools">
+          <ul aria-label={t('availableTools')} className="ha-tools">
             {tools.map((tool) => (
               <li key={tool.name}>
                 <div>
                   <Code2 size={15} />
                   <code>{tool.name}</code>
                 </div>
-                <p>{tool.description}</p>
+                <p>{toolDescription(tool, locale)}</p>
               </li>
             ))}
           </ul>

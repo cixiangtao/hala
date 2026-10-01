@@ -14,9 +14,11 @@ import type {
   Workspace,
   WorkRequest,
 } from '@hala/protocol'
-import { isReasoningEffort } from '@hala/protocol'
+import { isReasoningEffort, LocalizedError, type Locale } from '@hala/protocol'
 import {
   ThemeScope,
+  LocaleScope,
+  useLocale,
   Navigation,
   ModeSwitch,
   SessionList,
@@ -40,8 +42,8 @@ import '@hala/ui/styles.css'
 import { api, applyChange } from './api'
 import { openAIModels } from './model-catalog'
 import { useContextPreview } from './context-preview'
+import { loadLocale, saveLocale, setDocumentLocale } from './locale'
 
-const message = (e: unknown) => (e instanceof Error ? e.message : '服务连接失败')
 const effortPreferenceKey = 'hala.reasoningEfforts'
 
 interface Route {
@@ -78,6 +80,22 @@ async function testModelSettings(draft: ModelSettingsUpdate, signal: AbortSignal
 }
 
 function App() {
+  const [locale, setLocale] = useState(initialLocale)
+  return (
+    <LocaleScope locale={locale}>
+      <Workbench
+        onLocaleChange={(next) => {
+          saveLocale(next)
+          setDocumentLocale(next)
+          setLocale(next)
+        }}
+      />
+    </LocaleScope>
+  )
+}
+
+function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => void }) {
+  const { t, errorText } = useLocale()
   const [info, setInfo] = useState<RuntimeInfo>()
   const [settings, setSettings] = useState<'connections' | 'openai' | null>(null)
   const loadModelSettings = useCallback(async (signal: AbortSignal) => {
@@ -114,8 +132,8 @@ function App() {
   const [navOpen, setNav] = useState(false),
     [detailOpen, setDetail] = useState(false)
   const [detailView, setDetailView] = useState<InspectorView>('trace')
-  const [toolList, setToolList] = useState<{ route: string; tools: RuntimeInfo['tools']; error?: string }>()
-  const [error, setError] = useState(''),
+  const [toolList, setToolList] = useState<{ route: string; tools: RuntimeInfo['tools']; error?: unknown }>()
+  const [error, setError] = useState<unknown>(),
     [streamError, setStreamError] = useState(false),
     [sending, setSending] = useState<'chat' | 'work'>()
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -134,7 +152,7 @@ function App() {
     setRoute(to)
     setSession(undefined)
     select(undefined)
-    setError('')
+    setError(undefined)
     setStreamError(false)
     setNav(false)
     setDetail(false)
@@ -152,7 +170,7 @@ function App() {
         setInfo(data)
         setItems(list)
       })
-      .catch((e) => setError(message(e)))
+      .catch((e) => setError(e))
     const pop = () => navigate(readRoute(), false)
     addEventListener('popstate', pop)
     return () => removeEventListener('popstate', pop)
@@ -177,7 +195,7 @@ function App() {
       }
     }
     void open().catch((e) => {
-      if (!disposed) setError(message(e))
+      if (!disposed) setError(e)
     })
     return () => {
       disposed = true
@@ -198,7 +216,7 @@ function App() {
         if (!controller.signal.aborted) setToolList({ route: toolRoute, tools })
       })
       .catch((e) => {
-        if (!controller.signal.aborted) setToolList({ route: toolRoute, tools: [], error: message(e) })
+        if (!controller.signal.aborted) setToolList({ route: toolRoute, tools: [], error: e })
       })
     return () => controller.abort()
   }, [detailOpen, detailView, sessionReady, toolRoute])
@@ -209,7 +227,7 @@ function App() {
       const list = await api<SessionSummary[]>('sessions')
       if (version === listVersion.current) setItems(list)
     } catch (e) {
-      setError(message(e))
+      setError(e)
     }
   }
   const running = session?.runs.find((r) => r.status === 'running')
@@ -234,7 +252,7 @@ function App() {
     }))
   }
   async function pickWorkspace(signal: AbortSignal) {
-    if (inFlight.current) throw new Error('请等当前操作完成再选择文件夹。')
+    if (inFlight.current) throw new LocalizedError({ code: 'WORKSPACE_OPERATION_PENDING' })
     const origin = active.current
     inFlight.current = true
     setRegisteringWorkspace(true)
@@ -258,14 +276,14 @@ function App() {
   function readyForWork() {
     if (model) return true
     if (!modelsConfigured) setSettings('openai')
-    else setError('请先在输入框下方选择 Work 使用的模型。')
+    else setError(new LocalizedError({ code: 'WORK_MODEL_SELECTION_REQUIRED' }))
     return false
   }
   async function send(text: string) {
     if (inFlight.current || running || (mode === 'work' && !readyForWork())) return
     inFlight.current = true
     setSending(mode)
-    setError('')
+    setError(undefined)
     const origin = active.current
     try {
       const target =
@@ -280,7 +298,7 @@ function App() {
       }
       await refreshList()
     } catch (e) {
-      if (active.current === origin) setError(message(e))
+      if (active.current === origin) setError(e)
     } finally {
       inFlight.current = false
       setSending(undefined)
@@ -297,7 +315,7 @@ function App() {
     workAttempt.current = { key, taskId }
     inFlight.current = true
     setSending('work')
-    setError('')
+    setError(undefined)
     try {
       const { sessionId, ...details } =
         'sessionId' in input ? input : { sessionId: undefined, ...input, workspaceId: selectedWorkspaceId }
@@ -309,7 +327,7 @@ function App() {
       if (active.current === origin) navigate({ mode: 'work', id: task.sessionId })
       await refreshList()
     } catch (e) {
-      if (active.current === origin) setError(message(e))
+      if (active.current === origin) setError(e)
     } finally {
       inFlight.current = false
       setSending(undefined)
@@ -325,8 +343,7 @@ function App() {
     void refreshList()
   }
   function stopRun() {
-    if (running)
-      void api('sessions/' + id + '/runs/' + running.id + '/cancel', {}).catch((e) => setError(message(e)))
+    if (running) void api('sessions/' + id + '/runs/' + running.id + '/cancel', {}).catch((e) => setError(e))
   }
   function inspect(run: string) {
     setDetail(!detailOpen || current?.id !== run || detailView !== 'trace')
@@ -376,6 +393,7 @@ function App() {
           <SettingsDialog
             open={settings !== null}
             onOpenChange={(open) => setSettings(open ? 'connections' : null)}
+            onLocaleChange={onLocaleChange}
             initialConnection={settings === 'openai' ? 'openai' : undefined}
             connections={[
               {
@@ -396,7 +414,13 @@ function App() {
           <Inspector
             run={current}
             tools={scopedTools?.tools ?? []}
-            toolsStatus={scopedTools ? scopedTools.error : '正在读取可用工具…'}
+            toolsStatus={
+              scopedTools
+                ? scopedTools.error === undefined
+                  ? undefined
+                  : errorText(scopedTools.error)
+                : t('loadingTools')
+            }
             view={detailView}
             onViewChange={setDetailView}
           />
@@ -405,16 +429,18 @@ function App() {
         title={
           mode === 'work'
             ? id
-              ? 'Work 任务'
-              : '新建任务'
-            : (session?.runs[0]?.prompt ?? (empty ? '新会话' : '会话'))
+              ? t('workTask')
+              : t('newTask')
+            : (session?.runs[0]?.prompt ?? (empty ? t('newConversation') : t('conversation')))
         }
         navOpen={navOpen}
         onNavChange={setNav}
         detailOpen={detailOpen}
         onDetailChange={setDetail}
       >
-        {(error || streamError) && <Alert>{error || '实时连接中断，正在恢复…'}</Alert>}
+        {(error !== undefined || streamError) && (
+          <Alert>{error === undefined ? t('streamReconnecting') : errorText(error)}</Alert>
+        )}
         <ConversationPane
           intro={
             empty ? (
@@ -445,13 +471,7 @@ function App() {
           composer={
             <Composer
               value={draft}
-              placeholder={
-                inWorkTask
-                  ? '追问结果，或补充下一步要求…'
-                  : mode === 'work'
-                    ? '描述交付物、资料和文件名…'
-                    : undefined
-              }
+              placeholder={inWorkTask ? t('workFollowUp') : mode === 'work' ? t('workPrompt') : undefined}
               onChange={setDraft}
               disabled={blocked}
               contextControl={<ContextPreview state={context.state} onRetry={context.retry} />}
@@ -504,11 +524,13 @@ function App() {
               }
             />
           ) : !empty && !error ? (
-            <output className="ha-conversation-state">正在读取会话…</output>
+            <output className="ha-conversation-state">{t('loadingConversation')}</output>
           ) : null}
         </ConversationPane>
       </SplitLayout>
     </ThemeScope>
   )
 }
+const initialLocale = loadLocale()
+setDocumentLocale(initialLocale)
 createRoot(document.getElementById('root')!).render(<App />)

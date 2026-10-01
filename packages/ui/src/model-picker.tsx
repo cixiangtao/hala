@@ -1,3 +1,4 @@
+import { useLocale, type CopyKey } from './locale.js'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ArrowLeft, Check, ChevronDown, Cpu, Plus, Search, Settings, Terminal } from 'lucide-react'
 import { isModelId, type ReasoningEffort } from '@hala/protocol'
@@ -19,8 +20,6 @@ interface ModelPickerProps {
   onChange: (model: string | null) => void
   onConfigure?: () => void
 }
-
-const localMode = '本地测试模式'
 
 function moveOptionFocus(event: KeyboardEvent<HTMLButtonElement>, beforeFirst?: () => void) {
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
@@ -44,23 +43,28 @@ export function ModelPicker({
   reasoningEffort?: ReasoningEffort
   onReasoningEffortChange?: (value?: ReasoningEffort) => void
 }) {
+  const { t } = useLocale()
   const [open, setOpen] = useState(false)
   const selected = models.find(({ id }) => id === value)
-  const label = selected?.label ?? value ?? localMode
+  const label = selected?.label ?? value ?? t('localMode')
   const efforts = selected?.reasoningEfforts
   const effort = reasoningEffort && efforts?.includes(reasoningEffort) ? reasoningEffort : undefined
-  const effortLabel = effort ? effortLabels[effort] : '默认'
+  const effortLabel = effort ? t(effortLabels[effort]) : t('defaultEffort')
   const showEffort = configured && efforts && efforts.length > 0 && onReasoningEffortChange
   return (
     <Popover
-      label="模型与推理"
+      label={t('modelAndReasoning')}
       open={open}
       onOpenChange={setOpen}
       trigger={
         <Button
           className="ha-model-trigger"
           variant="ghost"
-          aria-label={'选择模型，当前 ' + label + (showEffort ? '，推理强度 ' + effortLabel : '')}
+          aria-label={
+            showEffort
+              ? t('chooseModelCurrentEffort', { model: label, effort: effortLabel })
+              : t('chooseModelCurrent', { model: label })
+          }
           title={value ?? label}
         >
           {value ? (
@@ -110,14 +114,14 @@ export function ModelPicker({
   )
 }
 
-const effortLabels: Record<ReasoningEffort, string> = {
-  none: '关闭',
-  minimal: '最小',
-  low: '低',
-  medium: '中',
-  high: '高',
-  xhigh: '极高',
-  max: '最高',
+const effortLabels: Record<ReasoningEffort, CopyKey> = {
+  none: 'effortOff',
+  minimal: 'effortMinimal',
+  low: 'effortLow',
+  medium: 'effortMedium',
+  high: 'effortHigh',
+  xhigh: 'effortExtraHigh',
+  max: 'effortMax',
 }
 
 function ReasoningSlider({
@@ -129,15 +133,16 @@ function ReasoningSlider({
   options: readonly ReasoningEffort[]
   onChange: (value?: ReasoningEffort) => void
 }) {
+  const { t } = useLocale()
   const steps = [undefined, ...options]
   const current = steps.indexOf(value)
   const labelFor = (index: number) => {
     const effort = steps[index]
-    return effort ? effortLabels[effort] : '默认'
+    return effort ? t(effortLabels[effort]) : t('defaultEffort')
   }
   return (
     <div className="ha-reasoning">
-      <div className="ha-reasoning-title">推理强度</div>
+      <div className="ha-reasoning-title">{t('reasoningEffort')}</div>
       <Slider
         value={current}
         min={0}
@@ -145,7 +150,7 @@ function ReasoningSlider({
         step={1}
         thumbAlignment="center"
         style={{ paddingInline: `${50 / steps.length}%` }}
-        getAriaLabel={() => '推理强度'}
+        getAriaLabel={() => t('reasoningEffort')}
         getAriaValueText={(_, index) => labelFor(index)}
         onValueChange={(index) => {
           if (typeof index === 'number') onChange(steps[index])
@@ -178,6 +183,7 @@ function ModelOptions({
   onConfigure,
   reasoning,
 }: ModelPickerProps & { reasoning?: ReactNode }) {
+  const { t } = useLocale()
   const [search, setSearch] = useState('')
   const [searching, setSearching] = useState(false)
   const [custom, setCustom] = useState(false)
@@ -232,8 +238,8 @@ function ModelOptions({
           <Input
             ref={input}
             type="search"
-            aria-label="搜索模型"
-            placeholder="按名称或 ID 搜索"
+            aria-label={t('searchModels')}
+            placeholder={t('searchModelPlaceholder')}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             onKeyDown={onSearchKey}
@@ -241,11 +247,11 @@ function ModelOptions({
         </div>
       ) : (
         <div className="ha-model-menu-head">
-          <span>模型与推理</span>
+          <span>{t('modelAndReasoning')}</span>
           {configured && (
             <IconButton
               ref={searchToggle}
-              label="搜索模型"
+              label={t('searchModels')}
               className="ha-model-search-toggle"
               variant="ghost"
               onClick={() => setSearching(true)}
@@ -263,7 +269,7 @@ function ModelOptions({
       {reasoning}
       {configured ? (
         <div className="ha-model-results">
-          <ul ref={options} className="ha-model-options" aria-label="可选模型">
+          <ul ref={options} className="ha-model-options" aria-label={t('availableModels')}>
             {visible.map(({ id, label }) => (
               <li key={id}>
                 <Button
@@ -282,10 +288,10 @@ function ModelOptions({
               </li>
             ))}
           </ul>
-          {visible.length === 0 && <p className="ha-model-message">没有匹配的预设模型。</p>}
+          {visible.length === 0 && <p className="ha-model-message">{t('noModelMatches')}</p>}
         </div>
       ) : (
-        <p className="ha-model-message">连接 OpenAI 后即可选择模型。</p>
+        <p className="ha-model-message">{t('connectToChooseModel')}</p>
       )}
       <div className="ha-model-footer">
         <Button
@@ -294,16 +300,16 @@ function ModelOptions({
           aria-pressed={value === null}
           onClick={() => onChange(null)}
         >
-          <Terminal data-icon="inline-start" aria-hidden="true" /> <span>{localMode}</span>
+          <Terminal data-icon="inline-start" aria-hidden="true" /> <span>{t('localMode')}</span>
           {value === null && <Check data-icon="inline-end" aria-hidden="true" />}
         </Button>
         {configured ? (
           <Button className="ha-model-option ha-model-extra" variant="ghost" onClick={() => setCustom(true)}>
-            <Plus data-icon="inline-start" aria-hidden="true" /> <span>其他模型 ID</span>
+            <Plus data-icon="inline-start" aria-hidden="true" /> <span>{t('otherModelId')}</span>
           </Button>
         ) : onConfigure ? (
           <Button className="ha-model-option ha-model-extra" variant="ghost" onClick={onConfigure}>
-            <Settings data-icon="inline-start" aria-hidden="true" /> <span>打开模型接入</span>
+            <Settings data-icon="inline-start" aria-hidden="true" /> <span>{t('openModelConnections')}</span>
           </Button>
         ) : null}
       </div>
@@ -320,6 +326,7 @@ function CustomModel({
   onBack: () => void
   onChoose: (model: string) => void
 }) {
+  const { t } = useLocale()
   const [input, setInput] = useState(initial)
   const field = useRef<HTMLInputElement>(null)
   const id = useId()
@@ -331,10 +338,10 @@ function CustomModel({
   return (
     <FieldGroup className="ha-model-menu ha-model-custom">
       <Button className="ha-model-extra" variant="ghost" onClick={onBack}>
-        <ArrowLeft data-icon="inline-start" /> 返回模型列表
+        <ArrowLeft data-icon="inline-start" /> {t('backToModels')}
       </Button>
       <Field>
-        <FieldLabel htmlFor={id}>OpenAI 模型 ID</FieldLabel>
+        <FieldLabel htmlFor={id}>{t('openAiModelId')}</FieldLabel>
         <Input
           ref={field}
           id={id}
@@ -348,11 +355,11 @@ function CustomModel({
           autoComplete="off"
           spellCheck={false}
           maxLength={200}
-          placeholder="例如 gpt-6.2-sol"
+          placeholder={t('modelIdExample')}
         />
       </Field>
       <Button className="ha-model-confirm" disabled={!valid} onClick={() => onChoose(model)}>
-        使用模型
+        {t('useModel')}
       </Button>
     </FieldGroup>
   )

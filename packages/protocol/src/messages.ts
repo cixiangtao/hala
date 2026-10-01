@@ -47,6 +47,10 @@ const messages = {
     '无法打开此目录，请检查路径和访问权限。',
     'Cannot open this folder. Check its path and permissions.',
   ],
+  WORKSPACE_OPERATION_PENDING: [
+    '请等当前操作完成再选择文件夹。',
+    'Wait for the current operation to finish before choosing a folder.',
+  ],
   WORKSPACE_PICK_BUSY: ['请先完成已打开的文件夹选择。', 'Finish choosing a folder in the open picker first.'],
   WORKSPACE_PICK_UNSUPPORTED: [
     '系统文件夹选择目前仅支持 macOS。',
@@ -64,6 +68,10 @@ const messages = {
   WORK_UNSUPPORTED: [
     '当前会话存储不支持 Work 任务。',
     'The current session store does not support Work tasks.',
+  ],
+  WORK_MODEL_SELECTION_REQUIRED: [
+    '请先在输入框下方选择 Work 使用的模型。',
+    'Choose a model below the composer to use Work.',
   ],
   WORK_MODEL_REQUIRED: ['Work 需要已配置的模型。', 'Configure a model to use Work.'],
   WORK_CREATE_FAILED: ['Work 任务未能创建，请重试。', 'Could not create the Work task. Try again.'],

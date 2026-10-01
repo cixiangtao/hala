@@ -1,5 +1,6 @@
 import './styles.css'
 export * from './primitives.js'
+export { LocaleScope, copyFor, useLocale } from './locale.js'
 export * from './conversation.js'
 export * from './layout.js'
 export * from './trace.js'

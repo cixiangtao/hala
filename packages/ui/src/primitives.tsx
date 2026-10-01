@@ -1,3 +1,4 @@
+import { useLocale } from './locale.js'
 import {
   createContext,
   useContext,
@@ -133,6 +134,7 @@ export function Dialog({
   side?: 'left' | 'right' | 'center'
   className?: string
 }) {
+  const { t } = useLocale()
   const portalContainer = useContext(PortalTarget)
   const triggerRef = useRef<HTMLButtonElement>(null)
   // Controlled sheets can open from a message as well as from their header trigger.
@@ -142,7 +144,7 @@ export function Dialog({
     portalContainer,
     showCloseButton: false,
   }
-  const closeButton = <IconButton label="关闭" variant="ghost" />
+  const closeButton = <IconButton label={t('close')} variant="ghost" />
 
   return side === 'center' ? (
     <Modal open={open} onOpenChange={onOpenChange}>

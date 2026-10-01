@@ -1,3 +1,4 @@
+import { useLocale } from './locale.js'
 import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, Folder, FolderOpen } from 'lucide-react'
 import type { Workspace } from '@hala/protocol'
@@ -20,19 +21,20 @@ export function WorkspacePicker({
   onChange: (id: string) => void
   onPick: (signal: AbortSignal) => Promise<boolean>
 }) {
+  const { t, errorText } = useLocale()
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<unknown>()
   const request = useRef<AbortController>(null)
   const current = workspaces.find(({ id }) => id === value)
-  const label = value === defaultId ? '默认工作区' : (current?.name ?? '工作区')
+  const label = value === defaultId ? t('defaultWorkspace') : (current?.name ?? t('workspace'))
   const options = workspaces.toSorted((a, b) => Number(b.id === defaultId) - Number(a.id === defaultId))
 
   useEffect(() => () => request.current?.abort(), [])
 
   function close() {
     setOpen(false)
-    setError('')
+    setError(undefined)
   }
 
   async function pick() {
@@ -40,13 +42,12 @@ export function WorkspacePicker({
     const controller = new AbortController()
     request.current = controller
     setPending(true)
-    setError('')
+    setError(undefined)
     try {
       const selected = await onPick(controller.signal)
       if (selected && !controller.signal.aborted) close()
     } catch (error) {
-      if (!controller.signal.aborted)
-        setError(error instanceof Error ? error.message : '无法选择工作区，请重试。')
+      if (!controller.signal.aborted) setError(error)
     } finally {
       request.current = null
       if (!controller.signal.aborted) setPending(false)
@@ -55,7 +56,7 @@ export function WorkspacePicker({
 
   return (
     <Popover
-      label="选择工作区"
+      label={t('chooseWorkspace')}
       open={open && !disabled}
       onOpenChange={(next) => {
         if (next) setOpen(true)
@@ -65,7 +66,7 @@ export function WorkspacePicker({
         <Button
           className="ha-workspace-trigger"
           variant="outline"
-          aria-label={'选择工作区，当前 ' + label}
+          aria-label={t('chooseWorkspaceCurrent', { label })}
           title={current?.directory}
           disabled={disabled}
         >
@@ -76,7 +77,7 @@ export function WorkspacePicker({
       }
     >
       <div className="ha-workspace-menu">
-        <ul className="ha-workspace-options" aria-label="可选工作区">
+        <ul className="ha-workspace-options" aria-label={t('availableWorkspaces')}>
           {options.map(({ id, name, directory }) => (
             <li key={id}>
               <Button
@@ -91,7 +92,7 @@ export function WorkspacePicker({
                 }}
               >
                 <span>
-                  <strong>{id === defaultId ? '默认工作区' : name}</strong>
+                  <strong>{id === defaultId ? t('defaultWorkspace') : name}</strong>
                   <small>{directory}</small>
                 </span>
                 {id === value && <Check data-icon="inline-end" />}
@@ -100,7 +101,7 @@ export function WorkspacePicker({
           ))}
         </ul>
         <div className="ha-workspace-add">
-          {error && <Alert>{error}</Alert>}
+          {error !== undefined && <Alert>{errorText(error, t('workspacePickFailed'))}</Alert>}
           <Button
             className="ha-workspace-add-trigger"
             variant="ghost"
@@ -108,9 +109,9 @@ export function WorkspacePicker({
             onClick={() => void pick()}
           >
             <FolderOpen data-icon="inline-start" />
-            选择文件夹…
+            {t('chooseFolder')}
           </Button>
-          {pending && <output className="ha-workspace-pending">正在等待系统文件夹选择…</output>}
+          {pending && <output className="ha-workspace-pending">{t('waitingForFolder')}</output>}
         </div>
       </div>
     </Popover>

@@ -1,20 +1,27 @@
-import type { Change, Run, Session } from '@hala/protocol'
+import {
+  isMessageCode,
+  LocalizedError,
+  preferredLocale,
+  type ApiErrorBody,
+  type Change,
+  type Run,
+  type Session,
+} from '@hala/protocol'
 
 export async function api<T>(route: string, body?: unknown, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(
-    '/api/' + route,
-    body === undefined
-      ? { signal }
-      : {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-          signal,
-        },
-  )
+  const headers = new Headers({ 'Accept-Language': preferredLocale([document.documentElement.lang]) })
+  if (body !== undefined) headers.set('Content-Type', 'application/json')
+  const response = await fetch('/api/' + route, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal,
+  })
   if (!response.ok) {
-    const data = (await response.json().catch(() => null)) as { error?: string } | null
-    throw new Error(data?.error ?? '服务暂时不可用')
+    const data = (await response.json().catch(() => null)) as Partial<ApiErrorBody> | null
+    if (data && isMessageCode(data.code)) throw new LocalizedError({ code: data.code, params: data.params })
+    if (typeof data?.error === 'string') throw new Error(data.error)
+    throw new LocalizedError({ code: 'REQUEST_FAILED' })
   }
   return response.json() as Promise<T>
 }

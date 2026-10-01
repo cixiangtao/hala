@@ -1,3 +1,4 @@
+import { useLocale, type UiCopy } from './locale.js'
 import { useCallback, useId, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   AlertCircle,
@@ -32,6 +33,7 @@ export function Navigation({
   workspace?: string
   mode?: Mode
 }) {
+  const { t } = useLocale()
   return (
     <div className="ha-nav">
       <div className="ha-brand">
@@ -41,13 +43,13 @@ export function Navigation({
       <div className="ha-nav-body">
         <Button className="ha-new" variant="outline" onClick={onNew}>
           <SquarePen data-icon="inline-start" />
-          {mode === 'work' ? '新建 Work 任务' : '新建会话'}
+          {mode === 'work' ? t('newWork') : t('newConversation')}
         </Button>
         {workspace && (
-          <div className="ha-nav-workspace" title={'工作区 ' + workspace}>
+          <div className="ha-nav-workspace" title={t('workspaceName', { workspace })}>
             <Folder size={17} aria-hidden="true" />
             <div>
-              <span>工作区</span>
+              <span>{t('workspace')}</span>
               <strong>{workspace}</strong>
             </div>
           </div>
@@ -55,9 +57,9 @@ export function Navigation({
         {children}
       </div>
       <div className="ha-nav-foot">
-        <Button variant="ghost" onClick={onTheme} aria-label="切换主题">
+        <Button variant="ghost" onClick={onTheme} aria-label={t('switchTheme')}>
           {theme === 'light' ? <Moon data-icon="inline-start" /> : <Sun data-icon="inline-start" />}
-          {theme === 'light' ? '深色外观' : '浅色外观'}
+          {theme === 'light' ? t('darkAppearance') : t('lightAppearance')}
         </Button>
       </div>
     </div>
@@ -72,6 +74,7 @@ interface RecordGroup {
 }
 
 function recordGroups(
+  t: UiCopy,
   items: SessionSummary[],
   workspaces?: Workspace[],
   defaultWorkspaceId?: string,
@@ -85,10 +88,10 @@ function recordGroups(
   const recent = new Date(today)
   recent.setDate(today.getDate() - 6)
   const dates = [
-    { key: 'today', title: '今天', since: today.getTime(), items: [] as SessionSummary[] },
-    { key: 'yesterday', title: '昨天', since: yesterday.getTime(), items: [] as SessionSummary[] },
-    { key: 'recent', title: '最近 7 天', since: recent.getTime(), items: [] as SessionSummary[] },
-    { key: 'earlier', title: '更早', since: -Infinity, items: [] as SessionSummary[] },
+    { key: 'today', title: t('today'), since: today.getTime(), items: [] as SessionSummary[] },
+    { key: 'yesterday', title: t('yesterday'), since: yesterday.getTime(), items: [] as SessionSummary[] },
+    { key: 'recent', title: t('recent'), since: recent.getTime(), items: [] as SessionSummary[] },
+    { key: 'earlier', title: t('earlier'), since: -Infinity, items: [] as SessionSummary[] },
   ]
   const byId = new Map(workspaces.map((workspace) => [workspace.id, workspace]))
   const byWorkspace = new Map<string, RecordGroup>()
@@ -121,14 +124,15 @@ export function SessionList({
   workspaces?: Workspace[]
   defaultWorkspaceId?: string
 }) {
+  const { t } = useLocale()
   const [searchLabel, listLabel, emptyLabel] =
     mode === 'work'
-      ? ['搜索任务', '任务记录', '创建后的 Work 任务会出现在这里。']
-      : ['搜索会话', '会话记录', '发起任务后，会话将保存在这里。']
+      ? [t('searchWork'), t('workHistory'), t('workHistoryEmpty')]
+      : [t('searchConversations'), t('chatHistory'), t('chatHistoryEmpty')]
   const [query, setQuery] = useState('')
   const filter = query.trim().toLowerCase()
   const filtered = items.filter((item) => item.title.toLowerCase().includes(filter))
-  const groups = recordGroups(filtered, workspaces, defaultWorkspaceId)
+  const groups = recordGroups(t, filtered, workspaces, defaultWorkspaceId)
   return (
     <div className="ha-session-list">
       <div className="ha-search">
@@ -161,7 +165,7 @@ export function SessionList({
                 onClick={() => onSelect(item.id)}
               >
                 {item.mode === 'work' || item.work ? (
-                  <BriefcaseBusiness data-icon="inline-start" aria-label="Work 任务" />
+                  <BriefcaseBusiness data-icon="inline-start" aria-label={t('workTask')} />
                 ) : (
                   <MessageSquare data-icon="inline-start" aria-hidden="true" />
                 )}
@@ -169,14 +173,14 @@ export function SessionList({
                 {item.status === 'running' && (
                   <>
                     <i className="ha-dot" aria-hidden="true" />
-                    <span className="ha-sr-only">运行中</span>
+                    <span className="ha-sr-only">{t('running')}</span>
                   </>
                 )}
               </Button>
             ))}
           </div>
         ))}
-        {!filtered.length && <p className="ha-muted">{filter ? '没有匹配的记录' : emptyLabel}</p>}
+        {!filtered.length && <p className="ha-muted">{filter ? t('noHistoryMatches') : emptyLabel}</p>}
       </nav>
     </div>
   )
@@ -192,8 +196,9 @@ export function ModeSwitch({
   workEnabled?: boolean
   onChange: (mode: Mode) => void
 }) {
+  const { t } = useLocale()
   return (
-    <nav className="ha-mode-switch" aria-label="工作模式">
+    <nav className="ha-mode-switch" aria-label={t('workMode')}>
       <Button variant="ghost" size="sm" aria-pressed={mode === 'chat'} onClick={() => onChange('chat')}>
         Chat
       </Button>
@@ -251,31 +256,37 @@ export function SplitLayout({
   navOpen: boolean
   onNavChange: (open: boolean) => void
 }) {
+  const { t } = useLocale()
   const mobile = useMediaQuery('(max-width: 719px)')
   const dockDetails = useMediaQuery('(min-width: 1080px)')
   const [navCollapsed, setNavCollapsed] = useState(false)
   const collapsed = mobile || navCollapsed
-  const navLabel = navCollapsed ? '打开会话导航' : '收起会话导航'
-  const detailLabel = detailOpen ? '关闭运行详情' : '打开运行详情'
+  const navLabel = navCollapsed ? t('openNavigation') : t('closeNavigation')
+  const detailLabel = detailOpen ? t('closeRunDetails') : t('openRunDetails')
   const detailId = useId()
   const navId = useId()
 
   return (
     <div className="ha-layout" data-navigation={collapsed ? 'hidden' : undefined}>
       {!mobile && (
-        <aside id={navId} className="ha-desktop-nav" aria-label="会话导航" hidden={navCollapsed}>
+        <aside
+          id={navId}
+          className="ha-desktop-nav"
+          aria-label={t('conversationNavigation')}
+          hidden={navCollapsed}
+        >
           {navigation}
         </aside>
       )}
       <header className="ha-bar">
         {mobile ? (
           <Dialog
-            title="会话导航"
+            title={t('conversationNavigation')}
             side="left"
             open={navOpen}
             onOpenChange={onNavChange}
             trigger={
-              <IconButton label="打开会话导航" variant="ghost">
+              <IconButton label={t('openNavigation')} variant="ghost">
                 <PanelLeftOpen size={19} />
               </IconButton>
             }
@@ -298,7 +309,7 @@ export function SplitLayout({
         {modeSwitch}
         <div className="ha-bar-context">
           {collapsed && workspace && (
-            <span className="ha-workspace" title={'工作区 ' + workspace}>
+            <span className="ha-workspace" title={t('workspaceName', { workspace })}>
               <Folder size={13} aria-hidden="true" />
               <span>{workspace}</span>
               <ChevronRight size={12} aria-hidden="true" />
@@ -319,18 +330,18 @@ export function SplitLayout({
             onClick={() => onDetailChange(!detailOpen)}
           >
             <PanelRight data-icon="inline-start" />
-            <span>运行详情</span>
+            <span>{t('runDetails')}</span>
           </Button>
         ) : (
           <Dialog
-            title="运行详情"
+            title={t('runDetails')}
             side="right"
             open={detailOpen}
             onOpenChange={onDetailChange}
             trigger={
-              <Button className="ha-detail-toggle" variant="ghost" aria-label="打开运行详情">
+              <Button className="ha-detail-toggle" variant="ghost" aria-label={t('openRunDetails')}>
                 <PanelRight data-icon="inline-start" />
-                <span>运行详情</span>
+                <span>{t('runDetails')}</span>
               </Button>
             }
           >
@@ -340,7 +351,7 @@ export function SplitLayout({
       </header>
       <main className="ha-main">{children}</main>
       {dockDetails && detailOpen && (
-        <aside id={detailId} aria-label="运行详情" className="ha-desktop-trace">
+        <aside id={detailId} aria-label={t('runDetails')} className="ha-desktop-trace">
           {detail}
         </aside>
       )}

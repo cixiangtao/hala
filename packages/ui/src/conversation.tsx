@@ -1,3 +1,4 @@
+import { copyFor, useLocale } from './locale.js'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { cn } from 'cn'
 import {
@@ -11,17 +12,19 @@ import {
   Square,
   Terminal,
 } from 'lucide-react'
-import type { Mode, Profile, Run } from '@hala/protocol'
+import { defaultLocale, eventText, type Locale, type Mode, type Profile, type Run } from '@hala/protocol'
 import { Markdown } from './markdown.js'
 import { BrandMark, Button, Textarea } from './primitives.js'
 
+const defaultCopy = copyFor(defaultLocale)
 export const statusText: Record<Run['status'], string> = {
-  running: '运行中',
-  answer: '已完成',
-  error: '失败',
-  cancelled: '已停止',
+  running: defaultCopy('running'),
+  answer: defaultCopy('answer'),
+  error: defaultCopy('error'),
+  cancelled: defaultCopy('cancelled'),
 }
-export const profileText = (value: Profile) => (value === 'scripted' ? '本地测试模式' : '模型模式')
+export const profileText = (value: Profile, locale: Locale = defaultLocale) =>
+  copyFor(locale)(value === 'scripted' ? 'localMode' : 'modelMode')
 
 export function ConversationPane({
   children,
@@ -61,7 +64,7 @@ export function Composer({
   model,
   leadingControl,
   contextControl,
-  placeholder = '描述一个任务，或继续追问…',
+  placeholder,
 }: {
   value: string
   onChange: (text: string) => void
@@ -75,7 +78,8 @@ export function Composer({
   contextControl?: ReactNode
   placeholder?: string
 }) {
-  const mode = model || (profile ? profileText(profile) : undefined)
+  const { locale, t } = useLocale()
+  const mode = model || (profile ? profileText(profile, locale) : undefined)
   const send = () => {
     if (!running && !disabled && value.trim()) onSend(value.trim())
   }
@@ -88,9 +92,9 @@ export function Composer({
       }}
     >
       <Textarea
-        aria-label="任务内容"
+        aria-label={t('taskContent')}
         value={value}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t('defaultPrompt')}
         maxLength={8000}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
@@ -112,22 +116,22 @@ export function Composer({
           {contextControl}
           {!running && (
             <small>
-              <kbd>Enter</kbd> 发送
+              <kbd>Enter</kbd> {t('send')}
             </small>
           )}
           {running ? (
-            <Button className="ha-send" aria-label="停止运行" onClick={onCancel}>
-              <span>停止</span>
+            <Button className="ha-send" aria-label={t('stopRun')} onClick={onCancel}>
+              <span>{t('stop')}</span>
               <Square data-icon="inline-end" fill="currentColor" aria-hidden="true" />
             </Button>
           ) : (
             <Button
               className="ha-send"
-              aria-label="发送任务"
+              aria-label={t('sendTask')}
               type="submit"
               disabled={disabled || !value.trim()}
             >
-              <span>发送</span>
+              <span>{t('send')}</span>
               <ArrowUp data-icon="inline-end" aria-hidden="true" />
             </Button>
           )}
@@ -150,6 +154,7 @@ export function MessageList({
   afterLast?: ReactNode
   work?: boolean
 }) {
+  const { locale, t } = useLocale()
   const bottom = useRef<HTMLDivElement>(null)
   const last = runs.at(-1)
   const followLatest = !work || runs.length > 1
@@ -162,11 +167,15 @@ export function MessageList({
         const end = run.events.at(-1)
         const complete = end && (end.kind === 'answer' || end.kind === 'error' || end.kind === 'cancelled')
         const step = run.events.findLast((event) => event.kind === 'step')
-        const reply = complete ? end.text : (step?.text ?? '正在处理任务…')
+        const reply = complete ? eventText(end, locale) : step ? eventText(step, locale) : t('processing')
         const calls = run.events.flatMap((event) => (event.kind === 'request' ? event.calls : []))
         const tools = [...new Set(calls.map((call) => call.name))].join(' · ')
-        const traceLabel = calls.length ? calls.length + ' 次工具调用' : '执行轨迹'
-        const status = statusText[run.status]
+        const traceLabel = !calls.length
+          ? t('trace')
+          : calls.length === 1
+            ? t('runOneToolCall')
+            : t('runToolCalls', { count: calls.length })
+        const status = t(run.status)
         return (
           <article key={run.id}>
             {(!work || index > 0) && (
@@ -182,8 +191,8 @@ export function MessageList({
               <Button
                 className="ha-inspect"
                 variant="ghost"
-                aria-label={'查看' + (calls.length ? ' ' : '') + traceLabel}
-                aria-description={tools ? status + '，' + tools : status}
+                aria-label={t(calls.length ? 'viewToolCalls' : 'viewTrace', { trace: traceLabel })}
+                aria-description={tools ? t('runStatusWithTools', { status, tools }) : status}
                 aria-expanded={selected === run.id}
                 onClick={() => onInspect(run.id)}
               >
@@ -227,28 +236,25 @@ export function ConversationStart({
   workspacePicker?: ReactNode
   mode?: Mode
 }) {
+  const { t } = useLocale()
   return (
     <div className="ha-welcome">
-      <h1>{mode === 'work' ? '新建 Work 任务' : '开始一个任务'}</h1>
+      <h1>{mode === 'work' ? t('newWork') : t('startTask')}</h1>
       {workspacePicker ??
         (mode === 'work' ? (
-          <p>描述要交付的文档，Work 会把它保存到{workspace ? <strong> {workspace}</strong> : '工作区'}。</p>
+          <p>{workspace ? t('workDeliverTo', { workspace }) : t('workDeliverToWorkspace')}</p>
         ) : (
-          workspace && (
-            <p>
-              在 <strong>{workspace}</strong> 中提问，随时查看工具调用。
-            </p>
-          )
+          workspace && <p>{t('askInWorkspace', { workspace })}</p>
         ))}
     </div>
   )
 }
 
 const examples = [
-  { icon: FileText, title: '查看启动方式', prompt: '这个项目怎么启动？' },
-  { icon: FolderOpen, title: '浏览目录', prompt: '列出工作区目录' },
-  { icon: Search, title: '搜索文本', prompt: '搜索 README' },
-]
+  { icon: FileText, title: 'exampleStartup', prompt: 'exampleStartupPrompt' },
+  { icon: FolderOpen, title: 'exampleFiles', prompt: 'exampleFilesPrompt' },
+  { icon: Search, title: 'exampleSearch', prompt: 'exampleSearchPrompt' },
+] as const
 export function PromptSuggestions({
   disabled,
   onSend,
@@ -256,14 +262,15 @@ export function PromptSuggestions({
   disabled?: boolean
   onSend: (prompt: string) => void
 }) {
+  const { t } = useLocale()
   return (
     <fieldset className="ha-examples">
-      <legend>示例任务</legend>
+      <legend>{t('examples')}</legend>
       <div className="ha-example-list">
         {examples.map(({ icon: Icon, title, prompt }) => (
-          <Button variant="ghost" disabled={disabled} key={title} onClick={() => onSend(prompt)}>
+          <Button variant="ghost" disabled={disabled} key={title} onClick={() => onSend(t(prompt))}>
             <Icon data-icon="inline-start" aria-hidden="true" />
-            <span>{title}</span>
+            <span>{t(title)}</span>
             <ArrowRight data-icon="inline-end" aria-hidden="true" />
           </Button>
         ))}

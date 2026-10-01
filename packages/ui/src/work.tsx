@@ -1,3 +1,4 @@
+import { useLocale } from './locale.js'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { workArtifacts, workBrief, type Run } from '@hala/protocol'
 import { Markdown } from './markdown.js'
@@ -13,6 +14,7 @@ export function WorkAction({
   disabled?: boolean
   onStart: () => void
 }) {
+  const { t } = useLocale()
   return (
     <Button
       className="ha-work-action"
@@ -21,7 +23,7 @@ export function WorkAction({
       disabled={busy || disabled}
       onClick={onStart}
     >
-      {busy ? '正在转到 Work…' : '去 Work 执行'}
+      {busy ? t('handoffPending') : t('handoffToWork')}
       <ArrowRight data-icon="inline-end" aria-hidden="true" />
     </Button>
   )
@@ -29,6 +31,7 @@ export function WorkAction({
 
 /** Renders the original brief and confirmed deliverables across the task's turns. */
 export function WorkTask({ runs, sourceHref }: { runs: readonly Run[]; sourceHref?: string }) {
+  const { t } = useLocale()
   const first = runs[0]
   if (!first) return null
   const brief = workBrief(first)
@@ -39,20 +42,20 @@ export function WorkTask({ runs, sourceHref }: { runs: readonly Run[]; sourceHre
         {sourceHref && (
           <a href={sourceHref}>
             <ArrowLeft size={15} aria-hidden="true" />
-            原对话
+            {t('originalConversation')}
           </a>
         )}
-        <h1>Work 任务</h1>
+        <h1>{t('workTask')}</h1>
       </header>
       {brief && (
         <section>
-          <h2>任务说明</h2>
+          <h2>{t('taskBrief')}</h2>
           <Markdown>{brief}</Markdown>
         </section>
       )}
       {files.length > 0 && (
         <section>
-          <h2>交付文件</h2>
+          <h2>{t('deliverables')}</h2>
           <ul>
             {files.map((file) => (
               <li key={file}>
