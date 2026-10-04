@@ -151,6 +151,11 @@ const copy = {
   image: ['图片', 'Image'],
   getApiKey: ['获取 API Key', 'Get an API key'],
   settings: ['设置', 'Settings'],
+  settingsSections: ['设置分区', 'Settings sections'],
+  generalSettings: ['通用', 'General'],
+  appearance: ['外观', 'Appearance'],
+  lightTheme: ['浅色', 'Light'],
+  darkTheme: ['深色', 'Dark'],
   modelConnections: ['模型接入', 'Model connections'],
   modelConnectionsHelp: [
     '连接服务商后，在输入框选择模型。',

@@ -1,5 +1,5 @@
 import { useLocale, type UiCopy } from './locale.js'
-import { useCallback, useId, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import {
   AlertCircle,
   BriefcaseBusiness,
@@ -15,6 +15,7 @@ import {
   Sun,
 } from 'lucide-react'
 import type { Mode, SessionSummary, Workspace } from '@hala/protocol'
+import { useMediaQuery } from './hooks/use-media-query.js'
 import { Alert as AlertRoot, AlertDescription } from './components/alert.js'
 import { BrandMark, Button, Dialog, IconButton, Input, Tooltip } from './primitives.js'
 
@@ -212,22 +213,6 @@ export function ModeSwitch({
         Work
       </Button>
     </nav>
-  )
-}
-
-function useMediaQuery(query: string) {
-  const subscribe = useCallback(
-    (change: () => void) => {
-      const media = window.matchMedia(query)
-      media.addEventListener('change', change)
-      return () => media.removeEventListener('change', change)
-    },
-    [query],
-  )
-  return useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(query).matches,
-    () => false,
   )
 }
 

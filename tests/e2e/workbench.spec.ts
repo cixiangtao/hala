@@ -554,6 +554,9 @@ test.concurrent('从设置列表管理连接，并在手机上挑选近期模型
   await expect(settings).toHaveCSS('position', 'fixed')
   await expect(settings).toHaveCSS('border-top-left-radius', '20px')
   await expect(settings).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  const settingsTabs = settings.getByRole('tablist', { name: '设置分区' })
+  await expect(settingsTabs).toHaveAttribute('data-orientation', 'horizontal')
+  await expect(settingsTabs.getByRole('tab', { name: '模型接入' })).toHaveAttribute('aria-selected', 'true')
   const connections = settings.getByRole('list', { name: '模型服务商' })
   await expect(connections.getByRole('alert')).toHaveText('暂时无法读取连接。')
   await connections.getByRole('button', { name: '重新读取' }).click()
@@ -572,6 +575,8 @@ test.concurrent('从设置列表管理连接，并在手机上挑选近期模型
   await expect(settings.getByLabel('API Key')).toHaveCount(0)
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: '设置', exact: true }).click()
+  await expect(settingsTabs.getByRole('tab', { name: '通用' })).toHaveAttribute('aria-selected', 'true')
+  await settingsTabs.getByRole('tab', { name: '通用' }).press('ArrowRight')
   await connections.getByRole('button', { name: '管理 OpenAI' }).click()
   await expect(settings.getByLabel('API Key')).toHaveValue('')
   await expect(settings.getByPlaceholder('已保存，留空沿用')).toBeVisible()
@@ -678,6 +683,7 @@ baseTest(
 
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
     const settings = page.getByRole('dialog')
+    await settings.getByRole('tab', { name: 'Model connections' }).click()
     await settings.getByRole('button', { name: 'Configure OpenAI' }).click()
     await settings.getByLabel('API Key').fill('invalid key with spaces')
     const modelRequest = page.waitForRequest((request) => request.url().endsWith('/api/model-settings/test'))
@@ -685,8 +691,12 @@ baseTest(
     expect((await modelRequest).headers()['accept-language']).toBe('en')
     await expect(settings.getByRole('alert')).toHaveText('Invalid API key format.')
 
+    await settings.getByRole('tab', { name: 'General' }).click()
+    await expect(settings.getByLabel('API Key')).toBeHidden()
     await settings.getByRole('combobox', { name: 'Interface language' }).selectOption('zh-CN')
     await expect(settings.getByRole('heading', { name: '设置', exact: true })).toBeVisible()
+    await settings.getByRole('tab', { name: '模型接入' }).click()
+    await expect(settings.getByLabel('API Key')).toHaveValue('invalid key with spaces')
     await expect(settings.getByRole('alert')).toHaveText('API Key 格式无效。')
     const chineseRequest = page.waitForRequest((request) =>
       request.url().endsWith('/api/model-settings/test'),
@@ -712,3 +722,37 @@ baseTest(
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   },
 )
+
+test('桌面设置分区支持方向键导航并保存外观', async ({ page }) => {
+  await page.goto('/')
+  const trigger = page.getByRole('button', { name: '设置', exact: true })
+  const settings = page.getByRole('dialog', { name: '设置', exact: true })
+  await trigger.click()
+
+  const tabs = settings.getByRole('tablist', { name: '设置分区' })
+  const general = tabs.getByRole('tab', { name: '通用' })
+  const models = tabs.getByRole('tab', { name: '模型接入' })
+  const preferences = settings.getByRole('tabpanel', { name: '通用' })
+  await expect(tabs).toHaveAttribute('aria-orientation', 'vertical')
+  await expect(general).toHaveAttribute('aria-selected', 'true')
+  await expect(settings.getByRole('list', { name: '模型服务商' })).toHaveCount(0)
+  const [sidebar, content] = await Promise.all([tabs.boundingBox(), preferences.boundingBox()])
+  expect(sidebar!.x + sidebar!.width).toBeLessThanOrEqual(content!.x)
+  expect(sidebar!.y).toBe(content!.y)
+
+  await general.press('ArrowDown')
+  await expect(models).toBeFocused()
+  await expect(models).toHaveAttribute('aria-selected', 'true')
+  await expect(settings.getByRole('list', { name: '模型服务商' })).toBeVisible()
+
+  await models.press('ArrowUp')
+  await expect(general).toBeFocused()
+  const appearance = preferences.getByRole('combobox', { name: '外观' })
+  await appearance.selectOption('dark')
+  await expect(settings).toHaveCSS('background-color', 'rgb(33, 33, 38)')
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+  await page.reload()
+  await trigger.click()
+  await expect(appearance).toHaveValue('dark')
+})

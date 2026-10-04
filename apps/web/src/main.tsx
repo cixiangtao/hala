@@ -97,7 +97,7 @@ function App() {
 function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => void }) {
   const { t, errorText } = useLocale()
   const [info, setInfo] = useState<RuntimeInfo>()
-  const [settings, setSettings] = useState<'connections' | 'openai' | null>(null)
+  const [settings, setSettings] = useState<'general' | 'openai' | null>(null)
   const loadModelSettings = useCallback(async (signal: AbortSignal) => {
     const saved = await api<ModelSettings>('model-settings', undefined, signal)
     if (!signal.aborted) {
@@ -353,6 +353,10 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
   const current = session?.runs.find((r) => r.id === selected) ?? session?.runs.at(-1)
   const blocked = !info || Boolean(sending) || registeringWorkspace || Boolean(id && !session)
   const empty = !id || session?.runs.length === 0
+  function changeTheme(next: 'light' | 'dark') {
+    localStorage.setItem('hala.theme', next)
+    setTheme(next)
+  }
   const nav = (
     <Navigation
       mode={mode}
@@ -362,11 +366,7 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
         setDraftWorkspaces((previous) => ({ ...previous, [mode]: undefined }))
         navigate({ mode, id: null })
       }}
-      onTheme={() => {
-        const next = theme === 'light' ? 'dark' : 'light'
-        localStorage.setItem('hala.theme', next)
-        setTheme(next)
-      }}
+      onTheme={() => changeTheme(theme === 'light' ? 'dark' : 'light')}
     >
       <SessionList
         key={mode}
@@ -392,8 +392,9 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
         actions={
           <SettingsDialog
             open={settings !== null}
-            onOpenChange={(open) => setSettings(open ? 'connections' : null)}
+            onOpenChange={(open) => setSettings(open ? 'general' : null)}
             onLocaleChange={onLocaleChange}
+            appearance={{ value: theme, onChange: changeTheme }}
             initialConnection={settings === 'openai' ? 'openai' : undefined}
             connections={[
               {

@@ -1,10 +1,10 @@
 import { useLocale } from './locale.js'
 import { useEffect, useId, useRef, useState } from 'react'
-import { ChevronDown, Cpu, ExternalLink, Settings } from 'lucide-react'
-import { locales, type Locale, type ModelSettingsUpdate } from '@hala/protocol'
+import { ChevronDown, Cpu, ExternalLink } from 'lucide-react'
+import type { ModelSettingsUpdate } from '@hala/protocol'
 import { Field, FieldDescription, FieldGroup, FieldLabel } from './components/field.js'
 import { Alert } from './layout.js'
-import { Button, Dialog, Input } from './primitives.js'
+import { Button, Input } from './primitives.js'
 
 /** A service listed in Settings. The host owns transport and credential storage. */
 export interface ModelConnection {
@@ -16,78 +16,24 @@ export interface ModelConnection {
   test: (draft: ModelSettingsUpdate, signal: AbortSignal) => Promise<void>
 }
 
-/** Opens workspace settings. A caller may deep-link to a connection in the list. */
-export function SettingsDialog({
-  open,
-  onOpenChange,
+export function ModelConnections({
   connections,
   initialConnection,
-  onLocaleChange,
 }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
   connections: readonly ModelConnection[]
   initialConnection?: string
-  onLocaleChange?: (locale: Locale) => void
 }) {
   const { t } = useLocale()
   return (
-    <Dialog
-      title={t('settings')}
-      className="ha-settings-dialog"
-      open={open}
-      onOpenChange={onOpenChange}
-      trigger={
-        <Button className="ha-settings-trigger" variant="ghost" aria-label={t('settings')}>
-          <Settings data-icon="inline-start" />
-          <span>{t('settings')}</span>
-        </Button>
-      }
-    >
-      {open && (
-        <section className="ha-settings">
-          {onLocaleChange && <LanguagePreference onChange={onLocaleChange} />}
-          <div className="ha-settings-section">
-            <h3>{t('modelConnections')}</h3>
-            <p>{t('modelConnectionsHelp')}</p>
-          </div>
-          <ul className="ha-connections" aria-label={t('providers')}>
-            {connections.map((connection) => (
-              <ConnectionRow
-                key={connection.id}
-                connection={connection}
-                initiallyOpen={connection.id === initialConnection}
-              />
-            ))}
-          </ul>
-        </section>
-      )}
-    </Dialog>
-  )
-}
-
-function LanguagePreference({ onChange }: { onChange: (locale: Locale) => void }) {
-  const { locale, t } = useLocale()
-  const id = useId()
-  return (
-    <Field className="ha-language-setting">
-      <FieldLabel htmlFor={id}>{t('language')}</FieldLabel>
-      <select
-        id={id}
-        value={locale}
-        onChange={({ target }) => {
-          const selected = locales.find((value) => value === target.value)
-          if (selected) onChange(selected)
-        }}
-      >
-        <option value="zh-CN" lang="zh-CN">
-          简体中文
-        </option>
-        <option value="en" lang="en">
-          English
-        </option>
-      </select>
-    </Field>
+    <ul className="ha-connections" aria-label={t('providers')}>
+      {connections.map((connection) => (
+        <ConnectionRow
+          key={connection.id}
+          connection={connection}
+          initiallyOpen={connection.id === initialConnection}
+        />
+      ))}
+    </ul>
   )
 }
 
