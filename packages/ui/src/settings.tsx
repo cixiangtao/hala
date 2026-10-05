@@ -1,5 +1,5 @@
-import { useId, useState } from 'react'
-import { Plug, Settings, SlidersHorizontal } from 'lucide-react'
+import { useId, useState, type ComponentProps } from 'react'
+import { Palette, Plug, Settings, SlidersHorizontal } from 'lucide-react'
 import type { Locale } from '@hala/protocol'
 import { Field, FieldGroup, FieldLabel } from './components/field.js'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/tabs.js'
@@ -20,10 +20,35 @@ interface SettingsSectionsProps {
 interface SettingsDialogProps extends SettingsSectionsProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  showTrigger?: boolean
+  finalFocus?: ComponentProps<typeof Dialog>['finalFocus']
+}
+
+/** Opens settings from a host-controlled placement. */
+export function SettingsButton(props: Pick<ComponentProps<typeof Button>, 'onClick' | 'ref'>) {
+  const { t } = useLocale()
+  return (
+    <Button
+      {...props}
+      className="ha-settings-trigger"
+      variant="ghost"
+      aria-label={t('settings')}
+      aria-haspopup="dialog"
+    >
+      <Settings data-icon="inline-start" aria-hidden="true" />
+      {t('settings')}
+    </Button>
+  )
 }
 
 /** Opens the workbench settings. An initial connection opens the model section and expands its row. */
-export function SettingsDialog({ open, onOpenChange, ...sections }: SettingsDialogProps) {
+export function SettingsDialog({
+  open,
+  onOpenChange,
+  showTrigger = true,
+  finalFocus,
+  ...sections
+}: SettingsDialogProps) {
   const { t } = useLocale()
   return (
     <Dialog
@@ -31,12 +56,8 @@ export function SettingsDialog({ open, onOpenChange, ...sections }: SettingsDial
       className="ha-settings-dialog"
       open={open}
       onOpenChange={onOpenChange}
-      trigger={
-        <Button className="ha-settings-trigger" variant="ghost" aria-label={t('settings')}>
-          <Settings data-icon="inline-start" aria-hidden="true" />
-          <span>{t('settings')}</span>
-        </Button>
-      }
+      finalFocus={finalFocus}
+      trigger={showTrigger ? <SettingsButton /> : undefined}
     >
       {open && <SettingsSections {...sections} />}
     </Dialog>
@@ -51,8 +72,8 @@ function SettingsSections({
 }: SettingsSectionsProps) {
   const { locale, t } = useLocale()
   const compact = useMediaQuery('(max-width: 639px)')
-  const hasGeneral = Boolean(onLocaleChange || appearance)
-  const initialSection = initialConnection || !hasGeneral ? 'connections' : 'general'
+  const defaultSection = onLocaleChange ? 'general' : appearance ? 'theme' : 'connections'
+  const initialSection = initialConnection ? 'connections' : defaultSection
   const [showConnections, setShowConnections] = useState(initialSection === 'connections')
 
   return (
@@ -65,10 +86,16 @@ function SettingsSections({
       }}
     >
       <TabsList className="ha-settings-nav" variant="line" aria-label={t('settingsSections')} activateOnFocus>
-        {hasGeneral && (
+        {onLocaleChange && (
           <TabsTrigger value="general">
             <SlidersHorizontal data-icon="inline-start" aria-hidden="true" />
             {t('generalSettings')}
+          </TabsTrigger>
+        )}
+        {appearance && (
+          <TabsTrigger value="theme">
+            <Palette data-icon="inline-start" aria-hidden="true" />
+            {t('themeSettings')}
           </TabsTrigger>
         )}
         <TabsTrigger value="connections">
@@ -76,31 +103,36 @@ function SettingsSections({
           {t('modelConnections')}
         </TabsTrigger>
       </TabsList>
-      {hasGeneral && (
+      {onLocaleChange && (
         <TabsContent className="ha-settings-panel" value="general">
           <header className="ha-settings-heading">
             <h3>{t('generalSettings')}</h3>
           </header>
           <FieldGroup className="ha-settings-preferences">
-            {onLocaleChange && (
-              <PreferenceSelect
-                label={t('language')}
-                value={locale}
-                onChange={onLocaleChange}
-                options={languageOptions}
-              />
-            )}
-            {appearance && (
-              <PreferenceSelect
-                label={t('appearance')}
-                value={appearance.value}
-                onChange={appearance.onChange}
-                options={[
-                  { value: 'light', label: t('lightTheme') },
-                  { value: 'dark', label: t('darkTheme') },
-                ]}
-              />
-            )}
+            <PreferenceSelect
+              label={t('language')}
+              value={locale}
+              onChange={onLocaleChange}
+              options={languageOptions}
+            />
+          </FieldGroup>
+        </TabsContent>
+      )}
+      {appearance && (
+        <TabsContent className="ha-settings-panel" value="theme">
+          <header className="ha-settings-heading">
+            <h3>{t('themeSettings')}</h3>
+          </header>
+          <FieldGroup className="ha-settings-preferences">
+            <PreferenceSelect
+              label={t('appearance')}
+              value={appearance.value}
+              onChange={appearance.onChange}
+              options={[
+                { value: 'light', label: t('lightTheme') },
+                { value: 'dark', label: t('darkTheme') },
+              ]}
+            />
           </FieldGroup>
         </TabsContent>
       )}

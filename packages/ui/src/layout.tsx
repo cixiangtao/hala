@@ -1,18 +1,16 @@
 import { useLocale, type UiCopy } from './locale.js'
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode, type Ref } from 'react'
 import {
   AlertCircle,
   BriefcaseBusiness,
   ChevronRight,
   Folder,
   MessageSquare,
-  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRight,
   Search,
   SquarePen,
-  Sun,
 } from 'lucide-react'
 import type { Mode, SessionSummary, Workspace } from '@hala/protocol'
 import { useMediaQuery } from './hooks/use-media-query.js'
@@ -22,15 +20,13 @@ import { BrandMark, Button, Dialog, IconButton, Input, Tooltip } from './primiti
 export function Navigation({
   children,
   onNew,
-  theme,
-  onTheme,
+  footer,
   workspace,
   mode = 'chat',
 }: {
   children: ReactNode
   onNew: () => void
-  theme: 'light' | 'dark'
-  onTheme: () => void
+  footer?: ReactNode
   workspace?: string
   mode?: Mode
 }) {
@@ -57,12 +53,7 @@ export function Navigation({
         )}
         {children}
       </div>
-      <div className="ha-nav-foot">
-        <Button variant="ghost" onClick={onTheme} aria-label={t('switchTheme')}>
-          {theme === 'light' ? <Moon data-icon="inline-start" /> : <Sun data-icon="inline-start" />}
-          {theme === 'light' ? t('darkAppearance') : t('lightAppearance')}
-        </Button>
-      </div>
+      {footer && <div className="ha-nav-foot">{footer}</div>}
     </div>
   )
 }
@@ -228,6 +219,7 @@ export function SplitLayout({
   onDetailChange,
   navOpen,
   onNavChange,
+  navigationToggleRef,
 }: {
   navigation: ReactNode
   modeSwitch?: ReactNode
@@ -240,6 +232,7 @@ export function SplitLayout({
   onDetailChange: (open: boolean) => void
   navOpen: boolean
   onNavChange: (open: boolean) => void
+  navigationToggleRef?: Ref<HTMLButtonElement>
 }) {
   const { t } = useLocale()
   const mobile = useMediaQuery('(max-width: 719px)')
@@ -271,7 +264,7 @@ export function SplitLayout({
             open={navOpen}
             onOpenChange={onNavChange}
             trigger={
-              <IconButton label={t('openNavigation')} variant="ghost">
+              <IconButton ref={navigationToggleRef} label={t('openNavigation')} variant="ghost">
                 <PanelLeftOpen size={19} />
               </IconButton>
             }
@@ -281,6 +274,7 @@ export function SplitLayout({
         ) : (
           <Tooltip label={navLabel}>
             <IconButton
+              ref={navigationToggleRef}
               label={navLabel}
               variant="ghost"
               aria-expanded={!navCollapsed}

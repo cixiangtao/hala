@@ -31,6 +31,7 @@ import {
   PromptSuggestions,
   Inspector,
   ModelPicker,
+  SettingsButton,
   SettingsDialog,
   type InspectorView,
   Alert,
@@ -98,6 +99,8 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
   const { t, errorText } = useLocale()
   const [info, setInfo] = useState<RuntimeInfo>()
   const [settings, setSettings] = useState<'general' | 'openai' | null>(null)
+  const settingsButton = useRef<HTMLButtonElement>(null)
+  const navigationToggle = useRef<HTMLButtonElement>(null)
   const loadModelSettings = useCallback(async (signal: AbortSignal) => {
     const saved = await api<ModelSettings>('model-settings', undefined, signal)
     if (!signal.aborted) {
@@ -360,13 +363,20 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
   const nav = (
     <Navigation
       mode={mode}
-      theme={theme}
       workspace={workspaceName}
       onNew={() => {
         setDraftWorkspaces((previous) => ({ ...previous, [mode]: undefined }))
         navigate({ mode, id: null })
       }}
-      onTheme={() => changeTheme(theme === 'light' ? 'dark' : 'light')}
+      footer={
+        <SettingsButton
+          ref={settingsButton}
+          onClick={() => {
+            setNav(false)
+            setSettings('general')
+          }}
+        />
+      }
     >
       <SessionList
         key={mode}
@@ -388,28 +398,6 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
         navigation={nav}
         modeSwitch={
           <ModeSwitch mode={mode} workEnabled={!info || Boolean(info.workTools)} onChange={switchMode} />
-        }
-        actions={
-          <SettingsDialog
-            open={settings !== null}
-            onOpenChange={(open) => setSettings(open ? 'general' : null)}
-            onLocaleChange={onLocaleChange}
-            appearance={{ value: theme, onChange: changeTheme }}
-            initialConnection={settings === 'openai' ? 'openai' : undefined}
-            connections={[
-              {
-                id: 'openai',
-                name: 'OpenAI',
-                keyUrl: 'https://platform.openai.com/api-keys',
-                load: loadModelSettings,
-                test: testModelSettings,
-                save: async (draft, signal) => {
-                  const updated = await api<RuntimeInfo>('model-settings', draft, signal)
-                  if (!signal.aborted) setInfo(updated)
-                },
-              },
-            ]}
-          />
         }
         detail={
           <Inspector
@@ -436,6 +424,7 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
         }
         navOpen={navOpen}
         onNavChange={setNav}
+        navigationToggleRef={navigationToggle}
         detailOpen={detailOpen}
         onDetailChange={setDetail}
       >
@@ -529,6 +518,30 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
           ) : null}
         </ConversationPane>
       </SplitLayout>
+      <SettingsDialog
+        open={settings !== null}
+        onOpenChange={(open) => setSettings(open ? 'general' : null)}
+        showTrigger={false}
+        finalFocus={() =>
+          settingsButton.current?.getClientRects().length ? settingsButton.current : navigationToggle.current
+        }
+        onLocaleChange={onLocaleChange}
+        appearance={{ value: theme, onChange: changeTheme }}
+        initialConnection={settings === 'openai' ? 'openai' : undefined}
+        connections={[
+          {
+            id: 'openai',
+            name: 'OpenAI',
+            keyUrl: 'https://platform.openai.com/api-keys',
+            load: loadModelSettings,
+            test: testModelSettings,
+            save: async (draft, signal) => {
+              const updated = await api<RuntimeInfo>('model-settings', draft, signal)
+              if (!signal.aborted) setInfo(updated)
+            },
+          },
+        ]}
+      />
     </ThemeScope>
   )
 }

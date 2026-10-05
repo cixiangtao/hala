@@ -125,6 +125,7 @@ export function Dialog({
   onOpenChange,
   side = 'center',
   className,
+  finalFocus,
 }: {
   title: string
   trigger?: ReactElement
@@ -133,6 +134,7 @@ export function Dialog({
   onOpenChange?: (open: boolean) => void
   side?: 'left' | 'right' | 'center'
   className?: string
+  finalFocus?: ComponentProps<typeof DialogContent>['finalFocus']
 }) {
   const { t } = useLocale()
   const portalContainer = useContext(PortalTarget)
@@ -140,7 +142,7 @@ export function Dialog({
   // Controlled sheets can open from a message as well as from their header trigger.
   const contentProps = {
     className: cn('ha-dialog', className),
-    finalFocus: trigger ? triggerRef : undefined,
+    finalFocus: finalFocus ?? (trigger ? triggerRef : undefined),
     portalContainer,
     showCloseButton: false,
   }

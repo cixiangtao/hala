@@ -469,6 +469,7 @@
   }
 
   .ha-nav-foot {
+    flex-shrink: 0;
     margin: 0 12px;
     padding: 9px 0 max(11px, env(safe-area-inset-bottom));
     border-top: 1px solid var(--hala-border);
@@ -1598,7 +1599,17 @@
   }
 
   .ha-settings[data-orientation='horizontal'] .ha-settings-nav [data-slot='tabs-trigger'] {
+    flex: 1 1 auto;
+    justify-content: center;
     min-height: 44px;
+    padding-inline: 6px;
+    text-align: center;
+  }
+
+  @media (max-width: 380px) {
+    .ha-settings[data-orientation='horizontal'] .ha-settings-nav svg {
+      display: none;
+    }
   }
 
   .ha-settings[data-orientation='horizontal'] .ha-settings-panel {
@@ -1829,15 +1840,12 @@
     }
 
     .ha-detail-toggle > span,
-    .ha-settings-trigger > span,
     .ha-send > span {
       display: none;
     }
 
-    .ha-settings-trigger {
-      width: 44px;
-      height: 44px;
-      padding: 0;
+    .ha-nav-foot button {
+      min-height: 44px;
     }
 
     .ha-settings-field [data-slot='input'],
