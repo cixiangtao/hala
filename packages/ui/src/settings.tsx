@@ -2,6 +2,14 @@ import { useId, useState, type ComponentProps } from 'react'
 import { Palette, Plug, Settings, SlidersHorizontal } from 'lucide-react'
 import type { Locale } from '@hala/protocol'
 import { Field, FieldGroup, FieldLabel } from './components/field.js'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from './components/select.js'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/tabs.js'
 import { useMediaQuery } from './hooks/use-media-query.js'
 import { useLocale } from './locale.js'
@@ -160,6 +168,7 @@ const languageOptions: readonly PreferenceOption<Locale>[] = [
   { value: 'en', label: 'English', lang: 'en' },
 ]
 
+/** The settings dialog owns the modal boundary for these fields. */
 function PreferenceSelect<Value extends string>({
   label,
   value,
@@ -174,21 +183,30 @@ function PreferenceSelect<Value extends string>({
   const id = useId()
   return (
     <Field className="ha-settings-preference" orientation="horizontal">
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <select
-        id={id}
+      <FieldLabel id={id + '-label'} htmlFor={id}>
+        {label}
+      </FieldLabel>
+      <Select
+        items={options}
+        modal={false}
         value={value}
-        onChange={({ target }) => {
-          const option = options.find(({ value }) => value === target.value)
-          if (option) onChange(option.value)
+        onValueChange={(next) => {
+          if (next !== null) onChange(next)
         }}
       >
-        {options.map(({ value, label, lang }) => (
-          <option key={value} value={value} lang={lang}>
-            {label}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger id={id} aria-labelledby={id + '-label'} className="ha-settings-select">
+          <SelectValue lang={options.find((option) => option.value === value)?.lang} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            {options.map(({ value, label, lang }) => (
+              <SelectItem key={value} value={value} lang={lang}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
     </Field>
   )
 }

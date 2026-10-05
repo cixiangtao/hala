@@ -220,6 +220,7 @@ export function SplitLayout({
   navOpen,
   onNavChange,
   navigationToggleRef,
+  restoreNavigationFocus = true,
 }: {
   navigation: ReactNode
   modeSwitch?: ReactNode
@@ -233,6 +234,7 @@ export function SplitLayout({
   navOpen: boolean
   onNavChange: (open: boolean) => void
   navigationToggleRef?: Ref<HTMLButtonElement>
+  restoreNavigationFocus?: boolean
 }) {
   const { t } = useLocale()
   const mobile = useMediaQuery('(max-width: 719px)')
@@ -263,6 +265,7 @@ export function SplitLayout({
             side="left"
             open={navOpen}
             onOpenChange={onNavChange}
+            finalFocus={restoreNavigationFocus ? undefined : false}
             trigger={
               <IconButton ref={navigationToggleRef} label={t('openNavigation')} variant="ghost">
                 <PanelLeftOpen size={19} />

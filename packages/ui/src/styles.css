@@ -1569,21 +1569,9 @@
     border-top: 1px solid var(--hala-border);
   }
 
-  .ha-settings-preference select {
-    min-width: min(140px, 50%);
-    max-width: 65%;
-    min-height: 36px;
-    padding: 4px 10px;
-    border: 1px solid var(--hala-outline);
-    border-radius: var(--hala-radius);
-    background: var(--hala-surface);
-    color: var(--hala-text);
-    font: inherit;
-  }
-
-  .ha-settings-preference select:focus-visible {
-    outline: 2px solid var(--hala-focus-ring);
-    outline-offset: 2px;
+  .ha-settings-select {
+    width: min(168px, 54%);
+    flex: none;
   }
 
   .ha-settings[data-orientation='horizontal'] {
@@ -1616,9 +1604,8 @@
     padding: 18px 16px;
   }
 
-  .ha-settings[data-orientation='horizontal'] .ha-settings-preference select {
+  .ha-settings[data-orientation='horizontal'] .ha-settings-select {
     min-height: 44px;
-    font-size: 16px;
   }
 
   .ha-connections {

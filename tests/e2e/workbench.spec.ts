@@ -1,4 +1,4 @@
-import { chromium, type Browser, type Page } from 'playwright'
+import { chromium, type Browser, type Locator, type Page } from 'playwright'
 import { expect } from 'playwright/test'
 import { beforeAll, inject, test as baseTest } from 'vitest'
 import { EventEmitter, once } from 'node:events'
@@ -46,6 +46,11 @@ async function openMobileSettings(page: Page) {
   await expect(button).toBeInViewport()
   await button.click()
   await expect(navigation).toHaveCount(0)
+}
+
+async function chooseSetting(page: Page, field: Locator, name: string) {
+  await field.click()
+  await page.getByRole('listbox').getByRole('option', { name, exact: true }).click()
 }
 
 test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onTestFinished }) => {
@@ -443,7 +448,7 @@ test.concurrent('手机独立面板、主题与键盘退出', async ({ page }) =
   await openMobileSettings(page)
   const settings = page.getByRole('dialog', { name: '设置', exact: true })
   await settings.getByRole('tab', { name: '主题' }).click()
-  await settings.getByRole('combobox', { name: '外观' }).selectOption('dark')
+  await chooseSetting(page, settings.getByRole('combobox', { name: '外观' }), '深色')
   await expect(page.locator('[data-hala-theme]')).toHaveAttribute('data-hala-theme', 'dark')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -705,7 +710,7 @@ baseTest(
 
     await settings.getByRole('tab', { name: 'General' }).click()
     await expect(settings.getByLabel('API Key')).toBeHidden()
-    await settings.getByRole('combobox', { name: 'Interface language' }).selectOption('zh-CN')
+    await chooseSetting(page, settings.getByRole('combobox', { name: 'Interface language' }), '简体中文')
     await expect(settings.getByRole('heading', { name: '设置', exact: true })).toBeVisible()
     await settings.getByRole('tab', { name: '模型接入' }).click()
     await expect(settings.getByLabel('API Key')).toHaveValue('invalid key with spaces')
@@ -729,7 +734,7 @@ baseTest(
     await openMobileSettings(page)
     const language = settings.getByRole('combobox', { name: '界面语言' })
     await expect(language).toBeInViewport()
-    await language.selectOption('en')
+    await chooseSetting(page, language, 'English')
     await expect(settings.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await expect(settings.getByRole('tab', { name: 'Theme' })).toBeInViewport({ ratio: 1 })
@@ -771,12 +776,29 @@ test('桌面设置分区支持方向键导航并保存外观', async ({ page }) 
 
   await models.press('ArrowUp')
   await expect(theme).toBeFocused()
-  await appearance.selectOption('dark')
+  await appearance.press('Enter')
+  const options = page.getByRole('listbox')
+  await expect(options).toBeVisible()
+  await expect(options.getByRole('option', { selected: true })).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(options).toHaveCount(0)
+  await expect(settings).toBeVisible()
+  await expect(appearance).toBeFocused()
+  await appearance.press('Enter')
+  await expect(options.getByRole('option', { selected: true })).toBeFocused()
+  await page.keyboard.press('End')
+  await expect(options.getByRole('option', { name: '深色' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(appearance.locator('[data-slot="select-value"]')).toHaveText('深色')
   await expect(settings).toHaveCSS('background-color', 'rgb(33, 33, 38)')
+  await appearance.click()
+  await expect(options.getByRole('option', { name: '深色' })).toHaveAttribute('aria-selected', 'true')
+  await expect(options.locator('..')).toHaveCSS('background-color', 'rgb(33, 33, 38)')
+  await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
   await expect(trigger).toBeFocused()
   await page.reload()
   await trigger.click()
   await theme.click()
-  await expect(appearance).toHaveValue('dark')
+  await expect(appearance.locator('[data-slot="select-value"]')).toHaveText('深色')
 })

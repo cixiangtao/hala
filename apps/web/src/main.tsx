@@ -425,6 +425,7 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
         navOpen={navOpen}
         onNavChange={setNav}
         navigationToggleRef={navigationToggle}
+        restoreNavigationFocus={settings === null}
         detailOpen={detailOpen}
         onDetailChange={setDetail}
       >

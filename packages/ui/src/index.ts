@@ -11,4 +11,14 @@ export * from './model-picker.js'
 export * from './work.js'
 export * from './workspace-picker.js'
 export * from './context-preview.js'
+export {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from './components/select.js'
 export { Slider } from './components/slider.js'

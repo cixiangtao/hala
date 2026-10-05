@@ -1,6 +1,5 @@
 import { useLocale } from './locale.js'
 import {
-  createContext,
   useContext,
   useRef,
   useState,
@@ -11,6 +10,7 @@ import {
 } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '#lib/utils'
+import { PortalTarget } from './lib/portal-target.js'
 import { Button } from './components/button.js'
 import {
   Dialog as Modal,
@@ -43,7 +43,6 @@ export { Input } from './components/input.js'
 export { Textarea } from './components/textarea.js'
 
 export type Theme = 'light' | 'dark' | (string & {})
-const PortalTarget = createContext<HTMLElement | null>(null)
 /** Portalled children inherit this scope's CSS variables, including custom themes. */
 export function ThemeScope({
   theme = 'light',
@@ -147,6 +146,8 @@ export function Dialog({
     showCloseButton: false,
   }
   const closeButton = <IconButton label={t('close')} variant="ghost" />
+  // Base UI nests descendant portals in this dialog when no container is supplied.
+  const content = <PortalTarget.Provider value={undefined}>{children}</PortalTarget.Provider>
 
   return side === 'center' ? (
     <Modal open={open} onOpenChange={onOpenChange}>
@@ -158,7 +159,7 @@ export function Dialog({
             <X aria-hidden="true" />
           </DialogClose>
         </DialogHeader>
-        {children}
+        {content}
       </DialogContent>
     </Modal>
   ) : (
@@ -171,7 +172,7 @@ export function Dialog({
             <X aria-hidden="true" />
           </SheetClose>
         </SheetHeader>
-        {children}
+        {content}
       </SheetContent>
     </Sheet>
   )
