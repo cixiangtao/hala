@@ -1,5 +1,5 @@
 import type { Context } from 'cordis'
-import { LocalizedError, messageText, type MessageReference } from '@hala/protocol'
+import { LocalizedError, messageText, type MessageReference, type WorkFileChange } from '@hala/protocol'
 import { runNotice, service } from '../contracts.ts'
 import type {
   AgentEvent,
@@ -16,7 +16,9 @@ async function execute(
   signal: AbortSignal,
 ): Promise<Extract<AgentEvent, { kind: 'result' }>> {
   try {
-    return { kind: 'result', id: call.id, text: await tools.execute(call, signal), failed: false }
+    let change: WorkFileChange | undefined
+    const text = await tools.execute(call, signal, (value) => (change = value))
+    return { kind: 'result', id: call.id, text, failed: false, change }
   } catch (error) {
     const detail =
       error instanceof LocalizedError && error.notice

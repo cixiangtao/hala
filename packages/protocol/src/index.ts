@@ -11,11 +11,16 @@ export interface ToolRequest {
   name: string
   args: string
 }
+/** Immutable snapshot of a successful Work write. Its event supplies the run and tool call IDs. */
+export type WorkFileChange = { path: string; content: string } & (
+  | { operation: 'create' }
+  | { operation: 'edit'; patch?: string }
+)
 /** Tool request batches keep the exact pairing needed to reconstruct model history. */
 export type AgentEvent = (
   | { kind: 'step'; text: string }
   | { kind: 'request'; calls: ToolRequest[]; text: string }
-  | { kind: 'result'; id: string; text: string; failed: boolean; artifact?: string }
+  | { kind: 'result'; id: string; text: string; failed: boolean; artifact?: string; change?: WorkFileChange }
   | { kind: 'brief'; text: string }
   | { kind: 'answer' | 'error' | 'cancelled'; text: string }
 ) & { notice?: MessageReference }
@@ -51,7 +56,10 @@ export function workArtifacts(runs: readonly Run[]): string[] {
   const paths = new Set<string>()
   for (const run of runs) {
     for (const event of run.events) {
-      if (event.kind === 'result' && !event.failed && event.artifact) paths.add(event.artifact)
+      if (event.kind === 'result' && !event.failed) {
+        const path = event.change?.path ?? event.artifact
+        if (path) paths.add(path)
+      }
     }
   }
   return [...paths]

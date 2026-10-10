@@ -18,12 +18,12 @@ export function workTools(directory: string, tools: ToolService): ToolService {
       ...tools.catalog.filter(({ name }) => !documentTool(name)),
       ...documentTools.map(({ definition }) => definition),
     ],
-    async execute(call, signal) {
+    async execute(call, signal, reportChange) {
       const tool = documentTool(call.name)
-      if (!tool) return tools.execute(call, signal)
+      if (!tool) return tools.execute(call, signal, reportChange)
       if ((await realpath(directory).catch(() => undefined)) !== directory)
         throw new LocalizedError({ code: 'WORKSPACE_DIRECTORY_UNAVAILABLE' })
-      return tool.execute(directory, call.args, signal)
+      return tool.execute(directory, call.args, signal, reportChange)
     },
   }
 }
@@ -142,7 +142,7 @@ export function createWorkLoop(
         if (event.kind === 'result' && writes.delete(event.id)) {
           if (!event.failed) {
             saved = true
-            yield { ...event, artifact: event.text }
+            yield { ...event, artifact: event.change?.path ?? event.text }
             continue
           }
           failedWrite = true

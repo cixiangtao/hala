@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@hala/protocol": "workspace:*",
-    "cordis": "4.0.0-rc.14"
+    "cordis": "4.0.0-rc.14",
+    "diff": "^9.0.0"
   }
 }

@@ -11,6 +11,7 @@ import type {
   Mode,
   WorkSource,
   Workspace,
+  WorkFileChange,
   ContextAnalysis,
 } from '@hala/protocol'
 export type { Profile, ToolRequest, Run, Session, AgentEvent } from '@hala/protocol'
@@ -25,7 +26,12 @@ export interface ToolDescription {
 }
 export interface ToolService {
   catalog: ToolDescription[]
-  execute(call: ToolRequest, signal?: AbortSignal): Promise<string>
+  /** Optionally reports a successful file write separately from the model-facing result. */
+  execute(
+    call: ToolRequest,
+    signal?: AbortSignal,
+    reportChange?: (change: WorkFileChange) => void,
+  ): Promise<string>
 }
 
 /** The mode and resolved working directory for a tool contribution. */

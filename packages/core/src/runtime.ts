@@ -52,7 +52,8 @@ function combineTools(base: ToolService, contributions: readonly ToolService[]):
   }
   return {
     catalog,
-    execute: (call, signal) => (owners.get(call.name) ?? base).execute(call, signal),
+    execute: (call, signal, reportChange) =>
+      (owners.get(call.name) ?? base).execute(call, signal, reportChange),
   }
 }
 

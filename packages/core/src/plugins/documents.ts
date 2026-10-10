@@ -1,4 +1,5 @@
-import { LocalizedError, messageText } from '@hala/protocol'
+import { LocalizedError, messageText, type WorkFileChange } from '@hala/protocol'
+import { createTwoFilesPatch } from 'diff'
 import { constants, type BigIntStats } from 'node:fs'
 import { access, chmod, link, lstat, mkdtemp, open, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
@@ -77,8 +78,15 @@ async function publishTextFile(
   }
 }
 
-/** Creates a UTF-8 text file atomically, preserving any existing file at the selected path. */
-export async function writeDocument(directory: string, json: string, signal?: AbortSignal) {
+type ReportChange = (change: WorkFileChange) => void
+
+/** Creates a UTF-8 file atomically and reports its contents once published. */
+export async function writeDocument(
+  directory: string,
+  json: string,
+  signal?: AbortSignal,
+  reportChange?: ReportChange,
+) {
   const args: unknown = JSON.parse(json)
   if (
     !args ||
@@ -100,6 +108,7 @@ export async function writeDocument(directory: string, json: string, signal?: Ab
       throw new LocalizedError({ code: 'DOCUMENT_CREATE_FAILED' })
     }
   })
+  reportChange?.({ operation: 'create', path, content: args.content })
   return path
 }
 
@@ -141,7 +150,12 @@ async function readRevision(path: string, revision: BigIntStats, signal?: AbortS
 }
 
 /** Replaces a unique text span and publishes the edit only if the original revision still matches. */
-export async function editTextFile(directory: string, json: string, signal?: AbortSignal) {
+export async function editTextFile(
+  directory: string,
+  json: string,
+  signal?: AbortSignal,
+  reportChange?: ReportChange,
+) {
   const args: unknown = JSON.parse(json)
   if (
     !args ||
@@ -179,6 +193,15 @@ export async function editTextFile(directory: string, json: string, signal?: Abo
       signal?.throwIfAborted()
       await rename(draft, target)
     })
+    if (reportChange) {
+      // Large rewrites still get a content snapshot if the line diff exceeds its work limit.
+      const patch = createTwoFilesPatch(path, path, text, revised, undefined, undefined, {
+        context: 3,
+        maxEditLength: 4_000,
+        timeout: 75,
+      })
+      reportChange({ operation: 'edit', path, content: revised, patch })
+    }
     return path
   } finally {
     documentChanges.delete(target)
