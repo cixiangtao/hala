@@ -4,7 +4,7 @@ export default defineConfig({
   plugins: [tailwind()],
   build: {
     lib: { entry: 'src/index.ts', formats: ['es'], fileName: 'index', cssFileName: 'styles' },
-    rollupOptions: {
+    rolldownOptions: {
       external: (id) =>
         /^(react|react-dom)(\/|$)/.test(id) ||
         id.startsWith('@base-ui/react/') ||
