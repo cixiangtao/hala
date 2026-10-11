@@ -156,7 +156,7 @@ export async function createRuntime(config: RuntimeConfig) {
     try {
       for await (const event of loop.run(input)) {
         // A tool may already have written a document when a cancellation arrives.
-        if (event.kind !== 'result') input.signal.throwIfAborted()
+        if (event.kind !== 'result' && event.kind !== 'usage') input.signal.throwIfAborted()
         sessions.append(id, event)
         if (['answer', 'error', 'cancelled'].includes(event.kind)) return
       }
@@ -214,9 +214,7 @@ export async function createRuntime(config: RuntimeConfig) {
     const summarizer = origin && selectModel(model, options)
     if (!executor || (origin && !summarizer)) throw new ModelUnavailable({ code: 'WORK_MODEL_REQUIRED' })
     const handoff =
-      origin && summarizer
-        ? { kind: 'handoff' as const, source: origin.runs, summarizer: summarizer.service }
-        : undefined
+      origin && summarizer ? { kind: 'handoff' as const, source: origin.runs, summarizer } : undefined
     const loop = modelLoop(toolScope('work', workspace), (tools) => createWorkLoop(executor, tools, handoff))
     const id = sessions.beginWork(taskId, prompt, origin?.source, workspace?.id)
     if (id) return launch(id, loop, prompt, [])

@@ -43,7 +43,7 @@ export function responsesModel(
   let nextMessage = 0
   return {
     analyzeContext: contextAnalyzer(model, instructions, serialize, serializeTool),
-    async decide(messages, tools, signal, contextInstructions) {
+    async decide(messages, tools, signal, contextInstructions, reportUsage) {
       input.push(...messages.slice(nextMessage).flatMap(serialize))
       const response = await client.responses.create(
         {
@@ -56,6 +56,17 @@ export function responsesModel(
         },
         { signal, timeout: 300_000 },
       )
+      if (response.usage) {
+        const { input_tokens, output_tokens, total_tokens, input_tokens_details, output_tokens_details } =
+          response.usage
+        reportUsage?.({
+          input: input_tokens,
+          output: output_tokens,
+          total: total_tokens,
+          cachedInput: input_tokens_details?.cached_tokens ?? undefined,
+          reasoningOutput: output_tokens_details?.reasoning_tokens ?? undefined,
+        })
+      }
       if (response.status !== 'completed') {
         const reason =
           response.incomplete_details?.reason ??

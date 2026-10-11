@@ -92,7 +92,8 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
             },
           }
         },
-        async decide(messages, tools) {
+        async decide(messages, tools, _signal, _instructions, reportUsage) {
+          reportUsage?.({ input: 20, output: 5, total: 25, cachedInput: 3, reasoningOutput: 2 })
           const last = messages.at(-1)
           if (!tools.length) {
             expect(last?.text).toContain('根据 README 生成中文上手指南')
@@ -342,6 +343,8 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
   await expect(page.getByRole('heading', { name: '任务说明' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '交付文件' })).toBeVisible()
   await expect(page.getByText('上手指南已保存。')).toBeVisible()
+  const handoffRun = runtime.sessions.get(task.taskId)?.runs[0]
+  expect(handoffRun?.events.some((event) => event.kind === 'usage' && event.phase === 'handoff')).toBe(true)
   const firstDelivery = await readFile(target, 'utf8')
   expect(firstDelivery).toContain(source)
   await page.getByRole('button', { name: `${file} 已新建`, exact: true }).click()
@@ -370,9 +373,14 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
   await compose.fill(edit)
   await compose.press('Enter')
   await expect(page.getByText('配置已更新。')).toBeVisible()
-  await expect(
-    page.getByRole('button', { name: /查看 2 次工具调用/ }).filter({ hasText: 'edit_file' }),
-  ).toBeVisible()
+  await page
+    .getByRole('button', { name: /查看 2 次工具调用/ })
+    .filter({ hasText: 'edit_file' })
+    .click()
+  const editTrace = page.getByRole('complementary', { name: '运行详情' })
+  await expect(editTrace.getByText('75 Token')).toBeVisible()
+  await expect(editTrace.getByText('缓存输入', { exact: true })).toHaveCount(3)
+  await page.getByRole('button', { name: '关闭运行详情' }).click()
   expect(await readFile(join(project, configFile), 'utf8')).toBe('{"version":"0.2.0"}\n')
   expect(await readFile(target, 'utf8')).toBe(firstDelivery)
 

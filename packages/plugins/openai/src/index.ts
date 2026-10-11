@@ -58,7 +58,7 @@ const serializeTool = ({ name, description, parameters }: ToolDescription) => ({
 function chatModel(client: OpenAI, model: string, reasoningEffort?: ReasoningEffort): ModelService {
   return {
     analyzeContext: contextAnalyzer(model, instructions, serialize, serializeTool),
-    async decide(messages, tools, signal, contextInstructions) {
+    async decide(messages, tools, signal, contextInstructions, reportUsage) {
       const completion = await client.chat.completions.create(
         {
           model,
@@ -71,6 +71,22 @@ function chatModel(client: OpenAI, model: string, reasoningEffort?: ReasoningEff
         },
         { signal },
       )
+      if (completion.usage) {
+        const {
+          prompt_tokens,
+          completion_tokens,
+          total_tokens,
+          prompt_tokens_details,
+          completion_tokens_details,
+        } = completion.usage
+        reportUsage?.({
+          input: prompt_tokens,
+          output: completion_tokens,
+          total: total_tokens,
+          cachedInput: prompt_tokens_details?.cached_tokens ?? undefined,
+          reasoningOutput: completion_tokens_details?.reasoning_tokens ?? undefined,
+        })
+      }
       const choice = completion.choices[0]
       if (choice?.finish_reason === 'tool_calls' && choice.message.tool_calls?.length) {
         return {

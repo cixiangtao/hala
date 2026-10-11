@@ -1,5 +1,5 @@
 import { realpath } from 'node:fs/promises'
-import { LocalizedError, workArtifacts, workBrief } from '@hala/protocol'
+import { LocalizedError, workArtifacts, workBrief, type ModelUsage } from '@hala/protocol'
 import type { LoopService, ModelSelection, ModelService, Run, ToolService } from '../contracts.ts'
 import { runNotice, transcript } from '../contracts.ts'
 import { createModelLoop } from './loops.ts'
@@ -57,7 +57,12 @@ function chatContext(source: Run[]) {
   return '[' + turns.reverse().join(',') + ']'
 }
 
-async function summarize(source: Run[], model: ModelService, signal: AbortSignal) {
+async function summarize(
+  source: Run[],
+  model: ModelService,
+  signal: AbortSignal,
+  reportUsage: (value: ModelUsage) => void,
+) {
   const brief = await model.decide(
     [
       {
@@ -72,6 +77,8 @@ async function summarize(source: Run[], model: ModelService, signal: AbortSignal
     ],
     [],
     signal,
+    undefined,
+    reportUsage,
   )
   if (brief.kind !== 'answer' || !brief.text.trim()) throw new LocalizedError({ code: 'WORK_BRIEF_FAILED' })
   return brief.text.trim()
@@ -107,7 +114,7 @@ export function workContinuation(runs: Run[]) {
 }
 
 type WorkPreparation =
-  | { kind: 'handoff'; source: Run[]; summarizer: ModelService }
+  | { kind: 'handoff'; source: Run[]; summarizer: ModelSelection }
   | { kind: 'continue'; instructions: string }
 
 /** Executes a new Work brief or a follow-up in the same task. */
@@ -122,7 +129,13 @@ export function createWorkLoop(
       let text = input.prompt
       if (preparation?.kind === 'handoff') {
         yield runNotice('step', { code: 'WORK_PREPARE' })
-        text = await summarize(preparation.source, preparation.summarizer, input.signal)
+        const { service, name } = preparation.summarizer
+        let usage: ModelUsage | undefined
+        try {
+          text = await summarize(preparation.source, service, input.signal, (value) => (usage = value))
+        } finally {
+          if (usage) yield { kind: 'usage', text: '', phase: 'handoff', request: 1, model: name, usage }
+        }
       }
       if (preparation?.kind !== 'continue') yield { kind: 'brief', text }
 

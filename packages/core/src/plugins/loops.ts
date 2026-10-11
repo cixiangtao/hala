@@ -1,5 +1,11 @@
 import type { Context } from 'cordis'
-import { LocalizedError, messageText, type MessageReference, type WorkFileChange } from '@hala/protocol'
+import {
+  LocalizedError,
+  messageText,
+  type MessageReference,
+  type ModelUsage,
+  type WorkFileChange,
+} from '@hala/protocol'
 import { runNotice, service } from '../contracts.ts'
 import type {
   AgentEvent,
@@ -48,7 +54,19 @@ export function createModelLoop(
             ? { code: 'MODEL_REQUEST_WITH_REASONING', params: { ...params, effort: reasoningEffort } }
             : { code: 'MODEL_REQUEST', params },
         )
-        const decision = await model.decide(messages, tools.catalog, signal, contextInstructions)
+        let usage: ModelUsage | undefined
+        let decision
+        try {
+          decision = await model.decide(
+            messages,
+            tools.catalog,
+            signal,
+            contextInstructions,
+            (value) => (usage = value),
+          )
+        } finally {
+          if (usage) yield { kind: 'usage', text: '', phase: 'run', request: step, model: name, usage }
+        }
         signal.throwIfAborted()
         if (decision.kind === 'answer') {
           yield decision

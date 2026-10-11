@@ -368,7 +368,17 @@ test('网页选择每轮的 OpenAI 模型，当前工具批次使用同一模型
       : { role: 'assistant', content: '依照 README 运行 node index.mjs。' }
     const reason = request ? 'tool_calls' : captured.length === 3 ? 'length' : 'stop'
     res.writeHead(200, { 'content-type': 'application/json' })
-    res.end(JSON.stringify({ choices: [{ index: 0, message, finish_reason: reason }] }))
+    res.end(
+      JSON.stringify({
+        choices: [{ index: 0, message, finish_reason: reason }],
+        usage: {
+          prompt_tokens: 20,
+          completion_tokens: 5,
+          total_tokens: 25,
+          prompt_tokens_details: { cached_tokens: 3 },
+        },
+      }),
+    )
   })
   const apiBase = await listen(endpoint)
   const transport = {
@@ -458,6 +468,17 @@ test('网页选择每轮的 OpenAI 模型，当前工具批次使用同一模型
   const result = await (await fetch(url + path)).json()
   assert.equal(result.runs[0].status, 'answer')
   assert.equal(result.runs[0].profile, 'model')
+  assert.deepEqual(
+    result.runs[0].events.filter(({ kind }: AgentEvent) => kind === 'usage'),
+    [1, 2].map((request) => ({
+      kind: 'usage',
+      text: '',
+      phase: 'run',
+      request,
+      model: 'fixture',
+      usage: { input: 20, output: 5, total: 25, cachedInput: 3 },
+    })),
+  )
   assert.ok(
     result.runs[0].events.some(
       (event: AgentEvent) => event.kind === 'step' && event.text.endsWith(' · fixture'),
@@ -467,6 +488,7 @@ test('网页选择每轮的 OpenAI 模型，当前工具批次使用同一模型
   assert.match(captured[1].messages.at(-1)!.content, /node index.mjs/)
   await runtime.start(session.id, '再确认一下', 'fixture-new', { reasoningEffort: 'low' }).done
   assert.equal(runtime.sessions.get(session.id)!.runs[1].status, 'error')
+  assert.ok(runtime.sessions.get(session.id)!.runs[1].events.some(({ kind }) => kind === 'usage'))
   assert.ok(captured[2].messages.some((m) => m.role === 'tool' && m.tool_call_id === 'call-read'))
   assert.deepEqual(
     captured.map(({ reasoning_effort }) => reasoning_effort),
@@ -533,6 +555,13 @@ test('GPT-6.2 通过 Responses 保持本轮强度、工具结果及加密推理�
             return Response.json({
               status: 'completed',
               output: [reasoning, message('commentary', '读取说明'), call],
+              usage: {
+                input_tokens: 30,
+                output_tokens: 6,
+                total_tokens: 36,
+                input_tokens_details: { cached_tokens: 4 },
+                output_tokens_details: { reasoning_tokens: 2 },
+              },
             })
           if (requests.length === 2)
             return Response.json({
@@ -601,6 +630,17 @@ test('GPT-6.2 通过 Responses 保持本轮强度、工具结果及加密推理�
     check()
   })
   assert.equal(run.status, 'answer')
+  assert.deepEqual(
+    run.events.find(({ kind }) => kind === 'usage'),
+    {
+      kind: 'usage',
+      text: '',
+      request: 1,
+      phase: 'run',
+      model: 'gpt-6.2-astra',
+      usage: { input: 30, output: 6, total: 36, cachedInput: 4, reasoningOutput: 2 },
+    },
+  )
   assert.deepEqual(run.events.at(-1), { kind: 'answer', text: '运行 node index.mjs。' })
   assert.match(run.events[0].text, /gpt-6\.2-astra · 推理 max/)
   assert.equal(requests.length, 2)

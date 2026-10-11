@@ -8,6 +8,7 @@ import type {
   Change,
   ReasoningEffort,
   ModelRunOptions,
+  ModelUsage,
   Mode,
   WorkSource,
   Workspace,
@@ -72,6 +73,7 @@ export interface ModelService {
     tools: ToolDescription[],
     signal: AbortSignal,
     contextInstructions?: string,
+    reportUsage?: (usage: ModelUsage) => void,
   ): Promise<Decision>
   /** Previews the request locally, without invoking the model or executing tools. */
   analyzeContext?(input: ModelContextInput): ContextAnalysis

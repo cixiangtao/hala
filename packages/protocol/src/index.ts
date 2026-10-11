@@ -16,9 +16,25 @@ export type WorkFileChange = { path: string; content: string } & (
   | { operation: 'create' }
   | { operation: 'edit'; patch?: string }
 )
+/** Counts reported by the model provider for one request. Breakdowns are included in input and output. */
+export interface ModelUsage {
+  input: number
+  output: number
+  total: number
+  cachedInput?: number
+  reasoningOutput?: number
+}
 /** Tool request batches keep the exact pairing needed to reconstruct model history. */
 export type AgentEvent = (
   | { kind: 'step'; text: string }
+  | {
+      kind: 'usage'
+      text: string
+      request: number
+      phase: 'run' | 'handoff'
+      model?: string
+      usage: ModelUsage
+    }
   | { kind: 'request'; calls: ToolRequest[]; text: string }
   | { kind: 'result'; id: string; text: string; failed: boolean; artifact?: string; change?: WorkFileChange }
   | { kind: 'brief'; text: string }

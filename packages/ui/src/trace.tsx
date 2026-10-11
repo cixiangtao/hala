@@ -1,7 +1,14 @@
 import { useLocale } from './locale.js'
 import { cn } from 'cn'
 import { ChevronDown, Check, Code2, ListTree, Terminal, CircleAlert } from 'lucide-react'
-import { eventText, toolDescription, type Run, type ToolRequest, type ToolSummary } from '@hala/protocol'
+import {
+  eventText,
+  toolDescription,
+  type ModelUsage,
+  type Run,
+  type ToolRequest,
+  type ToolSummary,
+} from '@hala/protocol'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './components/collapsible.js'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/tabs.js'
 
@@ -40,6 +47,31 @@ export function ToolCallDetails({
     </Collapsible>
   )
 }
+/** Displays actual provider counts for a request or an aggregate of reported requests. */
+export function TokenUsage({ usage }: { usage: ModelUsage }) {
+  const { locale, t } = useLocale()
+  const format = new Intl.NumberFormat(locale)
+  const counts = [
+    ['tokenInput', usage.input],
+    ['tokenOutput', usage.output],
+    ['tokenCached', usage.cachedInput],
+    ['tokenReasoning', usage.reasoningOutput],
+  ] as const
+  return (
+    <dl className="ha-usage-counts">
+      {counts.map(
+        ([label, value]) =>
+          value !== undefined && (
+            <div key={label}>
+              <dt>{t(label)}</dt>
+              <dd>{format.format(value)}</dd>
+            </div>
+          ),
+      )}
+    </dl>
+  )
+}
+
 export function RunTimeline({ run }: { run?: Run }) {
   const { locale, t } = useLocale()
   if (!run)
@@ -51,6 +83,9 @@ export function RunTimeline({ run }: { run?: Run }) {
       </div>
     )
   const steps = run.events.filter((event) => event.kind === 'step').length
+  const total = run.events.reduce((sum, event) => (event.kind === 'usage' ? sum + event.usage.total : sum), 0)
+  const hasUsage = run.events.some((event) => event.kind === 'usage')
+  const formatTokens = new Intl.NumberFormat(locale)
   return (
     <div className="ha-timeline">
       <div className="ha-trace-status" data-status={run.status}>
@@ -58,9 +93,27 @@ export function RunTimeline({ run }: { run?: Run }) {
         {t(run.status)}
         <span>{steps === 1 ? t('traceOneStep') : t('traceSteps', { count: steps })}</span>
       </div>
+      {hasUsage && (
+        <div className="ha-usage-total" aria-label={t('tokenUsage')}>
+          <span>{t('tokenUsageTotal')}</span>
+          <strong>{formatTokens.format(total)} Token</strong>
+        </div>
+      )}
       <ol>
         {run.events.map((e, i) => {
           if (e.kind === 'result' || e.kind === 'brief') return null
+          if (e.kind === 'usage')
+            return (
+              <li key={i} className="ha-usage-request">
+                <div className="ha-usage-total">
+                  <span>
+                    {e.phase === 'handoff' ? t('usageHandoff') : t('usageRequest', { request: e.request })}
+                  </span>
+                  <strong>{formatTokens.format(e.usage.total)} Token</strong>
+                </div>
+                <TokenUsage usage={e.usage} />
+              </li>
+            )
           if (e.kind === 'request')
             return e.calls.map((call) => {
               const result = run.events.find((r) => r.kind === 'result' && r.id === call.id)
