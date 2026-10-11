@@ -1,8 +1,11 @@
 import { useLocale } from './locale.js'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
-import { workArtifacts, workBrief, type Run } from '@hala/protocol'
+import { useState } from 'react'
+import { ArrowLeft, ArrowRight, ChevronRight, FileText } from 'lucide-react'
+import { workBrief, type Run, type AgentEvent, type ToolRequest } from '@hala/protocol'
 import { Markdown } from './markdown.js'
-import { Button } from './primitives.js'
+import { Button, Dialog } from './primitives.js'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/tabs.js'
+import { ToolCallDetails } from './trace.js'
 
 /** Starts a Work task from the latest completed Chat turn. */
 export function WorkAction({
@@ -35,7 +38,6 @@ export function WorkTask({ runs, sourceHref }: { runs: readonly Run[]; sourceHre
   const first = runs[0]
   if (!first) return null
   const brief = workBrief(first)
-  const files = workArtifacts(runs)
   return (
     <section className="ha-work-task">
       <header className="ha-work-header">
@@ -53,18 +55,145 @@ export function WorkTask({ runs, sourceHref }: { runs: readonly Run[]; sourceHre
           <Markdown>{brief}</Markdown>
         </section>
       )}
-      {files.length > 0 && (
-        <section>
-          <h2>{t('deliverables')}</h2>
-          <ul>
-            {files.map((file) => (
-              <li key={file}>
-                <code>{file}</code>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <FileDeliveries runs={runs} />
     </section>
+  )
+}
+
+type FileRevision = {
+  key: string
+  round: number
+  event: Extract<AgentEvent, { kind: 'result' }>
+  call?: ToolRequest
+}
+
+/** Lists successful Work writes and opens their immutable snapshots for review. */
+export function FileDeliveries({ runs }: { runs: readonly Run[] }) {
+  const { t } = useLocale()
+  const [selection, setSelection] = useState<{ path: string; revision: string }>()
+  const files = new Map<string, FileRevision[]>()
+  for (const [index, run] of runs.entries()) {
+    const calls = new Map<string, ToolRequest>()
+    for (const [eventIndex, event] of run.events.entries()) {
+      if (event.kind === 'request') for (const call of event.calls) calls.set(call.id, call)
+      if (event.kind !== 'result' || event.failed) continue
+      const path = event.change?.path ?? event.artifact
+      if (!path) continue
+      const revisions = files.get(path) ?? []
+      revisions.push({ key: `${run.id}:${eventIndex}`, round: index + 1, event, call: calls.get(event.id) })
+      files.set(path, revisions)
+    }
+  }
+  if (!files.size) return null
+  const revisions = selection && files.get(selection.path)
+  const current = revisions?.find(({ key }) => key === selection?.revision)
+  return (
+    <section>
+      <h2>{t('deliverables')}</h2>
+      <ul className="ha-deliveries">
+        {[...files].map(([path, revisions]) => {
+          const latest = revisions[revisions.length - 1]!
+          const operation = latest.event.change?.operation
+          return (
+            <li key={path}>
+              <Button
+                variant="ghost"
+                className="ha-delivery"
+                aria-haspopup="dialog"
+                onClick={() => setSelection({ path, revision: latest.key })}
+              >
+                <FileText data-icon="inline-start" aria-hidden="true" />
+                <code>{path}</code>
+                <span>
+                  {operation
+                    ? t(operation === 'create' ? 'fileCreated' : 'fileEdited')
+                    : t('fileRevision', { round: latest.round })}
+                </span>
+                <ChevronRight data-icon="inline-end" aria-hidden="true" />
+              </Button>
+            </li>
+          )
+        })}
+      </ul>
+      <Dialog
+        title={selection?.path ?? t('deliverables')}
+        className="ha-file-review"
+        open={Boolean(current)}
+        onOpenChange={(open) => {
+          if (!open) setSelection(undefined)
+        }}
+      >
+        {current && revisions && selection && (
+          <>
+            <fieldset className="ha-file-revisions" aria-label={t('fileRevisionList')}>
+              {revisions.map(({ key, round }, index) => (
+                <Button
+                  key={key}
+                  size="sm"
+                  variant={key === current.key ? 'secondary' : 'ghost'}
+                  aria-pressed={key === current.key}
+                  aria-label={t('fileRevisionLabel', { round, revision: index + 1 })}
+                  onClick={() => setSelection({ path: selection.path, revision: key })}
+                >
+                  {t('fileRevision', { round })}
+                  {revisions[index - 1]?.round === round || revisions[index + 1]?.round === round
+                    ? ` · ${index + 1}`
+                    : ''}
+                </Button>
+              ))}
+            </fieldset>
+            <FileRevisionView key={current.key} revision={current} />
+          </>
+        )}
+      </Dialog>
+    </section>
+  )
+}
+
+function FileRevisionView({ revision }: { revision: FileRevision }) {
+  const { t } = useLocale()
+  const { change, text } = revision.event
+  const content = change && (
+    <pre className="ha-file-code" aria-label={t('fileContent')}>
+      {change.content || t('fileEmpty')}
+    </pre>
+  )
+  return (
+    <div className="ha-file-revision">
+      {!change ? (
+        <p>{t('fileSnapshotMissing')}</p>
+      ) : change.operation === 'edit' ? (
+        <Tabs defaultValue="changes">
+          <TabsList aria-label={t('fileReviewView')} variant="line" activateOnFocus>
+            <TabsTrigger value="changes">{t('fileChanges')}</TabsTrigger>
+            <TabsTrigger value="content">{t('fileContent')}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="changes">
+            {change.patch ? <FilePatch patch={change.patch} /> : <p>{t('filePatchMissing')}</p>}
+          </TabsContent>
+          <TabsContent value="content">{content}</TabsContent>
+        </Tabs>
+      ) : (
+        content
+      )}
+      {revision.call && <ToolCallDetails call={revision.call} result={text} />}
+    </div>
+  )
+}
+
+function FilePatch({ patch }: { patch: string }) {
+  const { t } = useLocale()
+  const lines = patch.replace(/\n$/, '').split('\n')
+  return (
+    <pre className="ha-file-code ha-file-patch" aria-label={t('fileChanges')}>
+      {lines.length > 2000
+        ? patch
+        : lines.map((line, index) => (
+            <span key={index} data-line={line[0]}>
+              {line}
+              {'\n'}
+            </span>
+          ))}
+    </pre>
   )
 }

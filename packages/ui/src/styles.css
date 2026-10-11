@@ -1092,10 +1092,109 @@
     font-weight: 650;
   }
 
-  .ha-work-task li code {
+  .ha-deliveries {
+    display: grid;
+    border-block: 1px solid var(--hala-border);
+  }
+
+  .ha-deliveries li + li {
+    border-top: 1px solid var(--hala-border);
+  }
+
+  .ha-delivery {
+    width: 100%;
+    height: auto;
+    min-height: 44px;
+    justify-content: flex-start;
+    padding: 8px 10px;
+    text-align: start;
+  }
+
+  .ha-delivery code {
+    flex: 1;
+    min-width: 0;
     font-family: var(--hala-mono);
     font-size: 13px;
+    white-space: normal;
     overflow-wrap: anywhere;
+  }
+
+  .ha-delivery span,
+  .ha-delivery svg {
+    color: var(--hala-muted);
+  }
+
+  .ha-dialog.ha-file-review {
+    display: flex;
+    max-width: min(720px, calc(100% - 24px));
+    max-height: min(760px, calc(100dvh - 24px));
+    flex-direction: column;
+    gap: 0;
+    overflow: hidden;
+  }
+
+  .ha-file-review h2 {
+    overflow-wrap: anywhere;
+  }
+
+  .ha-file-revisions {
+    display: flex;
+    flex: none;
+    min-width: 0;
+    gap: 4px;
+    padding: 6px 14px;
+    overflow-x: auto;
+  }
+
+  .ha-file-revisions [aria-pressed='true'] {
+    background: var(--hala-action-tint);
+    color: var(--hala-action-text);
+  }
+
+  .ha-file-revision {
+    display: grid;
+    min-height: 0;
+    align-content: start;
+    gap: 12px;
+    padding: 4px 14px 14px;
+    overflow: auto;
+  }
+
+  .ha-file-revision p {
+    padding-block: 12px;
+    color: var(--hala-muted);
+  }
+
+  .ha-file-code {
+    max-width: 100%;
+    margin-top: 4px;
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    background: var(--hala-sheet);
+    font: 12px/1.65 var(--hala-mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    tab-size: 4;
+  }
+
+  .ha-file-patch span {
+    display: block;
+    white-space: pre-wrap;
+  }
+
+  .ha-file-patch [data-line='+'] {
+    color: var(--hala-ok);
+    background: color-mix(in srgb, var(--hala-ok) 9%, transparent);
+  }
+
+  .ha-file-patch [data-line='-'] {
+    color: var(--hala-error);
+    background: color-mix(in srgb, var(--hala-error) 9%, transparent);
+  }
+
+  .ha-file-patch [data-line='@'] {
+    color: var(--hala-action-text);
+    background: var(--hala-action-tint);
   }
 
   .ha-work-task + .ha-messages article:first-child > .ha-response {

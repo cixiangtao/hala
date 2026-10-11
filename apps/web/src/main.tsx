@@ -493,7 +493,11 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
           }
         >
           {inWorkTask && session?.runs.length ? (
-            <WorkTask runs={session.runs} sourceHref={work ? '?session=' + work.sessionId : undefined} />
+            <WorkTask
+              key={session.id}
+              runs={session.runs}
+              sourceHref={work ? '?session=' + work.sessionId : undefined}
+            />
           ) : null}
           {session?.runs.length ? (
             <MessageList
