@@ -1142,7 +1142,9 @@
     flex: none;
     min-width: 0;
     gap: 4px;
+    margin: 0;
     padding: 6px 14px;
+    border: 0;
     overflow-x: auto;
   }
 

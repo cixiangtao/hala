@@ -183,11 +183,13 @@ function FileRevisionView({ revision }: { revision: FileRevision }) {
 
 function FilePatch({ patch }: { patch: string }) {
   const { t } = useLocale()
-  const lines = patch.replace(/\n$/, '').split('\n')
+  const start = patch.indexOf('\n@@ ')
+  const hunks = start < 0 ? patch : patch.slice(start + 1)
+  const lines = hunks.replace(/\n$/, '').split('\n')
   return (
     <pre className="ha-file-code ha-file-patch" aria-label={t('fileChanges')}>
       {lines.length > 2000
-        ? patch
+        ? hunks
         : lines.map((line, index) => (
             <span key={index} data-line={line[0]}>
               {line}
