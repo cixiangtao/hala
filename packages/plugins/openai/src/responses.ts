@@ -39,12 +39,15 @@ export function responsesModel(
   instructions: string,
   reasoningEffort?: ReasoningEffort,
 ): ModelService {
-  const input: ResponseInput = []
-  let nextMessage = 0
+  const nativeBatches = new WeakMap<Extract<Message, { role: 'request' }>['calls'], ResponseInput>()
   return {
     analyzeContext: contextAnalyzer(model, instructions, serialize, serializeTool),
     async decide(messages, tools, signal, contextInstructions, reportUsage) {
-      input.push(...messages.slice(nextMessage).flatMap(serialize))
+      const input = messages.flatMap((message) =>
+        message.role === 'request'
+          ? (nativeBatches.get(message.calls) ?? serialize(message))
+          : serialize(message),
+      )
       const response = await client.responses.create(
         {
           model,
@@ -84,9 +87,8 @@ export function responsesModel(
         })
         .join('\n')
       if (calls.length) {
-        // Preserve encrypted reasoning and assistant phases. The core's next message is the same tool batch.
-        input.push(...toResponseInputItems(response.output))
-        nextMessage = messages.length + 1
+        // The core keeps the call array when budgeting context again before each request.
+        nativeBatches.set(calls, toResponseInputItems(response.output))
         return { kind: 'tools', text, calls }
       }
       if (text.trim()) return { kind: 'answer', text }

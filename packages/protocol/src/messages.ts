@@ -11,6 +11,10 @@ const messages = {
   INVALID_MODEL: ['模型选择无效。', 'Invalid model selection.'],
   INVALID_REASONING_EFFORT: ['推理强度无效。', 'Invalid reasoning effort.'],
   INVALID_CONTEXT_PREVIEW: ['上下文预览格式无效。', 'Invalid context preview request.'],
+  MODEL_CONTEXT_BUDGET: [
+    '本次请求预计需要 {estimated} 个输入 Token，超过 {limit} 的预算。请缩短输入或减少任务涉及的内容。',
+    'This request is estimated at {estimated} input tokens, above the {limit} token budget. Shorten the input or narrow the task.',
+  ],
   INVALID_SESSION_SELECTION: ['会话选择无效。', 'Invalid conversation selection.'],
   INVALID_WORK: ['Work 任务格式无效。', 'Invalid Work request.'],
   INVALID_MODEL_SETTINGS: ['模型设置格式无效。', 'Invalid model settings.'],

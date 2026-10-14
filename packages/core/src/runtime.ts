@@ -34,7 +34,8 @@ import {
 import { sqliteSessions } from './plugins/sessions.ts'
 import { createWorkspaceTools, workspaceTools } from './plugins/tools.ts'
 import { createModelLoop, createScriptedLoop, scriptedLoop } from './plugins/loops.ts'
-import { createWorkLoop, workContinuation, workInstructions, workTools } from './plugins/work.ts'
+import { createWorkLoop, workContinuation, workInstructions, workPrompt, workTools } from './plugins/work.ts'
+import { prepareContext } from './plugins/context.ts'
 
 const isWork = (session: Session) => session.mode === 'work' || Boolean(session.work)
 
@@ -265,21 +266,31 @@ export async function createRuntime(config: RuntimeConfig) {
       } = await capabilities(toolScope(scope.mode, workspace), prompt)
       if (scope.mode === 'work') {
         const context = session ? workContinuation(session.runs) : undefined
-        return service.analyzeContext({
+        const { analysis } = prepareContext(service, {
           history: context?.history ?? [],
-          prompt,
-          taskInstructions: [context?.instructions ?? workInstructions, instructions]
-            .filter(Boolean)
-            .join('\n\n'),
+          prompt: workPrompt(context?.instructions ?? workInstructions, prompt),
+          taskInstructions: instructions,
           tools: catalog,
         })
+        const draft = Math.min(
+          analysis.tokens.draft,
+          service.analyzeContext({ history: [], tools: [], prompt }).tokens.draft,
+        )
+        return {
+          ...analysis,
+          tokens: {
+            ...analysis.tokens,
+            draft,
+            instructions: analysis.tokens.instructions + analysis.tokens.draft - draft,
+          },
+        }
       }
-      return service.analyzeContext({
+      return prepareContext(service, {
         history: transcript(session?.runs ?? []),
         prompt,
         tools: catalog,
         taskInstructions: instructions,
-      })
+      }).analysis
     },
     start(session: string, prompt: string, model?: string | null, options?: ModelRunOptions) {
       const snapshot = sessions.get(session)

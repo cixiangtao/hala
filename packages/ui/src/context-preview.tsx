@@ -1,8 +1,9 @@
 import { useLocale } from './locale.js'
 import { useState } from 'react'
-import { ChartNoAxesColumnIncreasing } from 'lucide-react'
-import type { ContextAnalysis } from '@hala/protocol'
+import { ChartNoAxesColumnIncreasing, ChevronDown } from 'lucide-react'
+import type { ContextAnalysis, ContextBudget } from '@hala/protocol'
 import { Button, Popover } from './primitives.js'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './components/collapsible.js'
 
 /** Snapshot shown by the composer while the host analyzes the next request. */
 export type ContextPreviewState =
@@ -23,6 +24,73 @@ const statusKeys = {
   unavailable: 'contextUnavailable',
   error: 'contextError',
 } as const
+
+/** Describes what the input planner retained or shortened for one request. */
+export function ContextBudgetDetails({
+  budget,
+  request,
+  handoff,
+}: {
+  budget: ContextBudget
+  request?: number
+  handoff?: boolean
+}) {
+  const { locale, t } = useLocale()
+  const format = new Intl.NumberFormat(locale)
+  const adjusted = budget.summarizedTurns || budget.omittedTurns || budget.clippedToolResults
+  return (
+    <div className="ha-context-budget">
+      {request !== undefined && (
+        <strong>{handoff ? t('contextHandoffChange') : t('contextRequestChange', { request })}</strong>
+      )}
+      <p>
+        {request === undefined
+          ? t('contextInputBudget', { count: format.format(budget.inputLimit) })
+          : t('contextRequestBudget', {
+              used: format.format(budget.estimatedInput),
+              limit: format.format(budget.inputLimit),
+            })}
+      </p>
+      {budget.estimatedInput > budget.inputLimit && (
+        <p className="ha-failure">{t('contextBudgetExceeded')}</p>
+      )}
+      {adjusted ? (
+        <ul>
+          <li>{t('contextTurnsKept', { count: budget.retainedTurns })}</li>
+          {budget.summarizedTurns > 0 && (
+            <li>{t('contextTurnsSummarized', { count: budget.summarizedTurns })}</li>
+          )}
+          {budget.omittedTurns > 0 && <li>{t('contextTurnsOmitted', { count: budget.omittedTurns })}</li>}
+          {budget.clippedToolResults > 0 && (
+            <li>{t('contextToolResultsClipped', { count: budget.clippedToolResults })}</li>
+          )}
+        </ul>
+      ) : null}
+      {budget.summary && (
+        <Collapsible>
+          <CollapsibleTrigger render={<Button size="sm" variant="ghost" />}>
+            <ChevronDown data-icon="inline-start" aria-hidden="true" />
+            {t('contextViewExcerpt')}
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <ol className="ha-context-excerpts">
+              {budget.summary.map(({ user, answer }, index) => (
+                <li key={index}>
+                  <dl>
+                    <dt>{t('contextExcerptUser')}</dt>
+                    <dd>{user}</dd>
+                    <dt>{t('contextExcerptAnswer')}</dt>
+                    <dd>{answer}</dd>
+                  </dl>
+                </li>
+              ))}
+            </ol>
+          </CollapsibleContent>
+        </Collapsible>
+      )}
+    </div>
+  )
+}
 
 /** Shows a local estimate for the next request and its input breakdown. */
 export function ContextPreview({ state, onRetry }: { state: ContextPreviewState; onRetry?: () => void }) {
@@ -88,6 +156,7 @@ export function ContextPreview({ state, onRetry }: { state: ContextPreviewState;
                 </div>
               ))}
             </dl>
+            {state.analysis.budget && <ContextBudgetDetails budget={state.analysis.budget} />}
             <p className="ha-context-note">{t('contextDisclaimer')}</p>
           </>
         ) : (

@@ -11,6 +11,7 @@ import {
 } from '@hala/protocol'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './components/collapsible.js'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/tabs.js'
+import { ContextBudgetDetails } from './context-preview.js'
 
 export function ToolCallDetails({
   call,
@@ -102,6 +103,12 @@ export function RunTimeline({ run }: { run?: Run }) {
       <ol>
         {run.events.map((e, i) => {
           if (e.kind === 'result' || e.kind === 'brief') return null
+          if (e.kind === 'context')
+            return (
+              <li className="ha-context-step" key={i}>
+                <ContextBudgetDetails budget={e.budget} request={e.request} handoff={e.phase === 'handoff'} />
+              </li>
+            )
           if (e.kind === 'usage')
             return (
               <li key={i} className="ha-usage-request">

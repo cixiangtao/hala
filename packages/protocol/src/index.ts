@@ -27,6 +27,7 @@ export interface ModelUsage {
 /** Tool request batches keep the exact pairing needed to reconstruct model history. */
 export type AgentEvent = (
   | { kind: 'step'; text: string }
+  | { kind: 'context'; text: string; request: number; budget: ContextBudget; phase?: 'handoff' }
   | {
       kind: 'usage'
       text: string
@@ -189,6 +190,7 @@ export interface ContextPreviewRequest extends SessionScope {
 export interface ContextAnalysis {
   /** Full input and output window, if the model's capacity is known. */
   contextWindow: number | null
+  budget?: ContextBudget
   tokens: {
     instructions: number
     history: number
@@ -196,6 +198,17 @@ export interface ContextAnalysis {
     toolHistory: number
     draft: number
   }
+}
+
+/** Local input budget and the history changes made for a single request. */
+export interface ContextBudget {
+  inputLimit: number
+  estimatedInput: number
+  retainedTurns: number
+  summarizedTurns: number
+  omittedTurns: number
+  clippedToolResults: number
+  summary?: { user: string; answer: string }[]
 }
 
 /** Checks the wire value. Each model can support a subset of these levels. */

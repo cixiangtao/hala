@@ -15,6 +15,7 @@ import type {
   ToolRequest,
   ToolService,
 } from '../contracts.ts'
+import { contextOverflow, prepareContext } from './context.ts'
 
 async function execute(
   tools: ToolService,
@@ -44,9 +45,22 @@ export function createModelLoop(
 ): LoopService {
   return {
     async *run({ prompt, history, signal, contextInstructions }) {
-      const messages: Message[] = [...history, { role: 'user', text: prompt }]
+      const active: Message[] = []
       for (let step = 1; step <= 8; step++) {
         signal.throwIfAborted()
+        const { messages, budget } = prepareContext(
+          model,
+          { history, prompt, tools: tools.catalog, taskInstructions: contextInstructions },
+          active,
+        )
+        const overflow = contextOverflow(budget)
+        if (overflow || budget.summarizedTurns || budget.omittedTurns || budget.clippedToolResults) {
+          yield { kind: 'context', text: '', request: step, budget }
+        }
+        if (overflow) {
+          yield runNotice('error', overflow)
+          return
+        }
         const params = { step, model: step === 1 && name ? ' · ' + name : '' }
         yield runNotice(
           'step',
@@ -74,11 +88,11 @@ export function createModelLoop(
         }
         const batch = { kind: 'request' as const, calls: decision.calls, text: decision.text }
         yield batch
-        messages.push({ role: 'request', calls: batch.calls, text: batch.text })
+        active.push({ role: 'request', calls: batch.calls, text: batch.text })
         for (const call of decision.calls) {
           signal.throwIfAborted()
           const result = await execute(tools, call, signal)
-          messages.push({ role: 'tool', id: call.id, text: result.text })
+          active.push({ role: 'tool', id: call.id, text: result.text })
           yield result
         }
       }

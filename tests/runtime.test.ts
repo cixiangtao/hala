@@ -11,6 +11,7 @@ import type { AddressInfo } from 'node:net'
 import {
   createRuntime,
   service,
+  type Message,
   type LoopService,
   type ModelProvider,
   type RuntimeConfig,
@@ -682,6 +683,104 @@ test('GPT-6.2 通过 Responses 保持本轮强度、工具结果及加密推理�
   assert.equal(requests[3].model, 'gpt-5.6-luna')
   assert.deepEqual(requests[3].reasoning, { effort: 'none' })
   assert.deepEqual(await preview({ sessionId: session }), following)
+})
+
+test('上下文预览与请求共用预算，保留最近的完整轮次和在途工具配对', async (context) => {
+  const inputs: Message[][] = []
+  const toolText = 'FIRST\n' + '中间结果'.repeat(4_000) + '\nLAST'
+  const call = { id: 'result-1', name: 'large_result', args: '{}' }
+  const runtime = await createRuntime({
+    ...base,
+    plugins: {
+      modelProvider: {
+        provide: ['modelProvider'],
+        apply(ctx) {
+          const provider: ModelProvider = {
+            current: () => ({
+              service: {
+                analyzeContext({ history, prompt, tools }) {
+                  const tokens = {
+                    instructions: 30,
+                    toolDefinitions: tools.length,
+                    draft: prompt.length,
+                    history: 0,
+                    toolHistory: 0,
+                  }
+                  for (const message of history) {
+                    const group =
+                      message.role === 'request' || message.role === 'tool' ? 'toolHistory' : 'history'
+                    tokens[group] += message.text.length
+                  }
+                  return { contextWindow: 10_000, tokens }
+                },
+                async decide(messages) {
+                  inputs.push(messages)
+                  if (inputs.length === 1) return { kind: 'tools', calls: [call], text: '' }
+                  return { kind: 'answer', text: '完成' }
+                },
+              },
+            }),
+          }
+          ctx.provide('modelProvider', provider)
+        },
+      },
+      toolProvider: {
+        provide: ['toolProvider'],
+        apply(ctx) {
+          const provider: ToolProvider = {
+            forScope: () => [
+              {
+                catalog: [{ name: call.name, description: 'Large test result', parameters: {} }],
+                execute: async () => toolText,
+              },
+            ],
+          }
+          ctx.provide('toolProvider', provider)
+        },
+      },
+    },
+  })
+  context.onTestFinished(() => runtime.close())
+  const sessionId = runtime.sessions.create()
+  const prompt = '当前要求'
+  const recent = '历史要求 7 ' + '最近'.repeat(700)
+  const earliest = '历史要求 1 ' + '原文'.repeat(700)
+  for (let index = 1; index <= 7; index++) {
+    const previous = index === 7 ? recent : index === 1 ? earliest : `历史要求 ${index} ` + '补充'.repeat(700)
+    const id = runtime.sessions.begin(sessionId, 'model', previous)
+    runtime.sessions.append(id, { kind: 'answer', text: '回答 ' + '记录'.repeat(300) })
+  }
+  const preview = await runtime.analyzeContext({ mode: 'chat', sessionId, prompt, model: 'fixture' })
+  assert.equal(preview?.budget?.inputLimit, 8_000)
+  assert.ok(preview?.budget?.summary?.length)
+  assert.ok(preview.budget.omittedTurns > 0)
+
+  await runtime.start(sessionId, prompt, 'fixture').done
+  const stored = runtime.sessions.get(sessionId)!.runs
+  const run = stored.at(-1)!
+  assert.equal(stored[0].prompt, earliest)
+  assert.equal(run.status, 'answer')
+  assert.equal(inputs.length, 2)
+  assert.deepEqual(inputs[0].at(-1), { role: 'user', text: prompt })
+  assert.ok(inputs[0].some(({ text }) => text === recent))
+  assert.ok(!inputs[0].some(({ text }) => text === earliest))
+  assert.ok(inputs[0][0].text.includes(preview.budget.summary[0].user))
+  const adjusted = run.events.filter((event) => event.kind === 'context')
+  assert.deepEqual(adjusted[0]?.budget, preview.budget)
+  assert.equal(adjusted[1]?.budget.clippedToolResults, 1)
+  assert.deepEqual(inputs[1].at(-2), { role: 'request', calls: [call], text: '' })
+  const result = inputs[1].at(-1)
+  assert.ok(result?.role === 'tool' && result.id === call.id)
+  assert.match(result.text, /^FIRST[\s\S]+Tool output clipped by Hala[\s\S]+LAST$/)
+  assert.ok(result.text.length <= 4_000)
+  assert.equal(run.events.find(({ kind }) => kind === 'result')?.text, toolText)
+
+  await runtime.start(sessionId, 'x'.repeat(9_000), 'fixture').done
+  assert.equal(inputs.length, 2)
+  assert.equal(
+    runtime.sessions.get(sessionId)?.runs.at(-1)?.events.at(-1)?.notice?.code,
+    'MODEL_CONTEXT_BUDGET',
+  )
 })
 
 test('旧版设置的密钥可以迁移，启用过的模型保留为默认项', async (context) => {

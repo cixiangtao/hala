@@ -524,6 +524,15 @@ test.concurrent('在手机上查看上下文预览，随草稿更新并在请求
       json: {
         contextWindow: 1_050_000,
         tokens: { instructions: 31, toolDefinitions: 142, history: 0, toolHistory: 0, draft: prompt ? 7 : 0 },
+        budget: {
+          inputLimit: 96_000,
+          estimatedInput: prompt ? 180 : 173,
+          retainedTurns: 2,
+          summarizedTurns: 1,
+          omittedTurns: 3,
+          clippedToolResults: 0,
+          summary: [{ user: '保留的任务约束', answer: '已记录' }],
+        },
       },
     })
   })
@@ -542,6 +551,10 @@ test.concurrent('在手机上查看上下文预览，随草稿更新并在请求
   await dialog.getByRole('button', { name: '重新分析' }).click()
   await expect(dialog.getByRole('meter')).toHaveAttribute('value', '180')
   await expect(dialog.getByText('当前草稿')).toBeVisible()
+  await expect(dialog.getByText('输入预算 96,000 Token')).toBeVisible()
+  await expect(dialog.getByText('省略 3 轮')).toBeVisible()
+  await dialog.getByRole('button', { name: '查看保留的对话摘录' }).click()
+  await expect(dialog.getByText('保留的任务约束')).toBeVisible()
 })
 
 test.concurrent('从设置列表管理连接，并在手机上挑选近期模型和推理档位', async ({ page }) => {

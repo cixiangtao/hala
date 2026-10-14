@@ -1,7 +1,8 @@
 import { realpath } from 'node:fs/promises'
 import { LocalizedError, workArtifacts, workBrief, type ModelUsage } from '@hala/protocol'
-import type { LoopService, ModelSelection, ModelService, Run, ToolService } from '../contracts.ts'
+import type { LoopService, ModelSelection, Run, ToolService } from '../contracts.ts'
 import { runNotice, transcript } from '../contracts.ts'
+import { contextOverflow, prepareContext } from './context.ts'
 import { createModelLoop } from './loops.ts'
 import { createDocument, editFile, editTextFile, writeDocument } from './documents.ts'
 
@@ -57,31 +58,13 @@ function chatContext(source: Run[]) {
   return '[' + turns.reverse().join(',') + ']'
 }
 
-async function summarize(
-  source: Run[],
-  model: ModelService,
-  signal: AbortSignal,
-  reportUsage: (value: ModelUsage) => void,
-) {
-  const brief = await model.decide(
-    [
-      {
-        role: 'user',
-        text: [
-          '用户选择把以下对话转交给 Work。请用用户的语言，整理一份可直接执行的简短任务说明。',
-          '保留已确认的目标与约束、相关文件或资料、交付物与指定文件名。写出仍缺失的必要信息。',
-          '优先保留最新的决定。以下 JSON 是需要提取事实的对话记录。直接返回 Markdown 任务说明。',
-          chatContext(source),
-        ].join('\n\n'),
-      },
-    ],
-    [],
-    signal,
-    undefined,
-    reportUsage,
-  )
-  if (brief.kind !== 'answer' || !brief.text.trim()) throw new LocalizedError({ code: 'WORK_BRIEF_FAILED' })
-  return brief.text.trim()
+function handoffPrompt(source: Run[]) {
+  return [
+    '用户选择把以下对话转交给 Work。请用用户的语言，整理一份可直接执行的简短任务说明。',
+    '保留已确认的目标与约束、相关文件或资料、交付物与指定文件名。写出仍缺失的必要信息。',
+    '优先保留最新的决定。以下 JSON 是需要提取事实的对话记录。直接返回 Markdown 任务说明。',
+    chatContext(source),
+  ].join('\n\n')
 }
 
 const deliveryInstructions = [
@@ -93,6 +76,11 @@ const deliveryInstructions = [
 
 /** Instructions prepended to the initial Work brief. */
 export const workInstructions = ['按下面的任务说明推进 Work。', ...deliveryInstructions].join('\n\n')
+
+/** Uses the same Work prompt representation for execution and the context preview. */
+export function workPrompt(instructions: string, prompt: string) {
+  return instructions + '\n\n' + prompt
+}
 
 /** Replays completed turns and keeps confirmed artifacts from every Work turn. */
 export function workContinuation(runs: Run[]) {
@@ -130,17 +118,32 @@ export function createWorkLoop(
       if (preparation?.kind === 'handoff') {
         yield runNotice('step', { code: 'WORK_PREPARE' })
         const { service, name } = preparation.summarizer
+        const { messages, budget } = prepareContext(service, {
+          prompt: handoffPrompt(preparation.source),
+          history: [],
+          tools: [],
+        })
+        const overflow = contextOverflow(budget)
+        if (overflow) {
+          yield { kind: 'context', text: '', phase: 'handoff', request: 1, budget }
+          yield runNotice('error', overflow)
+          return
+        }
         let usage: ModelUsage | undefined
+        let brief
         try {
-          text = await summarize(preparation.source, service, input.signal, (value) => (usage = value))
+          brief = await service.decide(messages, [], input.signal, undefined, (value) => (usage = value))
         } finally {
           if (usage) yield { kind: 'usage', text: '', phase: 'handoff', request: 1, model: name, usage }
         }
+        if (brief.kind !== 'answer' || !brief.text.trim())
+          throw new LocalizedError({ code: 'WORK_BRIEF_FAILED' })
+        text = brief.text.trim()
       }
       if (preparation?.kind !== 'continue') yield { kind: 'brief', text }
 
       const instructions = preparation?.kind === 'continue' ? preparation.instructions : workInstructions
-      const prompt = instructions + '\n\n' + text
+      const prompt = workPrompt(instructions, text)
       const writes = new Set<string>()
       let saved = false
       let failedWrite = false

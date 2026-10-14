@@ -1235,6 +1235,51 @@
     gap: 2px 5px;
   }
 
+  .ha-context-step {
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--hala-inset);
+  }
+
+  .ha-context-budget {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    color: var(--hala-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ha-context-panel .ha-context-budget {
+    padding-top: 8px;
+    border-top: 1px solid var(--hala-border);
+  }
+
+  .ha-context-budget strong {
+    color: var(--hala-text);
+  }
+
+  .ha-context-budget > ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+  }
+
+  .ha-context-excerpts {
+    display: grid;
+    gap: 8px;
+    max-height: 180px;
+    padding: 6px;
+    overflow: auto;
+  }
+
+  .ha-context-excerpts dd {
+    margin-bottom: 4px;
+    color: var(--hala-text);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
   .ha-work-task + .ha-messages article:first-child > .ha-response {
     margin-top: 0;
   }

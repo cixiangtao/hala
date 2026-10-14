@@ -1,0 +1,153 @@
+import { type ContextAnalysis, type ContextBudget, type MessageReference } from '@hala/protocol'
+import type { Message, ModelContextInput, ModelService } from '../contracts.ts'
+
+const maxInputTokens = 96_000
+const maxHistoryTokens = 32_000
+const maxSummaryTokens = 1_500
+const maxSummaryTurns = 6
+const maxToolResultLength = 12_000
+
+/** Provides a localized reason if fixed request inputs cannot fit after budgeting. */
+export function contextOverflow({ estimatedInput, inputLimit }: ContextBudget): MessageReference | undefined {
+  if (estimatedInput > inputLimit) {
+    return { code: 'MODEL_CONTEXT_BUDGET', params: { estimated: estimatedInput, limit: inputLimit } }
+  }
+}
+
+function total(tokens: ContextAnalysis['tokens']) {
+  return Object.values(tokens).reduce((sum, count) => sum + count, 0)
+}
+
+function estimate(model: ModelService, input: ModelContextInput): ContextAnalysis {
+  if (model.analyzeContext) return model.analyzeContext(input)
+
+  // Providers without a tokenizer use a conservative UTF-8 byte estimate.
+  const tokens = {
+    instructions: Buffer.byteLength(input.taskInstructions ?? ''),
+    toolDefinitions: input.tools.length ? Buffer.byteLength(JSON.stringify(input.tools)) : 0,
+    draft: Buffer.byteLength(input.prompt),
+    history: 0,
+    toolHistory: 0,
+  }
+  for (const message of input.history) {
+    const category = message.role === 'request' || message.role === 'tool' ? 'toolHistory' : 'history'
+    tokens[category] += Buffer.byteLength(JSON.stringify(message))
+  }
+  return { contextWindow: null, tokens }
+}
+
+function excerpt(text: string, limit: number, separator: string) {
+  if (text.length <= limit) return text
+  const half = Math.floor((limit - separator.length) / 2)
+  // Each slice may end inside a surrogate pair.
+  return (
+    text.slice(0, half).replace(/[\ud800-\udbff]$/u, '') +
+    separator +
+    text.slice(-half).replace(/^[\udc00-\udfff]/u, '')
+  )
+}
+
+function limitToolResults(messages: readonly Message[], limit: number) {
+  let clipped = 0
+  const bounded = messages.map((message) => {
+    if (message.role !== 'tool' || message.text.length <= limit) return message
+    clipped++
+    return { ...message, text: excerpt(message.text, limit, '\n\n[Tool output clipped by Hala]\n\n') }
+  })
+  return { messages: bounded, clipped }
+}
+
+function splitTurns(history: readonly Message[]) {
+  const turns: Message[][] = []
+  for (const message of history) {
+    if (message.role === 'user' || !turns.length) turns.push([])
+    turns[turns.length - 1]!.push(message)
+  }
+  return turns
+}
+
+function summarize(turns: readonly Message[][]) {
+  const excerpts = turns.map((turn) => ({
+    user: excerpt(turn.find(({ role }) => role === 'user')?.text ?? '', 640, ' … '),
+    answer: excerpt(turn.findLast(({ role }) => role === 'assistant')?.text ?? '', 420, ' … '),
+  }))
+  const message: Message = {
+    role: 'assistant',
+    text: 'Earlier conversation excerpts for reference:\n' + JSON.stringify(excerpts),
+  }
+  return { message, excerpts }
+}
+
+/** Plans the next request while preserving tool call pairs and the current user prompt. */
+export function prepareContext(
+  model: ModelService,
+  { history, prompt, tools, taskInstructions }: ModelContextInput,
+  active: readonly Message[] = [],
+) {
+  const analyze = (messages: Message[]) =>
+    estimate(model, { history: messages, prompt, tools, taskInstructions })
+  const measureHistory = (messages: Message[]) => {
+    const { tokens } = estimate(model, { history: messages, prompt: '', tools: [] })
+    return tokens.history + tokens.toolHistory
+  }
+  const initial = analyze([])
+  const inputLimit =
+    initial.contextWindow === null
+      ? maxInputTokens
+      : Math.min(maxInputTokens, Math.max(1, Math.floor(initial.contextWindow * 0.8)))
+  const activeOutputs = active.filter(({ role }) => role === 'tool').length
+  const activeLimit = activeOutputs ? Math.floor(inputLimit / 2 / activeOutputs) : maxToolResultLength
+  const toolLimit = Math.max(128, Math.min(maxToolResultLength, activeLimit))
+  const pending = limitToolResults(active, toolLimit)
+  const pendingAnalysis = pending.messages.length ? analyze(pending.messages) : initial
+  const remaining = inputLimit - total(pendingAnalysis.tokens)
+  const historyLimit = Math.max(0, Math.min(remaining, maxHistoryTokens))
+  const turns = splitTurns(history)
+  const kept: { messages: Message[]; clipped: number; tokens: number }[] = []
+  let used = 0
+  for (const turn of turns.toReversed()) {
+    const capped = limitToolResults(turn, toolLimit)
+    const tokens = measureHistory(capped.messages)
+    if (used + tokens > historyLimit) break
+    kept.push({ ...capped, tokens })
+    used += tokens
+  }
+
+  let compacted: ReturnType<typeof summarize> | undefined
+  if (kept.length < turns.length) {
+    const reserve = Math.min(maxSummaryTokens, Math.floor(historyLimit / 4))
+    const deferred: typeof kept = []
+    // Keep the latest complete turn whenever it already fits. Reclaim space from older retained turns.
+    while (kept.length > 1 && historyLimit - used < reserve) {
+      const turn = kept.pop()!
+      deferred.push(turn)
+      used -= turn.tokens
+    }
+    const earlier = turns.slice(0, turns.length - kept.length)
+    for (let count = Math.min(maxSummaryTurns, earlier.length); count > 0; count--) {
+      const candidate = summarize(earlier.slice(-count))
+      if (measureHistory([candidate.message]) > Math.min(maxSummaryTokens, historyLimit - used)) continue
+      compacted = candidate
+      break
+    }
+    if (!compacted) kept.push(...deferred.reverse())
+  }
+
+  const retained = [
+    ...(compacted ? [compacted.message] : []),
+    ...kept.toReversed().flatMap(({ messages }) => messages),
+  ]
+  const analysis = retained.length ? analyze([...retained, ...pending.messages]) : pendingAnalysis
+  const summarizedTurns = compacted?.excerpts.length ?? 0
+  const budget: ContextBudget = {
+    inputLimit,
+    estimatedInput: total(analysis.tokens),
+    retainedTurns: kept.length,
+    summarizedTurns,
+    omittedTurns: turns.length - kept.length - summarizedTurns,
+    clippedToolResults: kept.reduce((sum, turn) => sum + turn.clipped, pending.clipped),
+    summary: compacted?.excerpts,
+  }
+  const messages: Message[] = [...retained, { role: 'user', text: prompt }, ...pending.messages]
+  return { analysis: { ...analysis, budget }, messages, budget }
+}
