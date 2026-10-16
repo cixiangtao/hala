@@ -36,7 +36,7 @@ export function ContextBudgetDetails({
   request?: number
   handoff?: boolean
 }) {
-  const { formatTokens, t } = useLocale()
+  const { t } = useLocale()
   const adjusted = budget.summarizedTurns || budget.omittedTurns || budget.clippedToolResults
   return (
     <div className="ha-context-budget">
@@ -44,12 +44,13 @@ export function ContextBudgetDetails({
         <strong>{handoff ? t('contextHandoffChange') : t('contextRequestChange', { request })}</strong>
       )}
       <p>
-        {request === undefined
-          ? t('contextInputBudget', { count: formatTokens(budget.inputLimit) })
-          : t('contextRequestBudget', {
-              used: formatTokens(budget.estimatedInput),
-              limit: formatTokens(budget.inputLimit),
-            })}
+        {t(request === undefined ? 'contextInputBudget' : 'contextRequestBudget')}{' '}
+        {request !== undefined && (
+          <>
+            <TokenCount value={budget.estimatedInput} /> /{' '}
+          </>
+        )}
+        <TokenCount value={budget.inputLimit} />
       </p>
       {budget.estimatedInput > budget.inputLimit && (
         <p className="ha-failure">{t('contextBudgetExceeded')}</p>
@@ -94,7 +95,7 @@ export function ContextBudgetDetails({
 
 /** Shows a local estimate for the next request and its input breakdown. */
 export function ContextPreview({ state, onRetry }: { state: ContextPreviewState; onRetry?: () => void }) {
-  const { locale, formatTokens, t } = useLocale()
+  const { locale, t } = useLocale()
   const formatPercent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
   const [open, setOpen] = useState(false)
   const analysis = state.status === 'ready' ? state.analysis : undefined
@@ -142,7 +143,9 @@ export function ContextPreview({ state, onRetry }: { state: ContextPreviewState;
                   aria-label={t('contextUsage')}
                   aria-valuetext={percent}
                 />
-                <p className="ha-context-note">{t('contextWindow', { count: formatTokens(capacity) })}</p>
+                <p className="ha-context-note">
+                  {t('contextWindow')} <TokenCount value={capacity} />
+                </p>
               </>
             ) : (
               <p className="ha-context-note">{t('contextWindowUnknown')}</p>
