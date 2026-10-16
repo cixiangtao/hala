@@ -4,6 +4,7 @@ import { ChartNoAxesColumnIncreasing, ChevronDown } from 'lucide-react'
 import type { ContextAnalysis, ContextBudget } from '@hala/protocol'
 import { Button, Popover } from './primitives.js'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './components/collapsible.js'
+import { TokenCount } from './token-count.js'
 
 /** Snapshot shown by the composer while the host analyzes the next request. */
 export type ContextPreviewState =
@@ -35,8 +36,7 @@ export function ContextBudgetDetails({
   request?: number
   handoff?: boolean
 }) {
-  const { locale, t } = useLocale()
-  const format = new Intl.NumberFormat(locale)
+  const { formatTokens, t } = useLocale()
   const adjusted = budget.summarizedTurns || budget.omittedTurns || budget.clippedToolResults
   return (
     <div className="ha-context-budget">
@@ -45,10 +45,10 @@ export function ContextBudgetDetails({
       )}
       <p>
         {request === undefined
-          ? t('contextInputBudget', { count: format.format(budget.inputLimit) })
+          ? t('contextInputBudget', { count: formatTokens(budget.inputLimit) })
           : t('contextRequestBudget', {
-              used: format.format(budget.estimatedInput),
-              limit: format.format(budget.inputLimit),
+              used: formatTokens(budget.estimatedInput),
+              limit: formatTokens(budget.inputLimit),
             })}
       </p>
       {budget.estimatedInput > budget.inputLimit && (
@@ -94,8 +94,7 @@ export function ContextBudgetDetails({
 
 /** Shows a local estimate for the next request and its input breakdown. */
 export function ContextPreview({ state, onRetry }: { state: ContextPreviewState; onRetry?: () => void }) {
-  const { locale, t } = useLocale()
-  const formatTokens = new Intl.NumberFormat(locale)
+  const { locale, formatTokens, t } = useLocale()
   const formatPercent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
   const [open, setOpen] = useState(false)
   const analysis = state.status === 'ready' ? state.analysis : undefined
@@ -126,8 +125,10 @@ export function ContextPreview({ state, onRetry }: { state: ContextPreviewState;
           <>
             <div className="ha-context-total">
               <span>
-                <strong>{formatTokens.format(total)}</strong>{' '}
-                {t(total === 1 ? 'contextOneToken' : 'contextTotal')}
+                <strong>
+                  <TokenCount value={total} />
+                </strong>{' '}
+                {t('contextEstimate')}
               </span>
               {capacity ? <span>{percent}</span> : null}
             </div>
@@ -141,9 +142,7 @@ export function ContextPreview({ state, onRetry }: { state: ContextPreviewState;
                   aria-label={t('contextUsage')}
                   aria-valuetext={percent}
                 />
-                <p className="ha-context-note">
-                  {t('contextWindow', { count: formatTokens.format(capacity) })}
-                </p>
+                <p className="ha-context-note">{t('contextWindow', { count: formatTokens(capacity) })}</p>
               </>
             ) : (
               <p className="ha-context-note">{t('contextWindowUnknown')}</p>
@@ -152,7 +151,9 @@ export function ContextPreview({ state, onRetry }: { state: ContextPreviewState;
               {categories.map(([key, label]) => (
                 <div key={key}>
                   <dt>{t(label)}</dt>
-                  <dd>{formatTokens.format(state.analysis.tokens[key])}</dd>
+                  <dd>
+                    <TokenCount value={state.analysis.tokens[key]} />
+                  </dd>
                 </div>
               ))}
             </dl>

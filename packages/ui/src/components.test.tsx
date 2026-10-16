@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { Button, Dialog, ThemeScope } from './primitives.js'
 import { Composer } from './conversation.js'
 import { Markdown } from './markdown.js'
-import { RunTimeline } from './trace.js'
+import { LocaleScope } from './locale.js'
+import { RunTimeline, TokenUsage } from './trace.js'
 afterEach(cleanup)
 
 it('merges caller classes and preserves native button semantics', () => {
@@ -79,4 +80,20 @@ it('pairs each result by call ID and expands its arguments', () => {
 it('renders command text as code while leaving file evidence literal', () => {
   render(<Markdown>{'运行 `node index.mjs`。'}</Markdown>)
   expect(screen.getByText('node index.mjs').tagName).toBe('CODE')
+})
+
+it('formats compact Token usage with the exact count and localized units', () => {
+  const usage = { input: 12_500, output: 1, total: 12_501, cachedInput: 0 }
+  const view = render(<TokenUsage usage={usage} />)
+  expect(within(screen.getByTitle('12,500 Token')).getByText('1.25万 Token')).toBeTruthy()
+  expect(screen.getByText('0 Token')).toBeTruthy()
+
+  view.rerender(
+    <LocaleScope locale="en">
+      <TokenUsage usage={usage} />
+    </LocaleScope>,
+  )
+  expect(within(screen.getByTitle('12,500 tokens')).getByText('12.5K tokens')).toBeTruthy()
+  expect(screen.getByText('1 token')).toBeTruthy()
+  expect(screen.getByText('0 tokens')).toBeTruthy()
 })

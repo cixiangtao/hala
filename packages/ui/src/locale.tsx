@@ -79,6 +79,8 @@ const copy = {
   finalAnswer: ['返回最终回答', 'Returned a final answer'],
   tokenUsage: ['Token 用量', 'Token usage'],
   tokenUsageTotal: ['已报告总量', 'Reported total'],
+  tokenCountOne: ['{count} Token', '{count} token'],
+  tokenCountMany: ['{count} Token', '{count} tokens'],
   tokenInput: ['输入', 'Input'],
   tokenOutput: ['输出', 'Output'],
   tokenCached: ['缓存输入', 'Cached input'],
@@ -113,9 +115,8 @@ const copy = {
   availableWorkspaces: ['可选工作区', 'Available workspaces'],
   chooseFolder: ['选择文件夹…', 'Choose folder…'],
   waitingForFolder: ['正在等待系统文件夹选择…', 'Waiting for the system folder picker…'],
-  contextTotal: ['Token · 输入估算', 'estimated input tokens'],
-  contextOneToken: ['Token · 输入估算', 'estimated input token'],
-  contextWindow: ['上下文窗口 {count} Token', 'Context window: {count} tokens'],
+  contextEstimate: ['· 输入估算', '· Estimated input'],
+  contextWindow: ['上下文窗口 {count}', 'Context window: {count}'],
   contextInstructions: ['系统与任务指令', 'System and task instructions'],
   contextToolDefinitions: ['工具定义', 'Tool definitions'],
   contextHistory: ['对话历史', 'Conversation history'],
@@ -129,11 +130,11 @@ const copy = {
   ],
   contextError: ['暂时无法分析上下文。', 'Could not estimate context.'],
   contextAnalysis: ['上下文分析', 'Context analysis'],
-  contextInputBudget: ['输入预算 {count} Token', 'Input budget: {count} tokens'],
+  contextInputBudget: ['输入预算 {count}', 'Input budget: {count}'],
   contextBudgetExceeded: ['超出输入预算', 'Above input budget'],
   contextRequestChange: ['请求 {request} · 上下文调整', 'Request {request} · Context adjusted'],
   contextHandoffChange: ['生成交接说明 · 上下文调整', 'Work handoff · Context adjusted'],
-  contextRequestBudget: ['预计输入 {used} / {limit} Token', 'Estimated input: {used} / {limit} tokens'],
+  contextRequestBudget: ['预计输入 {used} / {limit}', 'Estimated input: {used} / {limit}'],
   contextTurnsKept: ['保留 {count} 轮对话', 'Conversation turns kept: {count}'],
   contextTurnsSummarized: ['摘录 {count} 轮', 'Turns excerpted: {count}'],
   contextTurnsOmitted: ['省略 {count} 轮', 'Turns omitted: {count}'],
@@ -235,9 +236,19 @@ export function copyFor(locale: Locale): UiCopy {
 
 function createLocale(locale: Locale) {
   const t = copyFor(locale)
+  const tokenFormats = {
+    standard: new Intl.NumberFormat(locale),
+    compact: new Intl.NumberFormat(locale, {
+      notation: 'compact',
+      maximumFractionDigits: 2,
+      useGrouping: true,
+    }),
+  }
   return {
     locale,
     t,
+    formatTokens: (value: number, notation: keyof typeof tokenFormats = 'standard') =>
+      t(value === 1 ? 'tokenCountOne' : 'tokenCountMany', { count: tokenFormats[notation].format(value) }),
     errorText: (error: unknown, fallback = messageText({ code: 'CONNECTION_FAILED' }, locale)): string => {
       if (error instanceof LocalizedError && error.notice) return messageText(error.notice, locale)
       return error instanceof Error && !(error instanceof TypeError) ? error.message : fallback

@@ -311,7 +311,9 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
   await page.getByRole('button', { name: '上下文分析' }).click()
   const context = page.getByRole('dialog', { name: '上下文分析' })
   await expect(context.getByRole('meter')).toHaveAttribute('max', '400000')
-  await expect(context.locator('dl > div').filter({ hasText: '对话历史' }).locator('dd')).toHaveText('2')
+  await expect(context.locator('dl > div').filter({ hasText: '对话历史' }).locator('dd')).toHaveText(
+    '2 Token',
+  )
   await page.keyboard.press('Escape')
   await compose.press('Enter')
   await expect(page.getByText('启动命令来自工作区的 README。')).toBeVisible()
@@ -379,6 +381,7 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
     .click()
   const editTrace = page.getByRole('complementary', { name: '运行详情' })
   await expect(editTrace.getByText('75 Token')).toBeVisible()
+  await expect(editTrace.getByText('20 Token', { exact: true })).toHaveCount(3)
   await expect(editTrace.getByText('缓存输入', { exact: true })).toHaveCount(3)
   await page.getByRole('button', { name: '关闭运行详情' }).click()
   expect(await readFile(join(project, configFile), 'utf8')).toBe('{"version":"0.2.0"}\n')
@@ -550,7 +553,7 @@ test.concurrent('在手机上查看上下文预览，随草稿更新并在请求
   fail = false
   await dialog.getByRole('button', { name: '重新分析' }).click()
   await expect(dialog.getByRole('meter')).toHaveAttribute('value', '180')
-  await expect(dialog.getByText('当前草稿')).toBeVisible()
+  await expect(dialog.locator('dl > div').filter({ hasText: '当前草稿' }).locator('dd')).toHaveText('7 Token')
   await expect(dialog.getByText('输入预算 96,000 Token')).toBeVisible()
   await expect(dialog.getByText('省略 3 轮')).toBeVisible()
   await dialog.getByRole('button', { name: '查看保留的对话摘录' }).click()
