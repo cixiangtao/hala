@@ -2,6 +2,7 @@ import { messageText, type MessageReference } from './messages.ts'
 import type { Locale } from './locale.ts'
 export * from './locale.ts'
 export * from './messages.ts'
+export { formatTokenCount } from './token-format.ts'
 
 export type Profile = 'scripted' | 'model'
 export type Mode = 'chat' | 'work'

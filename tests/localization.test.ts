@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { test } from 'vitest'
 import { createRuntime } from '@hala/core'
-import { preferredLocale, requestLocale, type Session, type ToolSummary } from '@hala/protocol'
+import { messageText, preferredLocale, requestLocale, type Session, type ToolSummary } from '@hala/protocol'
 import { webServer } from '@hala/server'
 
 test('negotiates locale aliases, quality values, and the default', () => {
@@ -15,6 +15,16 @@ test('negotiates locale aliases, quality values, and the default', () => {
   assert.equal(requestLocale('en;q=0.1,zh;q=0.9'), 'zh-CN')
   assert.equal(requestLocale('en;q=0,fr'), 'zh-CN')
   assert.equal(requestLocale(undefined), 'zh-CN')
+})
+
+test('uses the shared Token scale in localized budget notices and distinguishes close counts', () => {
+  const notice = { code: 'MODEL_CONTEXT_BUDGET', params: { estimated: 1_050_000, limit: 96_000 } } as const
+  assert.match(messageText(notice, 'zh-CN'), /1\.05M Token.*96K Token/)
+  assert.match(messageText(notice, 'en'), /1\.05M tokens.*96K tokens/)
+  assert.match(
+    messageText({ ...notice, params: { estimated: 96_001, limit: 96_000 } }),
+    /96,001 Token.*96,000 Token/,
+  )
 })
 
 test('localizes API errors, tool descriptions, and persisted events per request', async ({

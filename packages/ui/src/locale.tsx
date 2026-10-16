@@ -1,4 +1,11 @@
-import { defaultLocale, locales, LocalizedError, messageText, type Locale } from '@hala/protocol'
+import {
+  defaultLocale,
+  formatTokenCount,
+  locales,
+  LocalizedError,
+  messageText,
+  type Locale,
+} from '@hala/protocol'
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 
 const copy = {
@@ -79,8 +86,6 @@ const copy = {
   finalAnswer: ['返回最终回答', 'Returned a final answer'],
   tokenUsage: ['Token 用量', 'Token usage'],
   tokenUsageTotal: ['已报告总量', 'Reported total'],
-  tokenCountOne: ['{count} Token', '{count} token'],
-  tokenCountMany: ['{count} Token', '{count} tokens'],
   tokenInput: ['输入', 'Input'],
   tokenOutput: ['输出', 'Output'],
   tokenCached: ['缓存输入', 'Cached input'],
@@ -236,19 +241,11 @@ export function copyFor(locale: Locale): UiCopy {
 
 function createLocale(locale: Locale) {
   const t = copyFor(locale)
-  const tokenFormats = {
-    standard: new Intl.NumberFormat(locale),
-    compact: new Intl.NumberFormat(locale, {
-      notation: 'compact',
-      maximumFractionDigits: 2,
-      useGrouping: true,
-    }),
-  }
   return {
     locale,
     t,
-    formatTokens: (value: number, notation: keyof typeof tokenFormats = 'standard') =>
-      t(value === 1 ? 'tokenCountOne' : 'tokenCountMany', { count: tokenFormats[notation].format(value) }),
+    formatTokens: (value: number, notation: 'compact' | 'standard' = 'standard') =>
+      formatTokenCount(value, locale, notation),
     errorText: (error: unknown, fallback = messageText({ code: 'CONNECTION_FAILED' }, locale)): string => {
       if (error instanceof LocalizedError && error.notice) return messageText(error.notice, locale)
       return error instanceof Error && !(error instanceof TypeError) ? error.message : fallback

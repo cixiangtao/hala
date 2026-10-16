@@ -1,4 +1,5 @@
 import { defaultLocale, type Locale } from './locale.ts'
+import { formatTokenCount } from './token-format.ts'
 
 const messages = {
   INVALID_ORIGIN: ['来源无效', 'Invalid request origin.'],
@@ -12,8 +13,8 @@ const messages = {
   INVALID_REASONING_EFFORT: ['推理强度无效。', 'Invalid reasoning effort.'],
   INVALID_CONTEXT_PREVIEW: ['上下文预览格式无效。', 'Invalid context preview request.'],
   MODEL_CONTEXT_BUDGET: [
-    '本次请求预计需要 {estimated} 个输入 Token，超过 {limit} 的预算。请缩短输入或减少任务涉及的内容。',
-    'This request is estimated at {estimated} input tokens, above the {limit} token budget. Shorten the input or narrow the task.',
+    '本次请求预计输入 {estimated}，超过 {limit} 的预算。请缩短输入或减少任务涉及的内容。',
+    'This request is estimated at {estimated}, above the input budget of {limit}. Shorten the input or narrow the task.',
   ],
   INVALID_SESSION_SELECTION: ['会话选择无效。', 'Invalid conversation selection.'],
   INVALID_WORK: ['Work 任务格式无效。', 'Invalid Work request.'],
@@ -275,6 +276,21 @@ export function isMessageCode(code: unknown): code is MessageCode {
 /** Renders a message while preserving supplied file paths, upstream text, and other values. */
 export function messageText({ code, params }: MessageReference, locale: Locale = defaultLocale): string {
   const template = messages[code][locale === 'en' ? 1 : 0]
+  if (
+    code === 'MODEL_CONTEXT_BUDGET' &&
+    typeof params?.estimated === 'number' &&
+    typeof params.limit === 'number'
+  ) {
+    const { estimated, limit } = params
+    const estimate = formatTokenCount(estimated, locale)
+    const budget = formatTokenCount(limit, locale)
+    // Counts on either side of the limit can round to the same compact value.
+    return estimate === budget
+      ? template
+          .replace('{estimated}', formatTokenCount(estimated, locale, 'standard'))
+          .replace('{limit}', formatTokenCount(limit, locale, 'standard'))
+      : template.replace('{estimated}', estimate).replace('{limit}', budget)
+  }
   return template.replace(/\{(\w+)\}/g, (match, key: string) => {
     const value = params?.[key]
     return typeof value === 'object' ? messageText(value, locale) : String(value ?? match)

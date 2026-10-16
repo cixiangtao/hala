@@ -85,7 +85,7 @@ it('renders command text as code while leaving file evidence literal', () => {
 it('formats compact Token usage with the exact count and localized units', () => {
   const usage = { input: 12_500, output: 1, total: 12_501, cachedInput: 0 }
   const view = render(<TokenUsage usage={usage} />)
-  expect(within(screen.getByTitle('12,500 Token')).getByText('1.25万 Token')).toBeTruthy()
+  expect(within(screen.getByTitle('12,500 Token')).getByText('12.5K Token')).toBeTruthy()
   expect(screen.getByText('0 Token')).toBeTruthy()
 
   view.rerender(
