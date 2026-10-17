@@ -25,6 +25,7 @@ const skills = await openSkillSettings(
 )
 const runtime = await createRuntime({
   profile: 'scripted',
+  toolApprovals: true,
   database: join(data, 'sessions.sqlite'),
   directory: resolve(root, process.env.HALA_WORKSPACE || 'examples/notes'),
   plugins: {

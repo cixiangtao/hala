@@ -26,9 +26,22 @@ export interface ModelUsage {
   cachedInput?: number
   reasoningOutput?: number
 }
+
+/** The target of a side-effecting tool call presented to the operator. */
+export type ToolApprovalTarget =
+  | { kind: 'file'; path: string; operation: 'create' | 'edit' }
+  | { kind: 'mcp'; server: string; tool: string }
+
+export interface ToolApproval {
+  id: string
+  callId: string
+  target: ToolApprovalTarget
+}
 /** Tool request batches keep the exact pairing needed to reconstruct model history. */
 export type AgentEvent = (
   | { kind: 'step'; text: string }
+  | { kind: 'approval'; text: string; approval: ToolApproval }
+  | { kind: 'approval-decision'; text: string; approvalId: string; allow: boolean }
   | { kind: 'context'; text: string; request: number; budget: ContextBudget; phase?: 'handoff' }
   | {
       kind: 'usage'

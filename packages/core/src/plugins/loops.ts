@@ -10,6 +10,7 @@ import { runNotice, service } from '../contracts.ts'
 import type {
   AgentEvent,
   LoopService,
+  LoopInput,
   Message,
   ModelSelection,
   ToolRequest,
@@ -21,12 +22,19 @@ async function execute(
   tools: ToolService,
   call: ToolRequest,
   signal: AbortSignal,
+  authorize?: LoopInput['authorize'],
 ): Promise<Extract<AgentEvent, { kind: 'result' }>> {
   try {
+    if (authorize) {
+      const target = tools.approval?.(call)
+      if (target && !(await authorize(call, target))) throw new LocalizedError({ code: 'TOOL_DECLINED' })
+    }
+    signal.throwIfAborted()
     let change: WorkFileChange | undefined
     const text = await tools.execute(call, signal, (value) => (change = value))
     return { kind: 'result', id: call.id, text, failed: false, change }
   } catch (error) {
+    signal.throwIfAborted()
     const detail =
       error instanceof LocalizedError && error.notice
         ? error.notice
@@ -44,7 +52,7 @@ export function createModelLoop(
   tools: ToolService,
 ): LoopService {
   return {
-    async *run({ prompt, history, signal, contextInstructions }) {
+    async *run({ prompt, history, signal, contextInstructions, authorize }) {
       const active: Message[] = []
       for (let step = 1; step <= 8; step++) {
         signal.throwIfAborted()
@@ -91,7 +99,7 @@ export function createModelLoop(
         active.push({ role: 'request', calls: batch.calls, text: batch.text })
         for (const call of decision.calls) {
           signal.throwIfAborted()
-          const result = await execute(tools, call, signal)
+          const result = await execute(tools, call, signal, authorize)
           active.push({ role: 'tool', id: call.id, text: result.text })
           yield result
         }

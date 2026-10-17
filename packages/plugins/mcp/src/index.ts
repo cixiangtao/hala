@@ -178,6 +178,13 @@ export function createMcpController(readServers: () => readonly McpServer[]) {
           },
         },
       ],
+      approval(call) {
+        if (call.name !== 'mcp_call_tool') return
+        const args = objectOf(JSON.parse(call.args))
+        if (!args || typeof args.tool !== 'string' || !objectOf(args.arguments)) return
+        const server = selected.find(({ name }) => name === args.server)
+        if (server) return { kind: 'mcp', server: server.name, tool: args.tool }
+      },
       async execute(call, signal) {
         const args = objectOf(JSON.parse(call.args))
         const server = selected.find(({ name }) => name === args?.server)

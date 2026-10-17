@@ -1801,6 +1801,42 @@
     font-size: inherit;
   }
 
+  .ha-tool-approval {
+    display: grid;
+    gap: 10px;
+    margin-block-start: 12px;
+    padding: 14px;
+    border: 1px solid var(--hala-outline);
+    border-radius: var(--hala-card-radius);
+    background: var(--hala-sheet);
+  }
+
+  .ha-tool-approval h3 {
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  .ha-tool-approval code,
+  .ha-tool-approval pre {
+    font: 12px/1.55 var(--hala-mono);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  .ha-tool-approval pre {
+    max-height: 160px;
+    padding: 10px;
+    overflow: auto;
+    border-radius: var(--radius-sm);
+    background: var(--hala-inset);
+  }
+
+  @media (pointer: coarse) {
+    .ha-tool-approval .ha-extension-actions button {
+      min-height: 44px;
+    }
+  }
+
   .ha-settings-preferences {
     gap: 0;
   }

@@ -324,6 +324,15 @@ export function webServer(
         return send(res, 202, { sessionId: request.taskId, id: job.id })
       }
       const match = /^\/api\/sessions\/([a-f0-9-]{36})(?:\/(runs)(?:\/([a-f0-9-]{36})\/cancel)?)?$/.exec(path)
+      const approval = /^\/api\/sessions\/([a-f0-9-]{36})\/approvals\/([a-f0-9-]{36})$/.exec(path)
+      if (method === 'POST' && approval) {
+        const input = await readJson(req).catch(() => undefined)
+        if (!input || typeof input !== 'object' || !('allow' in input) || typeof input.allow !== 'boolean')
+          return fail(400, 'TOOL_APPROVAL_INVALID')
+        return runtime.decideApproval(approval[1], approval[2], input.allow)
+          ? send(res, 200, { ok: true })
+          : fail(409, 'TOOL_APPROVAL_STALE')
+      }
       if (match) {
         const [, id, action, cancelId] = match
         const session = runtime.sessions.get(id)

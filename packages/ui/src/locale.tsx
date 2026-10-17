@@ -9,6 +9,12 @@ import {
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 
 const copy = {
+  approvalHeading: ['需要确认', 'Approval required'],
+  approvalCreateFile: ['新建文件', 'Create file'],
+  approvalEditFile: ['修改文件', 'Edit file'],
+  approvalCallMcp: ['调用 MCP 工具', 'Call MCP tool'],
+  approvalAllowOnce: ['允许一次', 'Allow once'],
+  approvalDecline: ['拒绝', 'Decline'],
   mcpSettings: ['MCP 连接', 'MCP connections'],
   skillSettings: ['Skills', 'Skills'],
   skillScope: [

@@ -524,6 +524,9 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
               selected={detailOpen && detailView === 'trace' ? current?.id : undefined}
               onInspect={inspect}
               work={inWorkTask}
+              onApproval={async (approval, allow) => {
+                await api('sessions/' + session.id + '/approvals/' + approval, { allow })
+              }}
               afterLast={
                 mode === 'chat' &&
                 id &&

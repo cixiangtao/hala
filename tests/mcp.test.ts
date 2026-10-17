@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { createRuntime, type ModelService } from '@hala/core'
 import { mcpPlugin } from '@hala/plugin-mcp'
 import { skillsPlugin } from '@hala/plugin-skills'
-import { test } from 'vitest'
+import { expect, test } from 'vitest'
 
 test('MCP stdio 在模型需要时才启动，并复用连接调用搜索到的工具', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'hala-mcp-'))
@@ -178,6 +178,7 @@ test('Work 可以通过 Skill 调用 Streamable HTTP MCP 并保留请求头', as
       directory,
       database: ':memory:',
       profile: 'model',
+      toolApprovals: true,
       plugins: {
         modelProvider: {
           provide: ['modelProvider'],
@@ -190,7 +191,17 @@ test('Work 可以通过 Skill 调用 Streamable HTTP MCP 并保留请求头', as
     try {
       assert.ok(!runtime.tools.some(({ name }) => name === 'mcp_call_tool'))
       const taskId = crypto.randomUUID()
-      await runtime.createWork({ taskId, prompt: '$service-status 获取服务状态' }).done
+      const job = runtime.createWork({ taskId, prompt: '$service-status 获取服务状态' })
+      const request = () =>
+        runtime.sessions.get(taskId)?.runs[0].events.find((event) => event.kind === 'approval')?.approval
+      await expect.poll(request).toBeDefined()
+      const approval = request()!
+      assert.deepEqual(approval.target, { kind: 'mcp', server: 'remote', tool: 'read_status' })
+      assert.ok(!received.includes('tools/call'))
+      assert.equal(runtime.decideApproval(crypto.randomUUID(), approval.id, true), false)
+      assert.equal(runtime.decideApproval(taskId, approval.id, true), true)
+      assert.equal(runtime.decideApproval(taskId, approval.id, true), false)
+      await job.done
       assert.equal(runtime.sessions.get(taskId)?.runs[0].events.at(-1)?.text, '{"status":"ready"}')
       assert.deepEqual(
         received.filter((method) => method.startsWith('tools/')),

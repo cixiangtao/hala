@@ -15,6 +15,7 @@ import {
 import { defaultLocale, eventText, type Locale, type Mode, type Profile, type Run } from '@hala/protocol'
 import { Markdown } from './markdown.js'
 import { BrandMark, Button, Textarea } from './primitives.js'
+import { ToolApprovalCard } from './tool-approval.js'
 
 const defaultCopy = copyFor(defaultLocale)
 export const statusText: Record<Run['status'], string> = {
@@ -144,26 +145,39 @@ export function Composer({
   )
 }
 
+function pendingApproval(run: Run | undefined) {
+  if (run?.status !== 'running') return
+  const request = run.events.findLast((event) => event.kind === 'approval')?.approval
+  if (
+    request &&
+    !run.events.some((event) => event.kind === 'approval-decision' && event.approvalId === request.id)
+  )
+    return request
+}
+
 export function MessageList({
   runs,
   selected,
   onInspect,
   afterLast,
   work = false,
+  onApproval,
 }: {
   runs: Run[]
   selected?: string
   onInspect: (id: string) => void
   afterLast?: ReactNode
   work?: boolean
+  onApproval?: (id: string, allow: boolean) => Promise<void>
 }) {
   const { locale, t } = useLocale()
   const bottom = useRef<HTMLDivElement>(null)
   const last = runs.at(-1)
+  const approval = pendingApproval(last)
   const followLatest = !work || runs.length > 1
   useEffect(() => {
-    if (followLatest) bottom.current?.scrollIntoView({ block: 'nearest' })
-  }, [last?.id, last?.status, followLatest])
+    if (followLatest || approval?.id) bottom.current?.scrollIntoView({ block: 'nearest' })
+  }, [last?.id, last?.status, followLatest, approval?.id])
   return (
     <div className="ha-messages">
       {runs.map((run, index) => {
@@ -210,7 +224,14 @@ export function MessageList({
                 </span>
                 <ChevronRight data-icon="inline-end" aria-hidden="true" />
               </Button>
-              {run.status === 'answer' ? (
+              {run.id === last?.id && approval && onApproval ? (
+                <ToolApprovalCard
+                  key={approval.id}
+                  approval={approval}
+                  call={calls.findLast(({ id }) => id === approval.callId)}
+                  decide={(allow) => onApproval(approval.id, allow)}
+                />
+              ) : run.status === 'answer' ? (
                 <Markdown className="ha-answer">{reply}</Markdown>
               ) : (
                 <p

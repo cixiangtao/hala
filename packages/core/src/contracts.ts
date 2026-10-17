@@ -13,6 +13,7 @@ import type {
   WorkSource,
   Workspace,
   WorkFileChange,
+  ToolApprovalTarget,
   ContextAnalysis,
 } from '@hala/protocol'
 export type { Profile, ToolRequest, Run, Session, AgentEvent } from '@hala/protocol'
@@ -27,6 +28,8 @@ export interface ToolDescription {
 }
 export interface ToolService {
   catalog: ToolDescription[]
+  /** Resolves the user-visible target before a side-effecting call executes. */
+  approval?(call: ToolRequest): ToolApprovalTarget | undefined
   /** Optionally reports a successful file write separately from the model-facing result. */
   execute(
     call: ToolRequest,
@@ -105,6 +108,7 @@ export interface LoopInput {
   history: Message[]
   signal: AbortSignal
   contextInstructions?: string
+  authorize?: (call: ToolRequest, target: ToolApprovalTarget) => Promise<boolean>
 }
 export interface LoopService {
   run(input: LoopInput): AsyncIterable<AgentEvent>

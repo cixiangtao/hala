@@ -36,6 +36,7 @@ import { createWorkspaceTools, workspaceTools } from './plugins/tools.ts'
 import { createModelLoop, createScriptedLoop, scriptedLoop } from './plugins/loops.ts'
 import { createWorkLoop, workContinuation, workInstructions, workPrompt, workTools } from './plugins/work.ts'
 import { prepareContext } from './plugins/context.ts'
+import { createToolApprovals } from './approvals.ts'
 
 const isWork = (session: Session) => session.mode === 'work' || Boolean(session.work)
 
@@ -53,6 +54,7 @@ function combineTools(base: ToolService, contributions: readonly ToolService[]):
   }
   return {
     catalog,
+    approval: (call) => (owners.get(call.name) ?? base).approval?.(call),
     execute: (call, signal, reportChange) =>
       (owners.get(call.name) ?? base).execute(call, signal, reportChange),
   }
@@ -62,6 +64,8 @@ export interface RuntimeConfig {
   profile: Profile
   directory: string
   database: string
+  /** Suspend model-directed writes and external calls until the host's operator decides. */
+  toolApprovals?: boolean
   /** Cordis services for the host. `toolProvider` contributes tools alongside the selected base tool service. */
   plugins?: Partial<
     Record<
@@ -110,6 +114,7 @@ export async function createRuntime(config: RuntimeConfig) {
   }
 
   const sessions = service(ctx, 'sessions')
+  const approvals = config.toolApprovals ? createToolApprovals(sessions) : undefined
   const defaultLoop = service(ctx, 'loop')
   const defaultProfile = plugins.loop ? config.profile : 'scripted'
   const tools = service(ctx, 'tools')
@@ -183,11 +188,21 @@ export async function createRuntime(config: RuntimeConfig) {
     }
   }
 
-  function launch(id: string, loop: LoopService, prompt: string, history: LoopInput['history']) {
+  function launch(
+    sessionId: string,
+    id: string,
+    loop: LoopService,
+    prompt: string,
+    history: LoopInput['history'],
+  ) {
     const controller = new AbortController()
-    const done = drive(id, loop, { prompt, history, signal: controller.signal }).finally(() =>
-      jobs.delete(id),
-    )
+    const done = drive(id, loop, {
+      prompt,
+      history,
+      signal: controller.signal,
+      authorize:
+        approvals && ((call, target) => approvals.request(sessionId, id, call, target, controller.signal)),
+    }).finally(() => jobs.delete(id))
     jobs.set(id, { controller, done })
     return { id, done }
   }
@@ -224,7 +239,7 @@ export async function createRuntime(config: RuntimeConfig) {
       origin && summarizer ? { kind: 'handoff' as const, source: origin.runs, summarizer } : undefined
     const loop = modelLoop(toolScope('work', workspace), (tools) => createWorkLoop(executor, tools, handoff))
     const id = sessions.beginWork(taskId, prompt, origin?.source, workspace?.id)
-    if (id) return launch(id, loop, prompt, [])
+    if (id) return launch(taskId, id, loop, prompt, [])
     const concurrent = existingWork(taskId, prompt, workspace?.id, origin?.source)
     if (concurrent) return concurrent
     throw new SessionBusy({ code: 'WORK_CREATE_FAILED' })
@@ -310,7 +325,7 @@ export async function createRuntime(config: RuntimeConfig) {
           createWorkLoop(selected, tools, { kind: 'continue', instructions }),
         )
         const id = sessions.begin(session, 'model', prompt)
-        return launch(id, loop, prompt, history)
+        return launch(session, id, loop, prompt, history)
       }
       if (!selected && (model || options?.reasoningEffort))
         throw new ModelUnavailable({ code: 'MODEL_UNAVAILABLE' })
@@ -323,7 +338,7 @@ export async function createRuntime(config: RuntimeConfig) {
           loop = createScriptedLoop(toolsFor(toolScope('chat', workspace)))
       }
       const id = sessions.begin(session, selected ? 'model' : defaultProfile, prompt)
-      return launch(id, loop, prompt, history)
+      return launch(session, id, loop, prompt, history)
     },
     startWork(sessionId: string, { taskId, sourceRunId, model, reasoningEffort }: WorkRequest) {
       const source = sessions.get(sessionId)
@@ -346,6 +361,9 @@ export async function createRuntime(config: RuntimeConfig) {
       const job = jobs.get(run)
       job?.controller.abort()
       return !!job
+    },
+    decideApproval(session: string, approval: string, allow: boolean) {
+      return approvals?.decide(session, approval, allow) ?? false
     },
     async close() {
       const active = [...jobs.values()]

@@ -19,6 +19,16 @@ export function workTools(directory: string, tools: ToolService): ToolService {
       ...tools.catalog.filter(({ name }) => !documentTool(name)),
       ...documentTools.map(({ definition }) => definition),
     ],
+    approval(call) {
+      if (!documentTool(call.name)) return tools.approval?.(call)
+      const args: unknown = JSON.parse(call.args)
+      if (args && typeof args === 'object' && 'path' in args && typeof args.path === 'string')
+        return {
+          kind: 'file',
+          operation: call.name === 'create_document' ? 'create' : 'edit',
+          path: args.path,
+        }
+    },
     async execute(call, signal, reportChange) {
       const tool = documentTool(call.name)
       if (!tool) return tools.execute(call, signal, reportChange)

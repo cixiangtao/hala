@@ -663,6 +663,85 @@ test.concurrent('按工作区启停 Skill，并把启用项放入草稿', async 
   await expect(compose).toBeFocused()
 })
 
+test.concurrent('Work 文件写入等待一次性确认，刷新后可以处理尚未批准的请求', async ({
+  page,
+  onTestFinished,
+}) => {
+  const directory = await mkdtemp(join(tmpdir(), 'hala-e2e-approvals-'))
+  const provider: ModelProvider = {
+    current: () => ({
+      service: {
+        async decide(messages) {
+          const last = messages.at(-1)
+          if (last?.role === 'tool') return { kind: 'answer', text: '结束本轮。' }
+          const path = last?.text.endsWith('拒绝用例')
+            ? 'denied.md'
+            : last?.text.endsWith('取消用例')
+              ? 'cancelled.md'
+              : 'review.md'
+          return {
+            kind: 'tools',
+            text: '',
+            calls: [
+              {
+                id: 'file',
+                name: 'create_document',
+                args: JSON.stringify({ path, content: 'reviewed output' }),
+              },
+            ],
+          }
+        },
+      },
+    }),
+  }
+  const runtime = await createRuntime({
+    directory,
+    database: ':memory:',
+    profile: 'model',
+    toolApprovals: true,
+    plugins: {
+      modelProvider: { provide: ['modelProvider'], apply: (ctx) => ctx.provide('modelProvider', provider) },
+    },
+  })
+  const host = webServer(runtime, join(process.cwd(), 'apps/web/dist'))
+  host.listen(0, '127.0.0.1')
+  await once(host, 'listening')
+  onTestFinished(async () => {
+    host.closeAllConnections()
+    host.close()
+    await runtime.close()
+    await rm(directory, { recursive: true, force: true })
+  })
+  const url = `http://127.0.0.1:${(host.address() as AddressInfo).port}`
+  const confirmation = page.getByRole('region', { name: '需要确认' })
+  const start = async (prompt: string) => {
+    const id = crypto.randomUUID()
+    const job = runtime.createWork({ taskId: id, prompt })
+    await page.goto(url + '/?mode=work&session=' + id)
+    await expect(confirmation).toBeVisible()
+    return job
+  }
+
+  const accepted = await start('生成文档')
+  await expect(confirmation.getByText('review.md', { exact: true })).toBeVisible()
+  await expect(readFile(join(directory, 'review.md'))).rejects.toMatchObject({ code: 'ENOENT' })
+  await page.reload()
+  await confirmation.getByRole('button', { name: '允许一次' }).click()
+  await accepted.done
+  expect(await readFile(join(directory, 'review.md'), 'utf8')).toBe('reviewed output')
+
+  const denied = await start('拒绝用例')
+  await confirmation.getByRole('button', { name: '拒绝' }).click()
+  await denied.done
+  await expect(readFile(join(directory, 'denied.md'))).rejects.toMatchObject({ code: 'ENOENT' })
+
+  const cancelled = await start('取消用例')
+  await page.getByRole('button', { name: '停止运行' }).click()
+  await cancelled.done
+  await expect(confirmation).toHaveCount(0)
+  await expect(readFile(join(directory, 'cancelled.md'))).rejects.toMatchObject({ code: 'ENOENT' })
+})
+
 test.concurrent('从设置列表管理连接，并在手机上挑选近期模型和推理档位', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 })
   let saved: ModelSettings = { provider: 'openai', hasApiKey: false }
