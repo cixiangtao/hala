@@ -51,6 +51,7 @@ export interface ToolProvider {
 export interface SkillContext {
   instructions: string
   tools: ToolService
+  selected?: string
 }
 
 /** Discovers configured skills after the session's workspace has been resolved. */

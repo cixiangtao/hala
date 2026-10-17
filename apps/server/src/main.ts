@@ -8,6 +8,7 @@ import { skillsPlugin } from '@hala/plugin-skills'
 import { webServer } from './http.ts'
 import { openModelSettings } from './model-settings.ts'
 import { openMcpSettings } from './mcp-settings.ts'
+import { openSkillSettings } from './skill-settings.ts'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 const data = resolve(root, process.env.HALA_DATA_DIR || '.data')
@@ -18,19 +19,21 @@ const mcp = await openMcpSettings(
   process.env.HALA_MCP_CONFIG ? resolve(root, process.env.HALA_MCP_CONFIG) : join(data, 'mcp.json'),
   Boolean(process.env.HALA_MCP_CONFIG),
 )
+const skills = await openSkillSettings(
+  join(data, 'skill-settings.json'),
+  process.env.HALA_SKILLS_DIR ? resolve(root, process.env.HALA_SKILLS_DIR) : join(data, 'skills'),
+)
 const runtime = await createRuntime({
   profile: 'scripted',
   database: join(data, 'sessions.sqlite'),
   directory: resolve(root, process.env.HALA_WORKSPACE || 'examples/notes'),
   plugins: {
     modelProvider: openAIPlugin(() => settings.active()),
-    skillProvider: skillsPlugin(
-      process.env.HALA_SKILLS_DIR ? resolve(root, process.env.HALA_SKILLS_DIR) : join(data, 'skills'),
-    ),
+    skillProvider: skillsPlugin(skills.catalog),
     toolProvider: mcpPlugin(mcp.controller),
   },
 })
-const server = webServer(runtime, join(root, 'apps/web/dist'), settings, undefined, { mcp })
+const server = webServer(runtime, join(root, 'apps/web/dist'), settings, undefined, { mcp, skills })
 server.listen(port, '127.0.0.1', () => {
   const address = server.address()
   const boundPort = address && typeof address === 'object' ? address.port : port

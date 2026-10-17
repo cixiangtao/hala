@@ -1796,6 +1796,11 @@
     overflow-wrap: anywhere;
   }
 
+  .ha-tool-subject {
+    color: var(--hala-muted);
+    font-size: inherit;
+  }
+
   .ha-settings-preferences {
     gap: 0;
   }
@@ -1825,6 +1830,7 @@
     padding: 8px 12px;
     border-inline-end: 0;
     border-bottom: 1px solid var(--hala-border);
+    flex-wrap: wrap;
   }
 
   .ha-settings[data-orientation='horizontal'] .ha-settings-nav [data-slot='tabs-trigger'] {

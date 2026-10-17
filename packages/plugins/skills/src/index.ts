@@ -1,8 +1,8 @@
-import { LocalizedError, messageText } from '@hala/protocol'
+import { LocalizedError, messageText, type SkillSummary } from '@hala/protocol'
 import { constants } from 'node:fs'
-import { open, readdir, realpath } from 'node:fs/promises'
+import { open, readdir, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
-import type { SkillContext, SkillProvider } from '@hala/core'
+import type { SkillContext, SkillProvider, ToolScope } from '@hala/core'
 import type { Context } from 'cordis'
 import { parse } from 'yaml'
 
@@ -70,8 +70,15 @@ async function discover(path: string, allowedRoot?: string) {
   const entries = await readdir(root, { withFileTypes: true }).catch(() => [])
   const skills: Skill[] = []
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-    if (!entry.isDirectory()) continue
-    const skill = await readMetadata(join(root, entry.name), entry.name)
+    if (!entry.isDirectory() && !entry.isSymbolicLink()) continue
+    const directory = await realpath(join(root, entry.name)).catch(() => undefined)
+    if (
+      !directory ||
+      !within(root, directory) ||
+      !(await stat(directory).catch(() => undefined))?.isDirectory()
+    )
+      continue
+    const skill = await readMetadata(directory, entry.name)
     if (skill) skills.push(skill)
   }
   return skills
@@ -84,9 +91,15 @@ async function readSkill(skill: Skill, path = fileName) {
   return skillFile(directory, path)
 }
 
-async function prepare(skills: Map<string, Skill>, prompt: string): Promise<SkillContext | undefined> {
-  if (!skills.size) return
+async function prepare(
+  skills: Map<string, Skill>,
+  prompt: string,
+  disabled: () => ReadonlySet<string>,
+): Promise<SkillContext | undefined> {
   const requested = /^\s*\$([^\s]+)/u.exec(prompt)?.[1]
+  if (requested && disabled().has(requested))
+    throw new LocalizedError({ code: 'SKILL_DISABLED', params: { name: requested } })
+  if (!skills.size) return
   const selected = requested ? skills.get(requested) : undefined
   const catalog = Array.from(skills.values(), ({ name, description }) => ({ name, description }))
   const instructions = [
@@ -102,6 +115,7 @@ async function prepare(skills: Map<string, Skill>, prompt: string): Promise<Skil
   }
   return {
     instructions: instructions.join('\n\n'),
+    selected: selected?.name,
     tools: {
       catalog: [
         {
@@ -126,6 +140,8 @@ async function prepare(skills: Map<string, Skill>, prompt: string): Promise<Skil
           throw new LocalizedError({ code: 'SKILL_NAME_REQUIRED' })
         const skill = skills.get(args.name)
         if (!skill) throw new LocalizedError({ code: 'SKILL_NOT_FOUND' })
+        if (disabled().has(skill.name))
+          throw new LocalizedError({ code: 'SKILL_DISABLED', params: { name: skill.name } })
         const path = 'path' in args ? args.path : undefined
         if (path !== undefined && typeof path !== 'string')
           throw new LocalizedError({ code: 'SKILL_PATH_INVALID' })
@@ -137,21 +153,77 @@ async function prepare(skills: Map<string, Skill>, prompt: string): Promise<Skil
   }
 }
 
-/** Loads host skills and workspace Agent Skills, with workspace entries taking precedence. */
-export function skillsPlugin(directory: string) {
+/** Directory of skills supplied by a registered Agent Plugins package. */
+export interface SkillRoot {
+  plugin: string
+  directory: string
+  allowedRoot: string
+}
+
+/** Shares skill discovery between settings and model context construction. */
+export function createSkillCatalog(
+  directory: string,
+  disabled: (scope: ToolScope) => ReadonlySet<string> = () => new Set(),
+  external: () => readonly SkillRoot[] = () => [],
+) {
+  async function entries(scope: ToolScope) {
+    const [global, project, plugins] = await Promise.all([
+      discover(directory),
+      discover(join(scope.directory, '.agents', 'skills'), scope.directory),
+      Promise.all(
+        external().map(async ({ plugin, directory, allowedRoot }) =>
+          (await discover(directory, allowedRoot)).map((skill) => ({
+            ...skill,
+            source: 'plugin' as const,
+            plugin,
+          })),
+        ),
+      ),
+    ])
+    return new Map(
+      [
+        ...plugins.flat(),
+        ...global.map((skill) => ({ ...skill, source: 'global' as const })),
+        ...project.map((skill) => ({ ...skill, source: 'workspace' as const })),
+      ].map((skill) => [skill.name, skill]),
+    )
+  }
+
+  const provider: SkillProvider = {
+    async forScope(scope, prompt) {
+      const available = await entries(scope)
+      const ignored = disabled(scope)
+      for (const name of ignored) available.delete(name)
+      return prepare(available, prompt, () => disabled(scope))
+    },
+  }
+  return {
+    provider,
+    async list(scope: ToolScope): Promise<SkillSummary[]> {
+      const ignored = disabled(scope)
+      return [...(await entries(scope)).values()]
+        .map((skill) => ({
+          name: skill.name,
+          description: skill.description,
+          source: skill.source,
+          plugin: 'plugin' in skill ? skill.plugin : undefined,
+          enabled: !ignored.has(skill.name),
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name))
+    },
+  }
+}
+
+/** Loads Agent Skills with workspace entries taking precedence. */
+export function skillsPlugin(config: string | ReturnType<typeof createSkillCatalog>) {
   return {
     name: 'skills',
     provide: ['skillProvider'],
     apply(ctx: Context) {
-      ctx.provide('skillProvider', {
-        async forScope(scope, prompt) {
-          const [global, project] = await Promise.all([
-            discover(directory),
-            discover(join(scope.directory, '.agents', 'skills'), scope.directory),
-          ])
-          return prepare(new Map([...global, ...project].map((skill) => [skill.name, skill])), prompt)
-        },
-      } satisfies SkillProvider)
+      ctx.provide(
+        'skillProvider',
+        (typeof config === 'string' ? createSkillCatalog(config) : config).provider,
+      )
     },
   }
 }

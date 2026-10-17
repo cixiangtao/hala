@@ -631,6 +631,38 @@ test.concurrent('设置中的 MCP 连接实时限制运行模式，并测试和�
   expect(disabledTools.some(({ name }) => name === 'mcp_search_tools')).toBe(false)
 })
 
+test.concurrent('按工作区启停 Skill，并把启用项放入草稿', async ({ page, onTestFinished }) => {
+  const directory = await mkdtemp(join(tmpdir(), 'hala-e2e-skills-'))
+  onTestFinished(() => rm(directory, { recursive: true, force: true }))
+  const skill = join(directory, '.agents', 'skills', 'weekly-notes')
+  await mkdir(skill, { recursive: true })
+  await writeFile(
+    join(skill, 'SKILL.md'),
+    '---\nname: weekly-notes\ndescription: 汇总本周笔记\n---\n先阅读工作区。',
+  )
+  const registration = await page.request.post('/api/workspaces', { data: { directory } })
+  expect(registration.status()).toBe(200)
+  const { id, name } = (await registration.json()) as { id: string; name: string }
+  await page.goto('/')
+  await page.getByRole('button', { name: /^选择工作区，当前/ }).click()
+  await page.getByRole('button', { name: new RegExp('^' + name) }).click()
+  await page.getByRole('button', { name: '设置', exact: true }).click()
+  const settings = page.getByRole('dialog', { name: '设置' })
+  await settings.getByRole('tab', { name: 'Skills' }).click()
+  const row = settings.getByRole('listitem').filter({ hasText: 'weekly-notes' })
+  await expect(row).toContainText('工作区 · 已启用')
+  await row.getByRole('button', { name: '停用' }).click()
+  await expect(row).toContainText('已停用')
+  expect(await (await page.request.get('/api/tools?mode=chat&workspaceId=' + id)).text()).not.toContain(
+    'read_skill',
+  )
+  await row.getByRole('button', { name: '启用' }).click()
+  await row.getByRole('button', { name: '在对话中使用' }).click()
+  const compose = page.getByRole('textbox', { name: '任务内容' })
+  await expect(compose).toHaveValue('$weekly-notes ')
+  await expect(compose).toBeFocused()
+})
+
 test.concurrent('从设置列表管理连接，并在手机上挑选近期模型和推理档位', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 })
   let saved: ModelSettings = { provider: 'openai', hasApiKey: false }

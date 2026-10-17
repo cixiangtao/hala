@@ -138,14 +138,20 @@ export async function createRuntime(config: RuntimeConfig) {
   }
   async function capabilities(scope: ToolScope, prompt = '') {
     const skills = await skillProvider?.forScope(scope, prompt)
-    return { tools: toolsFor(scope, skills?.tools), instructions: skills?.instructions }
+    return {
+      tools: toolsFor(scope, skills?.tools),
+      instructions: skills?.instructions,
+      selectedSkill: skills?.selected,
+    }
   }
   function modelLoop(scope: ToolScope, create: (tools: ToolService) => LoopService): LoopService {
     if (!skillProvider) return create(toolsFor(scope))
     return {
       async *run(input) {
-        const { tools, instructions } = await capabilities(scope, input.prompt)
+        const { tools, instructions, selectedSkill } = await capabilities(scope, input.prompt)
         input.signal.throwIfAborted()
+        if (selectedSkill)
+          yield runNotice('step', { code: 'SKILL_SELECTED', params: { name: selectedSkill } })
         yield* create(tools).run({ ...input, contextInstructions: instructions })
       },
     }

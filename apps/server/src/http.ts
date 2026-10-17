@@ -25,6 +25,7 @@ import { ModelUnavailable, SessionBusy, WorkspaceError } from '@hala/core'
 import { ModelSettingsError, type ModelSettingsStore } from './model-settings.ts'
 import { FolderPickerError, pickWorkspaceDirectory } from './folder-picker.ts'
 import type { McpSettings } from './mcp-settings.ts'
+import type { SkillSettings } from './skill-settings.ts'
 
 function send(res: ServerResponse, code: number, value: unknown) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
@@ -139,7 +140,7 @@ export function webServer(
   assets: string,
   settings?: ModelSettingsStore,
   chooseDirectory = pickWorkspaceDirectory,
-  extensions: { mcp?: McpSettings } = {},
+  extensions: { mcp?: McpSettings; skills?: SkillSettings } = {},
 ) {
   let pickingWorkspace = false
   const config = (locale: Locale): RuntimeInfo => ({
@@ -187,6 +188,13 @@ export function webServer(
       if (method === 'GET' && path === '/api/config') return send(res, 200, config(locale))
       if (method === 'GET' && path === '/api/extensions/mcp' && extensions.mcp)
         return send(res, 200, extensions.mcp.list())
+      if (method === 'GET' && path === '/api/extensions/skills' && extensions.skills) {
+        const query = new URL(req.url ?? '/', 'http://localhost').searchParams
+        const workspaceId = query.get('workspaceId') ?? runtime.workspaces?.defaultId
+        const workspace = runtime.workspaces?.list().find(({ id }) => id === workspaceId)
+        if (!workspace) return fail(404, 'WORKSPACE_NOT_FOUND')
+        return send(res, 200, await extensions.skills.list(workspace))
+      }
       if (method === 'GET' && path === '/api/tools') {
         const query = new URL(req.url || '/', 'http://localhost').searchParams
         const mode = query.get('mode')
@@ -226,6 +234,14 @@ export function webServer(
         return fail(415, 'JSON_REQUIRED')
       if (method === 'POST' && path === '/api/context')
         return send(res, 200, await runtime.analyzeContext(await contextFrom(req)))
+      if (method === 'POST' && path === '/api/extensions/skills' && extensions.skills) {
+        const input = await readJson(req).catch(() => undefined)
+        if (!input || typeof input !== 'object') return fail(400, 'INVALID_SKILL_SETTING')
+        const workspaceId = workspaceFrom(input) ?? runtime.workspaces?.defaultId
+        const workspace = runtime.workspaces?.list().find(({ id }) => id === workspaceId)
+        if (!workspace) return fail(404, 'WORKSPACE_NOT_FOUND')
+        return send(res, 200, await extensions.skills.change(workspace, input))
+      }
       if (
         method === 'POST' &&
         extensions.mcp &&

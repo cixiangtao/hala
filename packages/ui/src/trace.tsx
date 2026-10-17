@@ -25,8 +25,22 @@ export function ToolCallDetails({
 }) {
   const { t } = useLocale()
   let args = call.args
+  let subject: string | undefined
   try {
-    args = JSON.stringify(JSON.parse(args), null, 2)
+    const value: unknown = JSON.parse(args)
+    args = JSON.stringify(value, null, 2)
+    if (value && typeof value === 'object') {
+      if (call.name === 'read_skill' && 'name' in value && typeof value.name === 'string')
+        subject = value.name
+      if (
+        (call.name === 'mcp_call_tool' || call.name === 'mcp_search_tools') &&
+        'server' in value &&
+        typeof value.server === 'string'
+      ) {
+        subject =
+          'tool' in value && typeof value.tool === 'string' ? value.server + ' / ' + value.tool : value.server
+      }
+    }
   } catch {
     /* Preserve malformed model output for inspection. */
   }
@@ -34,7 +48,10 @@ export function ToolCallDetails({
     <Collapsible className="ha-tool">
       <CollapsibleTrigger className="ha-tool-trigger">
         <Terminal size={14} />
-        <code title={call.name}>{call.name}</code>
+        <code title={subject ?? call.name}>
+          {call.name}
+          {subject && <small className="ha-tool-subject"> · {subject}</small>}
+        </code>
         <span className={cn(failed && 'ha-failure')}>
           {failed ? t('error') : result === undefined ? t('running') : t('toolComplete')}
         </span>

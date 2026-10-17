@@ -25,3 +25,12 @@ export interface McpCatalogTool {
   name: string
   description?: string
 }
+
+/** Effective skill in a workspace, after applying scope and source precedence. */
+export interface SkillSummary {
+  name: string
+  description: string
+  source: 'workspace' | 'global' | 'plugin'
+  plugin?: string
+  enabled: boolean
+}

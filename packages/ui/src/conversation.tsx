@@ -65,6 +65,7 @@ export function Composer({
   leadingControl,
   contextControl,
   placeholder,
+  inputRef,
 }: {
   value: string
   onChange: (text: string) => void
@@ -77,6 +78,7 @@ export function Composer({
   leadingControl?: ReactNode
   contextControl?: ReactNode
   placeholder?: string
+  inputRef?: import('react').Ref<HTMLTextAreaElement>
 }) {
   const { locale, t } = useLocale()
   const mode = model || (profile ? profileText(profile, locale) : undefined)
@@ -92,6 +94,7 @@ export function Composer({
       }}
     >
       <Textarea
+        ref={inputRef}
         aria-label={t('taskContent')}
         value={value}
         placeholder={placeholder ?? t('defaultPrompt')}

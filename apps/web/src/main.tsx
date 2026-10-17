@@ -13,6 +13,7 @@ import type {
   RunRequest,
   Session,
   SessionSummary,
+  SkillSummary,
   Workspace,
   WorkRequest,
 } from '@hala/protocol'
@@ -36,6 +37,7 @@ import {
   McpSettingsPanel,
   SettingsButton,
   SettingsDialog,
+  SkillSettingsPanel,
   type InspectorView,
   Alert,
   WorkAction,
@@ -105,6 +107,8 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
   const [extensionsRevision, refreshExtensions] = useState(0)
   const [settings, setSettings] = useState<'general' | 'openai' | null>(null)
   const settingsButton = useRef<HTMLButtonElement>(null)
+  const composerInput = useRef<HTMLTextAreaElement>(null)
+  const focusComposer = useRef(false)
   const navigationToggle = useRef<HTMLButtonElement>(null)
   const loadModelSettings = useCallback(async (signal: AbortSignal) => {
     const saved = await api<ModelSettings>('model-settings', undefined, signal)
@@ -128,6 +132,14 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
   const selectedWorkspaceId = draftWorkspaces[mode]
   const draftWorkspaceId = selectedWorkspaceId ?? info?.defaultWorkspaceId
   const recordWorkspaceId = session?.workspaceId ?? items.find((item) => item.id === id)?.workspaceId
+  const skillWorkspaceId = (id ? recordWorkspaceId : draftWorkspaceId) ?? info?.defaultWorkspaceId
+  const loadSkills = useCallback(
+    (signal: AbortSignal) => {
+      const query = skillWorkspaceId ? '?workspaceId=' + encodeURIComponent(skillWorkspaceId) : ''
+      return api<SkillSummary[]>('extensions/skills' + query, undefined, signal)
+    },
+    [skillWorkspaceId],
+  )
   const workspaceName = id
     ? (info?.workspaces?.find(({ id }) => id === recordWorkspaceId)?.name ?? info?.workspace)
     : undefined
@@ -467,6 +479,7 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
           }
           composer={
             <Composer
+              inputRef={composerInput}
               value={draft}
               placeholder={inWorkTask ? t('workFollowUp') : mode === 'work' ? t('workPrompt') : undefined}
               onChange={setDraft}
@@ -533,13 +546,42 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
         open={settings !== null}
         onOpenChange={(open) => setSettings(open ? 'general' : null)}
         showTrigger={false}
-        finalFocus={() =>
-          settingsButton.current?.getClientRects().length ? settingsButton.current : navigationToggle.current
-        }
+        finalFocus={() => {
+          if (focusComposer.current) {
+            focusComposer.current = false
+            return composerInput.current
+          }
+          return settingsButton.current?.getClientRects().length
+            ? settingsButton.current
+            : navigationToggle.current
+        }}
         onLocaleChange={onLocaleChange}
         appearance={{ value: theme, onChange: changeTheme }}
         initialConnection={settings === 'openai' ? 'openai' : undefined}
         extensionPanels={{
+          skills: skillWorkspaceId && (
+            <SkillSettingsPanel
+              key={skillWorkspaceId}
+              workspace={
+                info?.workspaces?.find(({ id }) => id === skillWorkspaceId)?.name ?? t('defaultWorkspace')
+              }
+              load={loadSkills}
+              change={async (name, enabled, signal) => {
+                const next = await api<SkillSummary[]>(
+                  'extensions/skills',
+                  { workspaceId: skillWorkspaceId, name, enabled },
+                  signal,
+                )
+                refreshExtensions((revision) => revision + 1)
+                return next
+              }}
+              onUse={(name) => {
+                setDraft('$' + name + ' ' + draft.replace(/^\s*\$[^\s]+\s*/u, ''))
+                focusComposer.current = true
+                setSettings(null)
+              }}
+            />
+          ),
           mcp: (
             <McpSettingsPanel
               load={loadMcpConnections}

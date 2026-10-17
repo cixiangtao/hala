@@ -11,6 +11,14 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react'
 const copy = {
   mcpSettings: ['MCP 连接', 'MCP connections'],
   skillSettings: ['Skills', 'Skills'],
+  skillScope: [
+    '当前工作区 · {workspace}，启停仅对该工作区生效。',
+    'Workspace: {workspace}. Enable or disable skills for this workspace.',
+  ],
+  skillListEmpty: ['此工作区没有可用的 Skill。', 'No skills were found for this workspace.'],
+  skillFromWorkspace: ['工作区', 'Workspace'],
+  skillFromGlobal: ['全局', 'Global'],
+  skillUse: ['在对话中使用', 'Use in composer'],
   pluginSettings: ['插件', 'Plugins'],
   mcpAddConnection: ['添加 MCP 连接', 'Add MCP connection'],
   mcpEditTitle: ['编辑 {name}', 'Edit {name}'],
