@@ -2,6 +2,7 @@ import { chromium, type Browser, type Locator, type Page } from 'playwright'
 import { expect } from 'playwright/test'
 import { beforeAll, inject, test as baseTest } from 'vitest'
 import { EventEmitter, once } from 'node:events'
+import { createServer } from 'node:http'
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -559,6 +560,75 @@ test.concurrent('在手机上查看上下文预览，随草稿更新并在请求
   await expect(dialog.getByText('省略 3 轮')).toBeVisible()
   await dialog.getByRole('button', { name: '查看保留的对话摘录' }).click()
   await expect(dialog.getByText('保留的任务约束')).toBeVisible()
+})
+
+test.concurrent('设置中的 MCP 连接实时限制运行模式，并测试和显示工具列表', async ({
+  page,
+  onTestFinished,
+}) => {
+  const fixture = createServer(async (req, res) => {
+    if (req.method !== 'POST' || req.headers.authorization !== 'Bearer local-fixture') {
+      res.writeHead(401).end()
+      return
+    }
+    const chunks: Buffer[] = []
+    for await (const chunk of req) chunks.push(chunk)
+    const message = JSON.parse(Buffer.concat(chunks).toString()) as {
+      id?: number
+      method: string
+      params?: { protocolVersion?: string }
+    }
+    if (message.id === undefined) {
+      res.writeHead(202).end()
+      return
+    }
+    const result =
+      message.method === 'initialize'
+        ? {
+            protocolVersion: message.params?.protocolVersion,
+            capabilities: { tools: {} },
+            serverInfo: { name: 'fixture', version: '1' },
+          }
+        : { tools: [{ name: 'project_status', description: 'Read status', inputSchema: { type: 'object' } }] }
+    res
+      .writeHead(200, { 'Content-Type': 'application/json' })
+      .end(JSON.stringify({ jsonrpc: '2.0', id: message.id, result }))
+  })
+  fixture.listen(0, '127.0.0.1')
+  await once(fixture, 'listening')
+  onTestFinished(() => {
+    fixture.closeAllConnections()
+    fixture.close()
+  })
+  const port = (fixture.address() as AddressInfo).port
+  await page.goto('/')
+  await page.getByRole('button', { name: '设置', exact: true }).click()
+  const settings = page.getByRole('dialog', { name: '设置' })
+  await settings.getByRole('tab', { name: 'MCP 连接' }).click()
+  await settings.getByRole('button', { name: '添加 MCP 连接' }).click()
+  await settings.getByRole('textbox', { name: '名称' }).fill('managed-fixture')
+  await settings.getByRole('textbox', { name: '服务地址' }).fill(`http://127.0.0.1:${port}/mcp`)
+  await settings
+    .getByRole('textbox', { name: '请求头（JSON）' })
+    .fill('{"Authorization":"Bearer local-fixture"}')
+  await settings.getByRole('button', { name: 'Chat', exact: true }).click()
+  await settings.getByRole('button', { name: '保存', exact: true }).click()
+  const row = settings.getByRole('listitem').filter({ hasText: 'managed-fixture' })
+  await expect(row).toContainText('Work · 已启用')
+  const publicConfig = await page.request.get('/api/extensions/mcp')
+  expect(await publicConfig.text()).not.toContain('Bearer local-fixture')
+  const chatTools = (await (await page.request.get('/api/tools?mode=chat')).json()) as RuntimeInfo['tools']
+  const workTools = (await (await page.request.get('/api/tools?mode=work')).json()) as RuntimeInfo['tools']
+  expect(chatTools.some(({ name }) => name === 'mcp_search_tools')).toBe(false)
+  expect(workTools.some(({ name }) => name === 'mcp_search_tools')).toBe(true)
+  await row.getByRole('button', { name: '测试连接' }).click()
+  await expect(row.getByText('project_status', { exact: true })).toBeVisible()
+  await row.getByRole('button', { name: '停用' }).click()
+  await expect(row).toContainText('已停用')
+  const disabledTools = (await (
+    await page.request.get('/api/tools?mode=work')
+  ).json()) as RuntimeInfo['tools']
+  expect(disabledTools.some(({ name }) => name === 'mcp_search_tools')).toBe(false)
 })
 
 test.concurrent('从设置列表管理连接，并在手机上挑选近期模型和推理档位', async ({ page }) => {

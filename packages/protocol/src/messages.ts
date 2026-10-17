@@ -2,6 +2,19 @@ import { defaultLocale, type Locale } from './locale.ts'
 import { formatTokenCount } from './token-format.ts'
 
 const messages = {
+  INVALID_MCP_CONNECTION: [
+    'MCP 连接配置无效。请检查名称、地址或启动参数。',
+    'Invalid MCP connection. Check its name, endpoint, or launch settings.',
+  ],
+  MCP_CONNECTION_EXISTS: ['已有同名 MCP 连接。', 'An MCP connection already uses that name.'],
+  MCP_CONNECTION_INACTIVE: [
+    '这个 MCP 连接已关闭或更新。请开启连接后重试。',
+    'This MCP connection was disabled or changed. Enable it and try again.',
+  ],
+  EXTENSION_SETTINGS_UNAVAILABLE: [
+    '无法读写扩展设置。请检查本机数据目录。',
+    'Could not read or save extension settings. Check the local data directory.',
+  ],
   INVALID_ORIGIN: ['来源无效', 'Invalid request origin.'],
   INVALID_TOOL_SCOPE: ['工具范围无效。', 'Invalid tool scope.'],
   SESSION_NOT_FOUND: ['会话不存在', 'Conversation not found.'],

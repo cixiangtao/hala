@@ -14,10 +14,12 @@ export function useContextPreview({
   workspaceId,
   enabled,
   lastCompletedRun,
+  extensionsRevision,
 }: Omit<ContextPreviewRequest, 'model'> & {
   model: string | null
   enabled: boolean
   lastCompletedRun?: string
+  extensionsRevision?: number
 }) {
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<{ key: string; state: ContextPreviewState }>()
@@ -28,6 +30,7 @@ export function useContextPreview({
     sessionId,
     workspaceId,
     lastCompletedRun,
+    extensionsRevision,
     attempt,
     enabled,
   ])

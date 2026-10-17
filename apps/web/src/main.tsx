@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import type {
   Change,
   DirectWorkRequest,
+  McpCatalogTool,
+  McpConnection,
   Mode,
   ModelSettings,
   ModelSettingsUpdate,
@@ -31,6 +33,7 @@ import {
   PromptSuggestions,
   Inspector,
   ModelPicker,
+  McpSettingsPanel,
   SettingsButton,
   SettingsDialog,
   type InspectorView,
@@ -46,6 +49,7 @@ import { useContextPreview } from './context-preview'
 import { loadLocale, saveLocale, setDocumentLocale } from './locale'
 
 const effortPreferenceKey = 'hala.reasoningEfforts'
+const loadMcpConnections = (signal: AbortSignal) => api<McpConnection[]>('extensions/mcp', undefined, signal)
 
 interface Route {
   mode: Mode
@@ -98,6 +102,7 @@ function App() {
 function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => void }) {
   const { t, errorText } = useLocale()
   const [info, setInfo] = useState<RuntimeInfo>()
+  const [extensionsRevision, refreshExtensions] = useState(0)
   const [settings, setSettings] = useState<'general' | 'openai' | null>(null)
   const settingsButton = useRef<HTMLButtonElement>(null)
   const navigationToggle = useRef<HTMLButtonElement>(null)
@@ -222,7 +227,7 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
         if (!controller.signal.aborted) setToolList({ route: toolRoute, tools: [], error: e })
       })
     return () => controller.abort()
-  }, [detailOpen, detailView, sessionReady, toolRoute])
+  }, [detailOpen, detailView, sessionReady, toolRoute, extensionsRevision])
   const listVersion = useRef(0)
   async function refreshList() {
     const version = ++listVersion.current
@@ -243,6 +248,7 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
     sessionId: id ?? undefined,
     workspaceId: id ? undefined : draftWorkspaceId,
     enabled: sessionReady,
+    extensionsRevision,
     lastCompletedRun: session?.runs.findLast((run) =>
       mode === 'work' ? run.status !== 'running' : run.status === 'answer',
     )?.id,
@@ -533,6 +539,19 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
         onLocaleChange={onLocaleChange}
         appearance={{ value: theme, onChange: changeTheme }}
         initialConnection={settings === 'openai' ? 'openai' : undefined}
+        extensionPanels={{
+          mcp: (
+            <McpSettingsPanel
+              load={loadMcpConnections}
+              change={async (change, signal) => {
+                const next = await api<McpConnection[]>('extensions/mcp', change, signal)
+                refreshExtensions((revision) => revision + 1)
+                return next
+              }}
+              test={(name, signal) => api<McpCatalogTool[]>('extensions/mcp/test', { name }, signal)}
+            />
+          ),
+        }}
         connections={[
           {
             id: 'openai',

@@ -1,5 +1,5 @@
-import { useId, useState, type ComponentProps } from 'react'
-import { Palette, Plug, Settings, SlidersHorizontal } from 'lucide-react'
+import { useId, useState, type ComponentProps, type ReactNode } from 'react'
+import { BookOpen, Network, Package, Palette, Plug, Settings, SlidersHorizontal } from 'lucide-react'
 import type { Locale } from '@hala/protocol'
 import { Field, FieldGroup, FieldLabel } from './components/field.js'
 import {
@@ -23,7 +23,14 @@ interface SettingsSectionsProps {
   initialConnection?: string
   onLocaleChange?: (locale: Locale) => void
   appearance?: { value: Appearance; onChange: (appearance: Appearance) => void }
+  extensionPanels?: Partial<Record<'mcp' | 'skills' | 'plugins', ReactNode>>
 }
+
+const extensionSections = [
+  { id: 'mcp', label: 'mcpSettings', icon: Network },
+  { id: 'skills', label: 'skillSettings', icon: BookOpen },
+  { id: 'plugins', label: 'pluginSettings', icon: Package },
+] as const
 
 interface SettingsDialogProps extends SettingsSectionsProps {
   open: boolean
@@ -77,12 +84,14 @@ function SettingsSections({
   initialConnection,
   onLocaleChange,
   appearance,
+  extensionPanels,
 }: SettingsSectionsProps) {
   const { locale, t } = useLocale()
   const compact = useMediaQuery('(max-width: 639px)')
   const defaultSection = onLocaleChange ? 'general' : appearance ? 'theme' : 'connections'
   const initialSection = initialConnection ? 'connections' : defaultSection
   const [showConnections, setShowConnections] = useState(initialSection === 'connections')
+  const extensionTabs = extensionSections.filter(({ id }) => extensionPanels?.[id])
 
   return (
     <Tabs
@@ -110,6 +119,12 @@ function SettingsSections({
           <Plug data-icon="inline-start" aria-hidden="true" />
           {t('modelConnections')}
         </TabsTrigger>
+        {extensionTabs.map(({ id, label, icon: Icon }) => (
+          <TabsTrigger value={id} key={id}>
+            <Icon data-icon="inline-start" aria-hidden="true" />
+            {t(label)}
+          </TabsTrigger>
+        ))}
       </TabsList>
       {onLocaleChange && (
         <TabsContent className="ha-settings-panel" value="general">
@@ -153,6 +168,14 @@ function SettingsSections({
           <ModelConnections connections={connections} initialConnection={initialConnection} />
         )}
       </TabsContent>
+      {extensionTabs.map(({ id, label }) => (
+        <TabsContent className="ha-settings-panel" value={id} key={id}>
+          <header className="ha-settings-heading">
+            <h3>{t(label)}</h3>
+          </header>
+          {extensionPanels?.[id]}
+        </TabsContent>
+      ))}
     </Tabs>
   )
 }

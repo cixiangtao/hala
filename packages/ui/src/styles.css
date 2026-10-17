@@ -1739,6 +1739,63 @@
     font-size: 13px;
   }
 
+  .ha-extension-list,
+  .ha-extension-form,
+  .ha-extension-catalog,
+  .ha-extension-confirm {
+    display: grid;
+    min-width: 0;
+    gap: 10px;
+  }
+
+  .ha-extension-toolbar,
+  .ha-extension-actions,
+  .ha-extension-modes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ha-extension-form {
+    padding: 12px;
+    border: 1px solid var(--hala-border);
+    border-radius: var(--hala-card-radius);
+  }
+
+  .ha-extension-form [data-slot='field-label'] {
+    width: 100%;
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .ha-extension-modes legend {
+    margin-bottom: 4px;
+    color: var(--hala-muted);
+  }
+
+  .ha-extension-row + .ha-extension-actions,
+  .ha-extension-catalog,
+  .ha-extension-confirm {
+    padding: 6px 12px 12px;
+  }
+
+  .ha-extension-catalog {
+    border-top: 1px solid var(--hala-border);
+  }
+
+  .ha-extension-catalog ul {
+    display: grid;
+    max-height: 240px;
+    gap: 8px;
+    overflow: auto;
+  }
+
+  .ha-extension-catalog li,
+  .ha-extension-row .ha-connection-info {
+    overflow-wrap: anywhere;
+  }
+
   .ha-settings-preferences {
     gap: 0;
   }

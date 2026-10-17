@@ -24,6 +24,7 @@ import { follow } from './stream.ts'
 import { ModelUnavailable, SessionBusy, WorkspaceError } from '@hala/core'
 import { ModelSettingsError, type ModelSettingsStore } from './model-settings.ts'
 import { FolderPickerError, pickWorkspaceDirectory } from './folder-picker.ts'
+import type { McpSettings } from './mcp-settings.ts'
 
 function send(res: ServerResponse, code: number, value: unknown) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
@@ -138,6 +139,7 @@ export function webServer(
   assets: string,
   settings?: ModelSettingsStore,
   chooseDirectory = pickWorkspaceDirectory,
+  extensions: { mcp?: McpSettings } = {},
 ) {
   let pickingWorkspace = false
   const config = (locale: Locale): RuntimeInfo => ({
@@ -183,6 +185,8 @@ export function webServer(
     const method = req.method
     try {
       if (method === 'GET' && path === '/api/config') return send(res, 200, config(locale))
+      if (method === 'GET' && path === '/api/extensions/mcp' && extensions.mcp)
+        return send(res, 200, extensions.mcp.list())
       if (method === 'GET' && path === '/api/tools') {
         const query = new URL(req.url || '/', 'http://localhost').searchParams
         const mode = query.get('mode')
@@ -222,6 +226,17 @@ export function webServer(
         return fail(415, 'JSON_REQUIRED')
       if (method === 'POST' && path === '/api/context')
         return send(res, 200, await runtime.analyzeContext(await contextFrom(req)))
+      if (
+        method === 'POST' &&
+        extensions.mcp &&
+        (path === '/api/extensions/mcp' || path === '/api/extensions/mcp/test')
+      ) {
+        const input = await readJson(req).catch(() => undefined)
+        const result = path.endsWith('/test')
+          ? await extensions.mcp.test(input)
+          : await extensions.mcp.change(input)
+        return send(res, 200, result)
+      }
       if (
         settings &&
         method === 'POST' &&
@@ -332,6 +347,7 @@ export function webServer(
       if (error instanceof FolderPickerError) return sendError(error.status, error)
       if (error instanceof SessionBusy || error instanceof ModelUnavailable) return sendError(409, error)
       if (error instanceof ModelSettingsError || error instanceof WorkspaceError) return sendError(400, error)
+      if (error instanceof LocalizedError) return sendError(400, error)
       console.error('请求处理失败', error)
       return fail(500, 'INTERNAL_ERROR')
     }

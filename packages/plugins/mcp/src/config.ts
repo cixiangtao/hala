@@ -6,10 +6,14 @@ export interface McpServer {
   name: string
   description: string
   modes: readonly Mode[]
+  enabled?: boolean
+  source?: string
   transport:
     | { command: string; args: string[]; cwd: string; env?: Record<string, string> }
     | { url: URL; headers?: Record<string, string> }
 }
+
+export const mcpName = /^[\w-]{1,64}$/
 
 export function objectOf(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -52,35 +56,50 @@ function transport(entry: Record<string, unknown>, directory: string): McpServer
   }
 }
 
-/** Loads MCP configuration supplied by the local Hala operator. */
-export async function loadMcpConfig(path: string, required: boolean) {
+/** Parses one connection from local configuration, including disabled entries for settings. */
+export function parseMcpServer(name: string, value: unknown, directory: string): McpServer {
+  const entry = objectOf(value)
+  if (!mcpName.test(name) || !entry) throw new Error('MCP 服务名称或配置格式无效。')
+  const modes: unknown = entry.modes ?? ['chat', 'work']
+  if (!Array.isArray(modes) || !modes.length || !modes.every((mode) => mode === 'chat' || mode === 'work'))
+    throw new Error(`MCP 服务 ${name} 的 modes 只接受 chat 和 work。`)
+  return {
+    name,
+    description: typeof entry.description === 'string' ? entry.description.trim().slice(0, 240) : '',
+    modes: [...new Set(modes as Mode[])],
+    enabled: entry.enabled !== false,
+    transport: transport(entry, directory),
+  }
+}
+
+/** Reads MCP configuration without including file content in errors. */
+export async function readMcpConfig(path: string, required: boolean) {
   const text = await readFile(path, 'utf8').catch((error: NodeJS.ErrnoException) => {
     if (!required && error.code === 'ENOENT') return undefined
     throw new Error('无法读取 Hala MCP 配置。')
   })
-  if (text === undefined) return []
-  let entries: Record<string, unknown> | undefined
+  if (text === undefined) return { mcpServers: {} as Record<string, unknown> }
+  let document
   try {
-    entries = objectOf(objectOf(JSON.parse(text))?.mcpServers)
+    document = objectOf(JSON.parse(text))
   } catch {
     // A JSON parser error can include configuration values.
   }
+  const entries = objectOf(document?.mcpServers)
   if (!entries) throw new Error('MCP 配置需要一个 mcpServers 对象。')
+  return { ...document, mcpServers: entries }
+}
+
+/** Loads active MCP connections supplied by the local Hala operator. */
+export async function loadMcpConfig(path: string, required: boolean) {
+  const { mcpServers: entries } = await readMcpConfig(path, required)
   const servers: McpServer[] = []
   for (const [name, value] of Object.entries(entries)) {
     const entry = objectOf(value)
-    if (!/^[\w-]{1,64}$/.test(name) || !entry) throw new Error('MCP 服务名称或配置格式无效。')
+    if (!mcpName.test(name) || !entry) throw new Error('MCP 服务名称或配置格式无效。')
     if (entry.enabled === false) continue
-    const modes: unknown = entry.modes ?? ['chat', 'work']
-    if (!Array.isArray(modes) || !modes.length || !modes.every((mode) => mode === 'chat' || mode === 'work'))
-      throw new Error(`MCP 服务 ${name} 的 modes 只接受 chat 和 work。`)
     try {
-      servers.push({
-        name,
-        description: typeof entry.description === 'string' ? entry.description.trim().slice(0, 240) : '',
-        modes: modes as Mode[],
-        transport: transport(entry, dirname(path)),
-      })
+      servers.push(parseMcpServer(name, entry, dirname(path)))
     } catch (error) {
       throw new Error(`MCP 服务 ${name} 配置无效。`, { cause: error })
     }
