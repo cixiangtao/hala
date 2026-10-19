@@ -19,6 +19,11 @@ import type {
   WorkRequest,
 } from '@hala/protocol'
 import { openModelSettings } from '../../apps/server/src/model-settings.ts'
+import { openPluginSettings } from '../../apps/server/src/plugin-settings.ts'
+import { openSkillSettings } from '../../apps/server/src/skill-settings.ts'
+import { openMcpSettings } from '../../apps/server/src/mcp-settings.ts'
+import { mcpPlugin } from '@hala/plugin-mcp'
+import { skillsPlugin } from '@hala/plugin-skills'
 
 let browser: Browser
 
@@ -740,6 +745,90 @@ test.concurrent('Work 文件写入等待一次性确认，刷新后可以处理�
   await cancelled.done
   await expect(confirmation).toHaveCount(0)
   await expect(readFile(join(directory, 'cancelled.md'))).rejects.toMatchObject({ code: 'ENOENT' })
+})
+
+test.concurrent('从插件设置导入并启用标准包，组件随启停生效', async ({ page, onTestFinished }) => {
+  const directory = await mkdtemp(join(tmpdir(), 'hala-e2e-plugins-'))
+  const source = join(directory, 'portable')
+  const skill = join(source, 'skills', 'release-guide')
+  await mkdir(skill, { recursive: true })
+  await writeFile(
+    join(source, 'plugin.json'),
+    JSON.stringify({
+      $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
+      name: 'release-notes',
+    }),
+  )
+  await writeFile(
+    join(source, 'mcp.json'),
+    JSON.stringify({
+      $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
+      mcpServers: { service: { type: 'streamable-http', url: 'http://127.0.0.1:1/mcp' } },
+    }),
+  )
+  await writeFile(
+    join(skill, 'SKILL.md'),
+    '---\nname: release-guide\ndescription: 整理发布说明\n---\nRead release changes.',
+  )
+  const plugins = await openPluginSettings(join(directory, 'plugins.json'), join(directory, 'plugin-data'))
+  const skills = await openSkillSettings(
+    join(directory, 'skill-settings.json'),
+    join(directory, 'global-skills'),
+    plugins.skillRoots,
+  )
+  const mcp = await openMcpSettings(join(directory, 'local-mcp.json'), false, plugins.mcpServers)
+  const runtime = await createRuntime({
+    directory,
+    database: ':memory:',
+    profile: 'scripted',
+    plugins: {
+      skillProvider: skillsPlugin(skills.catalog),
+      toolProvider: mcpPlugin(mcp.controller),
+    },
+  })
+  const host = webServer(
+    runtime,
+    join(process.cwd(), 'apps/web/dist'),
+    undefined,
+    async (_signal, _locale, purpose) => {
+      expect(purpose).toBe('plugin')
+      return source
+    },
+    { plugins, skills, mcp },
+  )
+  host.listen(0, '127.0.0.1')
+  await once(host, 'listening')
+  onTestFinished(async () => {
+    host.closeAllConnections()
+    host.close()
+    await runtime.close()
+    await rm(directory, { recursive: true, force: true })
+  })
+  const url = `http://127.0.0.1:${(host.address() as AddressInfo).port}`
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto(url)
+  await openMobileSettings(page)
+  const settings = page.getByRole('dialog', { name: '设置' })
+  await settings.getByRole('tab', { name: '插件' }).click()
+  await settings.getByRole('button', { name: '从文件夹导入' }).click()
+  const row = settings.getByRole('listitem').filter({ hasText: '已停用' })
+  await expect(row).toContainText('release-notes/service')
+  expect(await (await page.request.get(url + '/api/tools?mode=chat')).text()).not.toContain('mcp_call_tool')
+  await row.getByRole('button', { name: '启用' }).click()
+  await expect(settings.getByText('已启用', { exact: true })).toBeVisible()
+  await settings.getByRole('tab', { name: 'Skills' }).click()
+  await expect(settings.getByText('release-guide', { exact: true })).toBeVisible()
+  await settings.getByRole('tab', { name: 'MCP 连接' }).click()
+  const connection = settings.getByRole('listitem').filter({ hasText: 'release-notes/service' })
+  await connection.getByRole('button', { name: 'Chat', exact: true }).click()
+  await expect(connection).toContainText('Work · 已启用')
+  expect(await (await page.request.get(url + '/api/tools?mode=chat')).text()).not.toContain('mcp_call_tool')
+  await settings.getByRole('tab', { name: '插件' }).click()
+  await settings.getByRole('button', { name: '停用' }).click()
+  await expect(settings.getByText('已停用', { exact: true })).toBeVisible()
+  expect(await (await page.request.get(url + '/api/tools?mode=work')).text()).not.toContain('mcp_call_tool')
+  expect(await (await page.request.get(url + '/api/tools?mode=work')).text()).not.toContain('read_skill')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
 test.concurrent('从设置列表管理连接，并在手机上挑选近期模型和推理档位', async ({ page }) => {

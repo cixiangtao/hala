@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type {
+  AgentPluginSummary,
   Change,
   DirectWorkRequest,
   McpCatalogTool,
@@ -32,6 +33,7 @@ import {
   ConversationPane,
   ConversationStart,
   PromptSuggestions,
+  PluginSettingsPanel,
   Inspector,
   ModelPicker,
   McpSettingsPanel,
@@ -52,6 +54,8 @@ import { loadLocale, saveLocale, setDocumentLocale } from './locale'
 
 const effortPreferenceKey = 'hala.reasoningEfforts'
 const loadMcpConnections = (signal: AbortSignal) => api<McpConnection[]>('extensions/mcp', undefined, signal)
+const loadPlugins = (signal: AbortSignal) =>
+  api<AgentPluginSummary[]>('extensions/plugins', undefined, signal)
 
 interface Route {
   mode: Mode
@@ -562,6 +566,19 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
         appearance={{ value: theme, onChange: changeTheme }}
         initialConnection={settings === 'openai' ? 'openai' : undefined}
         extensionPanels={{
+          plugins: (
+            <PluginSettingsPanel
+              load={loadPlugins}
+              importFolder={(signal) =>
+                api<AgentPluginSummary[] | null>('extensions/plugins/pick', {}, signal)
+              }
+              change={async (change, signal) => {
+                const next = await api<AgentPluginSummary[]>('extensions/plugins', change, signal)
+                refreshExtensions((revision) => revision + 1)
+                return next
+              }}
+            />
+          ),
           skills: skillWorkspaceId && (
             <SkillSettingsPanel
               key={skillWorkspaceId}

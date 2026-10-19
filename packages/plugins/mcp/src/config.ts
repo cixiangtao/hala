@@ -8,6 +8,7 @@ export interface McpServer {
   modes: readonly Mode[]
   enabled?: boolean
   source?: string
+  validateLaunch?: () => Promise<void>
   transport:
     | { command: string; args: string[]; cwd: string; env?: Record<string, string> }
     | { url: URL; headers?: Record<string, string> }
@@ -73,7 +74,10 @@ export function parseMcpServer(name: string, value: unknown, directory: string):
 }
 
 /** Reads MCP configuration without including file content in errors. */
-export async function readMcpConfig(path: string, required: boolean) {
+export async function readMcpConfig(
+  path: string,
+  required: boolean,
+): Promise<Record<string, unknown> & { mcpServers: Record<string, unknown> }> {
   const text = await readFile(path, 'utf8').catch((error: NodeJS.ErrnoException) => {
     if (!required && error.code === 'ENOENT') return undefined
     throw new Error('无法读取 Hala MCP 配置。')

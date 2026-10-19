@@ -56,6 +56,9 @@ importers:
       '@hala/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@hala/plugin-agent-plugins':
+        specifier: workspace:*
+        version: link:../../packages/plugins/agent-plugins
       '@hala/plugin-mcp':
         specifier: workspace:*
         version: link:../../packages/plugins/mcp
@@ -111,6 +114,18 @@ importers:
       diff:
         specifier: ^9.0.0
         version: 9.0.0
+
+  packages/plugins/agent-plugins:
+    dependencies:
+      '@hala/plugin-mcp':
+        specifier: workspace:*
+        version: link:../mcp
+      '@hala/plugin-skills':
+        specifier: workspace:*
+        version: link:../skills
+      '@hala/protocol':
+        specifier: workspace:*
+        version: link:../../protocol
 
   packages/plugins/mcp:
     dependencies:

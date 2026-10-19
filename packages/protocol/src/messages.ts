@@ -26,6 +26,45 @@ const messages = {
     'This approval was already resolved or the run ended.',
   ],
   TOOL_APPROVAL_INVALID: ['工具确认请求无效。', 'Invalid tool approval request.'],
+  AGENT_PLUGIN_MANIFEST_INVALID: [
+    '此目录缺少有效的 plugin.json。',
+    'This folder does not contain a valid plugin.json.',
+  ],
+  AGENT_PLUGIN_UNSUPPORTED_SCHEMA: [
+    '此插件声明了不受支持的规范版本。请选择 Agent Plugins 1.0 包。',
+    'This plugin declares an unsupported version. Choose an Agent Plugins 1.0 package.',
+  ],
+  AGENT_PLUGIN_FIELD_IGNORED: ['已忽略清单字段 {field}。', 'Ignored manifest field {field}.'],
+  AGENT_PLUGIN_SKILLS_INVALID: [
+    'skills 目录无效或超出插件范围。',
+    'The skills directory is invalid or outside the package.',
+  ],
+  AGENT_PLUGIN_MCP_INVALID: [
+    'mcp.json 无效或版本不匹配，已跳过 MCP 连接。',
+    'mcp.json is invalid or version-mismatched. The MCP connections were skipped.',
+  ],
+  AGENT_PLUGIN_MCP_ENTRY_INVALID: [
+    'MCP 连接 {name} 的配置无效，已跳过。',
+    'Skipped invalid MCP connection {name}.',
+  ],
+  AGENT_PLUGIN_MCP_UNSUPPORTED: [
+    '已跳过使用旧版 SSE 的 MCP 连接 {name}。',
+    'Skipped MCP connection {name}, which uses legacy SSE.',
+  ],
+  AGENT_PLUGIN_DUPLICATE: [
+    '这个插件名称或目录已登记。',
+    'This plugin name or directory is already registered.',
+  ],
+  AGENT_PLUGIN_NOT_FOUND: ['找不到该插件登记。', 'The plugin registration was not found.'],
+  AGENT_PLUGIN_CHANGED: [
+    '插件清单的名称已变更，请重新导入。',
+    'The manifest name changed. Import the package again.',
+  ],
+  AGENT_PLUGIN_INVALID_REQUEST: ['插件管理请求无效。', 'Invalid plugin management request.'],
+  AGENT_PLUGIN_PICK_PROMPT: [
+    '选择包含 plugin.json 的插件目录',
+    'Choose the package folder containing plugin.json',
+  ],
   INVALID_ORIGIN: ['来源无效', 'Invalid request origin.'],
   INVALID_TOOL_SCOPE: ['工具范围无效。', 'Invalid tool scope.'],
   SESSION_NOT_FOUND: ['会话不存在', 'Conversation not found.'],

@@ -1,4 +1,5 @@
 import type { Mode } from './index.ts'
+import type { MessageReference } from './messages.ts'
 
 /** Operator-managed MCP connection fields. Credentials are write-only. */
 export type McpConnectionInput = {
@@ -33,4 +34,17 @@ export interface SkillSummary {
   source: 'workspace' | 'global' | 'plugin'
   plugin?: string
   enabled: boolean
+}
+
+/** Installed Agent Plugins package and the components recognized by Hala. */
+export interface AgentPluginSummary {
+  id: string
+  name: string
+  version?: string
+  description?: string
+  directory: string
+  enabled: boolean
+  hasSkills: boolean
+  mcpServers: string[]
+  issues: MessageReference[]
 }

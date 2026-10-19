@@ -98,13 +98,18 @@ export function createMcpController(readServers: () => readonly McpServer[]) {
             requestInit: { headers: server.transport.headers, redirect: 'error' },
           })
         : new StdioClientTransport({ ...server.transport, stderr: 'ignore' })
-    const ready = client
-      .connect(transport, { timeout: startupTimeout })
+    const ready = Promise.resolve()
+      .then(async () => {
+        await server.validateLaunch?.()
+        if (connections.get(server.name) !== connection) throw new Error('MCP connection was replaced')
+        await client.connect(transport, { timeout: startupTimeout })
+      })
       .then(() => {
         connection.connected = true
       })
       .catch(async () => {
         await client.close().catch(() => undefined)
+        if (connections.get(server.name) === connection) connections.delete(server.name)
         throw new LocalizedError({ code: 'MCP_CONNECT_FAILED', params: { server: server.name } })
       })
     const connection: Connection = { client, ready, connected: false, signature: signatureFor(server) }

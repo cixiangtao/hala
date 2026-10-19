@@ -20,6 +20,7 @@ export interface McpSettingsPanelProps {
     value:
       | (McpConnectionInput & { operation: 'save'; edit: boolean })
       | { operation: 'toggle'; name: string; enabled: boolean }
+      | { operation: 'scope'; name: string; modes: Mode[] }
       | { operation: 'remove'; name: string },
     signal: AbortSignal,
   ) => Promise<McpConnection[]>
@@ -99,6 +100,7 @@ export function McpSettingsPanel({ load, change, test }: McpSettingsPanelProps) 
                   )}
                 </span>
                 {item.description && <span className="ha-settings-hint">{item.description}</span>}
+                {item.source && <span className="ha-settings-hint">{item.source}</span>}
               </div>
             </div>
             <div className="ha-extension-actions">
@@ -131,30 +133,56 @@ export function McpSettingsPanel({ load, change, test }: McpSettingsPanelProps) 
                     variant="ghost"
                     size="sm"
                     disabled={state.busy}
-                    onClick={() =>
-                      void state.run(
-                        (signal) =>
-                          change({ operation: 'toggle', name: item.name, enabled: !item.enabled }, signal),
-                        (next) => {
-                          state.replace(next)
-                          if (catalog?.name === item.name) setCatalog(undefined)
-                        },
-                      )
-                    }
-                  >
-                    {t(item.enabled ? 'disableExtension' : 'enableExtension')}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={state.busy}
                     onClick={() => setConfirmRemoval(item.name)}
                   >
                     {t('removeExtension')}
                   </Button>
                 </>
               )}
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={state.busy}
+                onClick={() =>
+                  void state.run(
+                    (signal) =>
+                      change({ operation: 'toggle', name: item.name, enabled: !item.enabled }, signal),
+                    (next) => {
+                      state.replace(next)
+                      if (catalog?.name === item.name) setCatalog(undefined)
+                    },
+                  )
+                }
+              >
+                {t(item.enabled ? 'disableExtension' : 'enableExtension')}
+              </Button>
             </div>
+            {item.source && (
+              <fieldset className="ha-extension-modes ha-mcp-scope">
+                <legend>{t('mcpModes')}</legend>
+                {(['chat', 'work'] as const).map((mode) => {
+                  const active = item.modes.includes(mode)
+                  const modes = active ? item.modes.filter((entry) => entry !== mode) : [...item.modes, mode]
+                  return (
+                    <Button
+                      key={mode}
+                      size="sm"
+                      variant={active ? 'secondary' : 'ghost'}
+                      aria-pressed={active}
+                      disabled={state.busy || !modes.length}
+                      onClick={() =>
+                        void state.run(
+                          (signal) => change({ operation: 'scope', name: item.name, modes }, signal),
+                          state.replace,
+                        )
+                      }
+                    >
+                      {mode === 'chat' ? 'Chat' : 'Work'}
+                    </Button>
+                  )
+                })}
+              </fieldset>
+            )}
             {catalog?.name === item.name && (
               <div className="ha-extension-catalog">
                 <strong>{t('mcpDiscovered', { count: catalog.tools.length })}</strong>

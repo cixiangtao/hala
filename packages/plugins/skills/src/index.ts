@@ -74,7 +74,7 @@ async function discover(path: string, allowedRoot?: string) {
     const directory = await realpath(join(root, entry.name)).catch(() => undefined)
     if (
       !directory ||
-      !within(root, directory) ||
+      !within(allowedRoot ?? root, directory) ||
       !(await stat(directory).catch(() => undefined))?.isDirectory()
     )
       continue
@@ -95,6 +95,7 @@ async function prepare(
   skills: Map<string, Skill>,
   prompt: string,
   disabled: () => ReadonlySet<string>,
+  enabled: (name: string) => boolean,
 ): Promise<SkillContext | undefined> {
   const requested = /^\s*\$([^\s]+)/u.exec(prompt)?.[1]
   if (requested && disabled().has(requested))
@@ -139,7 +140,7 @@ async function prepare(
         if (!args || typeof args !== 'object' || !('name' in args) || typeof args.name !== 'string')
           throw new LocalizedError({ code: 'SKILL_NAME_REQUIRED' })
         const skill = skills.get(args.name)
-        if (!skill) throw new LocalizedError({ code: 'SKILL_NOT_FOUND' })
+        if (!skill || !enabled(skill.name)) throw new LocalizedError({ code: 'SKILL_NOT_FOUND' })
         if (disabled().has(skill.name))
           throw new LocalizedError({ code: 'SKILL_DISABLED', params: { name: skill.name } })
         const path = 'path' in args ? args.path : undefined
@@ -194,7 +195,20 @@ export function createSkillCatalog(
       const available = await entries(scope)
       const ignored = disabled(scope)
       for (const name of ignored) available.delete(name)
-      return prepare(available, prompt, () => disabled(scope))
+      return prepare(
+        available,
+        prompt,
+        () => disabled(scope),
+        (name) => {
+          const skill = available.get(name)
+          return (
+            skill?.source !== 'plugin' ||
+            external().some(
+              ({ plugin, allowedRoot }) => plugin === skill.plugin && within(allowedRoot, skill.directory),
+            )
+          )
+        },
+      )
     },
   }
   return {

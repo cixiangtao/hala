@@ -7,7 +7,7 @@ import {
   readMcpConfig,
   type McpServer,
 } from '@hala/plugin-mcp'
-import { LocalizedError, type McpConnection } from '@hala/protocol'
+import { LocalizedError, type McpConnection, type Mode } from '@hala/protocol'
 import { extensionStore } from './extension-store.ts'
 
 /** Keeps manual MCP settings in the existing file and shares live connections with the runtime. */
@@ -29,8 +29,18 @@ export async function openMcpSettings(
   }
   function servers() {
     const manual = localServers()
-    const names = new Set(manual.map(({ name }) => name))
-    return [...manual, ...external().filter(({ name }) => !names.has(name))]
+    const overrides = objectOf(store.read().pluginOverrides)
+    return [
+      ...manual,
+      ...external().map((server) => {
+        const selected = objectOf(overrides?.[server.name])
+        return {
+          ...server,
+          enabled: selected?.enabled !== false,
+          modes: modesFrom(selected?.modes) ?? server.modes,
+        }
+      }),
+    ]
   }
   const controller = createMcpController(servers)
 
@@ -67,10 +77,24 @@ export async function openMcpSettings(
     list,
     async change(value: unknown) {
       const input = objectOf(value)
-      if (!input || typeof input.name !== 'string' || !mcpName.test(input.name))
+      if (!input || typeof input.name !== 'string')
         throw new LocalizedError({ code: 'INVALID_MCP_CONNECTION' })
       const { name, operation } = input
       await store.update((document) => {
+        if (external().some((server) => server.name === name)) {
+          const overrides = objectOf(document.pluginOverrides)
+          const previous = objectOf(overrides?.[name])
+          const modes = modesFrom(input.modes)
+          const preference =
+            operation === 'toggle' && typeof input.enabled === 'boolean'
+              ? { enabled: input.enabled }
+              : operation === 'scope' && modes
+                ? { modes }
+                : undefined
+          if (!preference) throw new LocalizedError({ code: 'INVALID_MCP_CONNECTION' })
+          return { ...document, pluginOverrides: { ...overrides, [name]: { ...previous, ...preference } } }
+        }
+        if (!mcpName.test(name)) throw new LocalizedError({ code: 'INVALID_MCP_CONNECTION' })
         const entries = { ...document.mcpServers }
         const previous = Object.hasOwn(entries, name) ? objectOf(entries[name]) : undefined
         if (operation === 'toggle' || operation === 'remove') {
@@ -104,11 +128,20 @@ export async function openMcpSettings(
     },
     async test(value: unknown) {
       const name = objectOf(value)?.name
-      if (typeof name !== 'string' || !mcpName.test(name))
-        throw new LocalizedError({ code: 'INVALID_MCP_CONNECTION' })
+      if (typeof name !== 'string' || !name) throw new LocalizedError({ code: 'INVALID_MCP_CONNECTION' })
       return controller.inspect(name)
     },
   }
+}
+
+function modesFrom(value: unknown): Mode[] | undefined {
+  if (
+    !Array.isArray(value) ||
+    !value.length ||
+    !value.every((item): item is Mode => item === 'chat' || item === 'work')
+  )
+    return
+  return [...new Set(value)]
 }
 
 function validate(name: string, value: unknown, directory: string) {

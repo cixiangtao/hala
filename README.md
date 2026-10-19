@@ -105,6 +105,12 @@ description: 从本周任务和变更整理项目周报
 
 选择模型后可以直接提出任务，让模型查看目录并选择 Skill。输入 `$weekly-report 汇总本周任务` 可以明确指定。模型通过 `read_skill` 读取正文和 Skill 目录内的 UTF-8 资料。Skill 的流程可以调用本轮已经接入的 MCP 工具。当前 Skill 支持指令和文本资料，可用工具由 Hala 提供。
 
+### 导入标准插件
+
+在「设置 → 插件」中从本机选择一个包含根级 `plugin.json` 的目录。Hala 按 Agent Plugins 1.0 读取 `skills/` 和 `mcp.json`。导入会登记目录并显示识别到的组件，启用后才会加入工作台。移除登记会保留原目录和插件的持久数据。[Agent Plugins 1.0 规范](https://github.com/agentplugins/agent-plugins-spec/blob/main/spec/1.0.0.md)
+
+导入的 MCP 连接以 `插件名称/服务名称` 显示在「MCP 连接」，可在那里调整运行模式、停用或测试。插件 MCP 支持 stdio 与 Streamable HTTP。stdio 子进程使用本机账号运行，插件只有在测试连接或工具发现时才会启动。Skills 的优先级依次为工作区、全局、插件。
+
 ## 架构
 
 ```mermaid
@@ -121,6 +127,7 @@ flowchart TB
     Tools["工作区工具"]
     MCP["@hala/plugin-mcp"]
     Skills["@hala/plugin-skills"]
+    Packages["Agent Plugins 1.0<br/>@hala/plugin-agent-plugins"]
 
     Web <-->|"HTTP / SSE<br/>@hala/protocol"| Server
     Server <-->|"读写"| Settings
@@ -131,6 +138,8 @@ flowchart TB
     Loop <-->|"工具调用与结果"| Tools
     Loop <-->|"搜索与调用"| MCP
     Loop <-->|"按工作区发现与读取"| Skills
+    Packages -->|"附带的 MCP 连接"| MCP
+    Packages -->|"附带的 Skills"| Skills
     Adapter -->|"Responses 或 Chat Completions"| OpenAI["OpenAI API"]
     MCP <-->|"stdio 或 Streamable HTTP"| External["MCP Server"]
     Tools -->|"读取资料、创建 Work 交付文件"| Workspace["本地工作区"]
@@ -148,23 +157,24 @@ flowchart TB
 
 ### 仓库结构
 
-| 包                                               | 职责                                                     |
-| ------------------------------------------------ | -------------------------------------------------------- |
-| [`@hala/web`](apps/web)                          | Vite 工作台，管理会话导航、模型选择和 SSE 连接           |
-| [`@hala/ui`](packages/ui)                        | 基于 shadcn/ui 的独立 React 组件包，提供输入区和运行轨迹 |
-| [`@hala/server`](apps/server)                    | 装配运行时，提供本机 HTTP API、模型配置和事件推送        |
-| [`@hala/core`](packages/core)                    | 定义 Cordis 服务契约，实现智能体循环、工具与会话         |
-| [`@hala/plugin-openai`](packages/plugins/openai) | 实现 OpenAI 模型适配、函数调用映射和连接测试             |
-| [`@hala/plugin-mcp`](packages/plugins/mcp)       | 连接 MCP Server，并按需搜索和调用工具                    |
-| [`@hala/plugin-skills`](packages/plugins/skills) | 发现 Agent Skills，提供按需加载和文本资源读取            |
-| [`@hala/protocol`](packages/protocol)            | 定义客户端和服务端共享的事件、会话快照与配置结构         |
+| 包                                                             | 职责                                                     |
+| -------------------------------------------------------------- | -------------------------------------------------------- |
+| [`@hala/web`](apps/web)                                        | Vite 工作台，管理会话导航、模型选择和 SSE 连接           |
+| [`@hala/ui`](packages/ui)                                      | 基于 shadcn/ui 的独立 React 组件包，提供输入区和运行轨迹 |
+| [`@hala/server`](apps/server)                                  | 装配运行时，提供本机 HTTP API、模型配置和事件推送        |
+| [`@hala/core`](packages/core)                                  | 定义 Cordis 服务契约，实现智能体循环、工具与会话         |
+| [`@hala/plugin-openai`](packages/plugins/openai)               | 实现 OpenAI 模型适配、函数调用映射和连接测试             |
+| [`@hala/plugin-mcp`](packages/plugins/mcp)                     | 连接 MCP Server，并按需搜索和调用工具                    |
+| [`@hala/plugin-skills`](packages/plugins/skills)               | 发现 Agent Skills，提供按需加载和文本资源读取            |
+| [`@hala/plugin-agent-plugins`](packages/plugins/agent-plugins) | 校验标准插件包并提供 Skills 和 MCP 配置                  |
+| [`@hala/protocol`](packages/protocol)                          | 定义客户端和服务端共享的事件、会话快照与配置结构         |
 
 ## 插件开发
 
 服务端在[启动入口](apps/server/src/main.ts)装配插件。核心的 [`createRuntime`](packages/core/src/runtime.ts) 通过 `plugins` 配置将以下服务注入 Cordis。
 
 - `sessions`、`tools`、`loop` 分别替换会话存储、工具集和运行循环。默认实现使用 SQLite、只读工作区工具和固定测试循环。
-- `toolProvider` 可通过 Cordis 增量提供工具。组件提供 `toolProvider` 服务，`forScope({ mode, directory, workspaceId })` 返回当前任务能使用的 `ToolService` 列表。工具按返回顺序合并，基础工具和较早的来源优先处理同名调用。内置模型循环、上下文预览和「可用工具」共用工作区与模式解析。后续标准插件加载器可以通过这个接口提供外部工具。
+- `toolProvider` 可通过 Cordis 增量提供工具。组件提供 `toolProvider` 服务，`forScope({ mode, directory, workspaceId })` 返回当前任务能使用的 `ToolService` 列表。工具按返回顺序合并，基础工具和较早的来源优先处理同名调用。内置模型循环、上下文预览和「可用工具」共用工作区与模式解析。标准包的 MCP 连接由同一个 MCP 工具提供器装配。
 - `skillProvider` 随工作区解析可用 Skill，提供名称和简介、显式选择的指令以及 `read_skill` 工具。内置模型循环和上下文预览使用同一套加载规则。
 - `modelProvider` 按模型 ID 和生成设置提供本轮的 `ModelService`。OpenAI 插件为 GPT-6 系列和 GPT-5.6 Luna 使用 Responses API，并提供 Chat Completions 适配。使用 `model` 也可以为模型模式注入单个模型服务。[OpenAI 适配器](packages/plugins/openai/src/index.ts)
 
@@ -198,23 +208,29 @@ try {
 <details>
 <summary>本地 HTTP API</summary>
 
-| 端点                                          | 用途                                                        |
-| --------------------------------------------- | ----------------------------------------------------------- |
-| `GET /api/config`                             | 读取循环、模型设置状态、工作区及工具说明                    |
-| `GET /api/tools`                              | 按 `mode` 和可选 `sessionId` 或 `workspaceId` 读取工具列表  |
-| `POST /api/workspaces`                        | 用 `directory` 登记本机目录并返回工作区 ID                  |
-| `POST /api/workspaces/pick`                   | 用 macOS 选择器登记工作区，取消时返回 `null`                |
-| `GET /api/model-settings`                     | 读取模型服务商和密钥保存状态                                |
-| `POST /api/model-settings`                    | 保存 `apiKey` 并返回更新后的运行配置                        |
-| `POST /api/model-settings/test`               | 测试密钥能否访问模型列表                                    |
-| `GET /api/models`                             | 主动查询当前密钥可见的对话模型                              |
-| `GET /api/sessions` · `POST /api/sessions`    | 列出有任务的会话 · 创建会话                                 |
-| `GET /api/sessions/:id`                       | 获取带 `cursor` 的会话快照                                  |
-| `GET /api/sessions/:id/events?after=<cursor>` | 回放并订阅事件，重连时优先使用 `Last-Event-ID`              |
-| `POST /api/sessions/:id/runs`                 | 提交任务，返回 HTTP 202 和运行 ID                           |
-| `POST /api/sessions/:id/work`                 | 用 `sourceRunId` 交接对话，以 `taskId` 创建并启动 Work 任务 |
-| `POST /api/work`                              | 用 `prompt` 和 `taskId` 直接创建并启动 Work 任务            |
-| `POST /api/sessions/:id/runs/:runId/cancel`   | 取消正在执行的任务                                          |
+| 端点                                                           | 用途                                                        |
+| -------------------------------------------------------------- | ----------------------------------------------------------- |
+| `GET /api/config`                                              | 读取循环、模型设置状态、工作区及工具说明                    |
+| `GET /api/tools`                                               | 按 `mode` 和可选 `sessionId` 或 `workspaceId` 读取工具列表  |
+| `POST /api/workspaces`                                         | 用 `directory` 登记本机目录并返回工作区 ID                  |
+| `POST /api/workspaces/pick`                                    | 用 macOS 选择器登记工作区，取消时返回 `null`                |
+| `GET /api/model-settings`                                      | 读取模型服务商和密钥保存状态                                |
+| `POST /api/model-settings`                                     | 保存 `apiKey` 并返回更新后的运行配置                        |
+| `POST /api/model-settings/test`                                | 测试密钥能否访问模型列表                                    |
+| `GET /api/models`                                              | 主动查询当前密钥可见的对话模型                              |
+| `GET /api/extensions/mcp` · `POST /api/extensions/mcp`         | 读取和更新 MCP 连接与可用模式                               |
+| `POST /api/extensions/mcp/test`                                | 测试连接并返回工具列表                                      |
+| `GET /api/extensions/skills` · `POST /api/extensions/skills`   | 按 `workspaceId` 查看、启停 Skills                          |
+| `GET /api/extensions/plugins` · `POST /api/extensions/plugins` | 查看、导入、启停或移除标准插件登记                          |
+| `POST /api/extensions/plugins/pick`                            | 在 macOS 选择标准插件目录                                   |
+| `GET /api/sessions` · `POST /api/sessions`                     | 列出有任务的会话 · 创建会话                                 |
+| `GET /api/sessions/:id`                                        | 获取带 `cursor` 的会话快照                                  |
+| `GET /api/sessions/:id/events?after=<cursor>`                  | 回放并订阅事件，重连时优先使用 `Last-Event-ID`              |
+| `POST /api/sessions/:id/runs`                                  | 提交任务，返回 HTTP 202 和运行 ID                           |
+| `POST /api/sessions/:id/work`                                  | 用 `sourceRunId` 交接对话，以 `taskId` 创建并启动 Work 任务 |
+| `POST /api/work`                                               | 用 `prompt` 和 `taskId` 直接创建并启动 Work 任务            |
+| `POST /api/sessions/:id/runs/:runId/cancel`                    | 取消正在执行的任务                                          |
+| `POST /api/sessions/:id/approvals/:approvalId`                 | 用 `allow` 决定一条待处理的工具确认                         |
 
 POST 使用 `application/json`。提交任务时传入 `prompt` 和可选的 `model`。模型 ID 字符串指定本轮模型，`null` 启用本地测试模式，省略则使用运行时默认值。模型模式可选传入 `reasoningEffort`，例如 `high`，档位需与所选模型兼容。
 

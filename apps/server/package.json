@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@hala/core": "workspace:*",
+    "@hala/plugin-agent-plugins": "workspace:*",
     "@hala/plugin-mcp": "workspace:*",
     "@hala/plugin-openai": "workspace:*",
     "@hala/plugin-skills": "workspace:*",
