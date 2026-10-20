@@ -390,12 +390,14 @@ export function webServer(
           return send(res, 202, { id: active.id })
         }
       }
-      if (method === 'GET' && (path === '/' || /^\/assets\/[a-zA-Z0-9_.-]+\.(js|css)$/.test(path))) {
+      const publicAssetMime =
+        path === '/' ? 'text/html' : path === '/favicon.svg' ? 'image/svg+xml' : undefined
+      if (method === 'GET' && (publicAssetMime || /^\/assets\/[a-zA-Z0-9_.-]+\.(js|css)$/.test(path))) {
         const file = await readFile(join(assets, path === '/' ? 'index.html' : path.slice(1))).catch(
           () => undefined,
         )
         if (!file) return fail(404, 'ASSETS_NOT_FOUND')
-        const mime = path === '/' ? 'text/html' : path.endsWith('.js') ? 'text/javascript' : 'text/css'
+        const mime = publicAssetMime ?? (path.endsWith('.js') ? 'text/javascript' : 'text/css')
         res.writeHead(200, { 'Content-Type': mime + '; charset=utf-8', 'X-Content-Type-Options': 'nosniff' })
         return res.end(file)
       }

@@ -465,6 +465,10 @@ test.concurrent('默认 Chat 创建独立工作目录并在刷新后显示原路
 
 test.concurrent('运行、回看、切换会话及刷新', async ({ page }) => {
   await page.goto('/')
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/favicon.svg')
+  const favicon = await page.request.get('/favicon.svg')
+  expect(favicon.ok()).toBe(true)
+  expect(favicon.headers()['content-type']).toContain('image/svg+xml')
   await expect(page.getByRole('heading', { name: '开始一个任务' })).toBeVisible()
   const workspacePicker = page.getByRole('button', { name: /^选择工作区，当前/ })
   await expect(workspacePicker).toContainText('默认工作区')
