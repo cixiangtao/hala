@@ -151,7 +151,8 @@ export function webServer(
     modelSettings: settings?.public(),
     workspace: runtime.workspace,
     defaultWorkspaceId: runtime.workspaces?.defaultId,
-    workspaces: runtime.workspaces?.list(),
+    managedWorkspaces: runtime.managedWorkspaces,
+    workspaces: runtime.workspaces?.list().filter(({ parentId }) => !parentId),
   })
   function workbenchTools(locale: Locale) {
     const workTools = runtime.workTools
@@ -194,7 +195,7 @@ export function webServer(
       if (method === 'GET' && path === '/api/extensions/skills' && extensions.skills) {
         const query = new URL(req.url ?? '/', 'http://localhost').searchParams
         const workspaceId = query.get('workspaceId') ?? runtime.workspaces?.defaultId
-        const workspace = runtime.workspaces?.list().find(({ id }) => id === workspaceId)
+        const workspace = workspaceId && runtime.workspaces?.get(workspaceId)
         if (!workspace) return fail(404, 'WORKSPACE_NOT_FOUND')
         return send(res, 200, await extensions.skills.list(workspace))
       }
@@ -247,7 +248,7 @@ export function webServer(
         const input = await readJson(req).catch(() => undefined)
         if (!input || typeof input !== 'object') return fail(400, 'INVALID_SKILL_SETTING')
         const workspaceId = workspaceFrom(input) ?? runtime.workspaces?.defaultId
-        const workspace = runtime.workspaces?.list().find(({ id }) => id === workspaceId)
+        const workspace = workspaceId && runtime.workspaces?.get(workspaceId)
         if (!workspace) return fail(404, 'WORKSPACE_NOT_FOUND')
         return send(res, 200, await extensions.skills.change(workspace, input))
       }

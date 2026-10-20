@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events'
 import { basename } from 'node:path'
 import { journal } from './feed.ts'
+import { createManagedWorkspace, discardManagedWorkspace } from './managed-workspace.ts'
 import type { Context } from 'cordis'
 import { DatabaseSync } from 'node:sqlite'
 import {
@@ -21,13 +22,18 @@ function workSource(row: { origin_session?: unknown; origin_run?: unknown }): Wo
 export const sqliteSessions = {
   name: 'sqlite-sessions',
   provide: ['sessions'],
-  apply(ctx: Context, { path, directory }: { path: string; directory: string }) {
+  apply(
+    ctx: Context,
+    { path, directory, managedRoot }: { path: string; directory: string; managedRoot?: string },
+  ) {
     const db = new DatabaseSync(path)
     ctx.effect(() => () => db.close())
     db.exec(`
       PRAGMA journal_mode = WAL;
       PRAGMA busy_timeout = 3000;
-      CREATE TABLE IF NOT EXISTS workspaces (id TEXT PRIMARY KEY, directory TEXT NOT NULL UNIQUE);
+      CREATE TABLE IF NOT EXISTS workspaces (
+        id TEXT PRIMARY KEY, directory TEXT NOT NULL UNIQUE, parent_id TEXT REFERENCES workspaces(id)
+      );
       CREATE TABLE IF NOT EXISTS sessions (
         id TEXT PRIMARY KEY, mode TEXT NOT NULL DEFAULT 'chat', workspace_id TEXT REFERENCES workspaces(id)
       );
@@ -47,13 +53,22 @@ export const sqliteSessions = {
     `)
     const workspaceFrom = (row: Record<string, unknown>): Workspace => {
       const directory = String(row.directory)
-      return { id: String(row.id), directory, name: basename(directory) || directory }
+      return {
+        id: String(row.id),
+        directory,
+        name: basename(directory) || directory,
+        parentId: typeof row.parent_id === 'string' ? row.parent_id : undefined,
+      }
     }
-    const addWorkspace = db.prepare(`
-      INSERT INTO workspaces(id, directory) VALUES (?, ?)
-      ON CONFLICT(directory) DO UPDATE SET directory=excluded.directory RETURNING id, directory
-    `)
-    const register = (directory: string) => workspaceFrom(addWorkspace.get(crypto.randomUUID(), directory)!)
+    function register(directory: string, parentId?: string) {
+      const row = db
+        .prepare(`
+        INSERT INTO workspaces(id, directory, parent_id) VALUES (?, ?, ?)
+        ON CONFLICT(directory) DO UPDATE SET directory=excluded.directory RETURNING id, directory, parent_id
+      `)
+        .get(crypto.randomUUID(), directory, parentId ?? null)
+      return workspaceFrom(row!)
+    }
     let defaultWorkspace: Workspace
     db.exec('BEGIN IMMEDIATE')
     try {
@@ -71,19 +86,32 @@ export const sqliteSessions = {
         db.exec('ALTER TABLE sessions ADD COLUMN workspace_id TEXT REFERENCES workspaces(id)')
       if (
         !db
+          .prepare('PRAGMA table_info(workspaces)')
+          .all()
+          .some(({ name }) => name === 'parent_id')
+      )
+        db.exec('ALTER TABLE workspaces ADD COLUMN parent_id TEXT REFERENCES workspaces(id)')
+      if (
+        !db
           .prepare('PRAGMA table_info(runs)')
           .all()
           .some(({ name }) => name === 'started_at')
       )
         db.exec('ALTER TABLE runs ADD COLUMN started_at INTEGER')
-      defaultWorkspace = register(directory)
-      db.prepare('UPDATE sessions SET workspace_id=? WHERE workspace_id IS NULL').run(defaultWorkspace.id)
+      const legacyWorkspace = register(directory)
+      defaultWorkspace = managedRoot ? register(managedRoot) : legacyWorkspace
+      db.prepare('UPDATE sessions SET workspace_id=? WHERE workspace_id IS NULL').run(legacyWorkspace.id)
       db.exec('COMMIT')
     } catch (error) {
       db.exec('ROLLBACK')
       throw error
     }
     const feed = journal(db)
+    const findWorkspace = db.prepare('SELECT id, directory, parent_id FROM workspaces WHERE id=?')
+    function getWorkspace(id: string) {
+      const row = findWorkspace.get(id)
+      if (row) return workspaceFrom(row)
+    }
     const updates = new EventEmitter()
     updates.setMaxListeners(0)
     const owner = db.prepare('SELECT session FROM runs WHERE id=?')
@@ -125,11 +153,11 @@ export const sqliteSessions = {
         defaultWorkspace,
         add: register,
         list: () =>
-          db.prepare('SELECT id, directory FROM workspaces ORDER BY directory').all().map(workspaceFrom),
-        get(id) {
-          const row = db.prepare('SELECT id, directory FROM workspaces WHERE id=?').get(id)
-          if (row) return workspaceFrom(row)
-        },
+          db
+            .prepare('SELECT id, directory, parent_id FROM workspaces ORDER BY directory')
+            .all()
+            .map(workspaceFrom),
+        get: getWorkspace,
       },
       changes: (id, after) => feed.changes(id, after),
       subscribe(id, callback) {
@@ -164,7 +192,20 @@ export const sqliteSessions = {
       },
       create(workspaceId = defaultWorkspace.id) {
         const id = crypto.randomUUID()
-        db.prepare('INSERT INTO sessions(id, workspace_id) VALUES (?, ?)').run(id, workspaceId)
+        let allocated: string | undefined
+        db.exec('BEGIN IMMEDIATE')
+        try {
+          if (managedRoot && workspaceId === defaultWorkspace.id) {
+            allocated = createManagedWorkspace(managedRoot, id)
+            workspaceId = register(allocated, defaultWorkspace.id).id
+          }
+          db.prepare('INSERT INTO sessions(id, workspace_id) VALUES (?, ?)').run(id, workspaceId)
+          db.exec('COMMIT')
+        } catch (error) {
+          db.exec('ROLLBACK')
+          discardManagedWorkspace(allocated)
+          throw error
+        }
         return id
       },
       get(id) {
@@ -181,11 +222,13 @@ export const sqliteSessions = {
             .prepare('SELECT id, profile, prompt, status FROM runs WHERE session = ? ORDER BY rowid')
             .all(id)
           const events = db.prepare('SELECT data FROM events WHERE run = ? ORDER BY rowid')
+          const workspaceId = String(session.workspace_id ?? defaultWorkspace.id)
           return {
             id,
             mode: session.mode === 'work' ? 'work' : 'chat',
             work: workSource(session),
-            workspaceId: String(session.workspace_id ?? defaultWorkspace.id),
+            workspaceId,
+            workspace: getWorkspace(workspaceId),
             cursor: feed.cursor(id),
             runs: rows.map((row) => ({
               id: String(row.id),
@@ -207,6 +250,7 @@ export const sqliteSessions = {
         return id
       },
       beginWork(session, prompt, source, workspaceId = defaultWorkspace.id) {
+        let allocated: string | undefined
         db.exec('BEGIN IMMEDIATE')
         try {
           const inserted = db
@@ -218,6 +262,11 @@ export const sqliteSessions = {
             db.exec('COMMIT')
             return
           }
+          if (managedRoot && !source && workspaceId === defaultWorkspace.id) {
+            allocated = createManagedWorkspace(managedRoot, session)
+            const workspace = register(allocated, defaultWorkspace.id)
+            db.prepare('UPDATE sessions SET workspace_id=? WHERE id=?').run(workspace.id, session)
+          }
           const id = crypto.randomUUID()
           if (source)
             db.prepare('INSERT INTO work_tasks VALUES (?, ?, ?)').run(session, source.sessionId, source.runId)
@@ -226,6 +275,7 @@ export const sqliteSessions = {
           return id
         } catch (error) {
           db.exec('ROLLBACK')
+          discardManagedWorkspace(allocated)
           throw error
         }
       },

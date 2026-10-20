@@ -22,12 +22,14 @@ export function Navigation({
   onNew,
   footer,
   workspace,
+  workspacePath,
   mode = 'chat',
 }: {
   children: ReactNode
   onNew: () => void
   footer?: ReactNode
   workspace?: string
+  workspacePath?: string
   mode?: Mode
 }) {
   const { t } = useLocale()
@@ -43,7 +45,7 @@ export function Navigation({
           {mode === 'work' ? t('newWork') : t('newConversation')}
         </Button>
         {workspace && (
-          <div className="ha-nav-workspace" title={t('workspaceName', { workspace })}>
+          <div className="ha-nav-workspace" title={workspacePath ?? t('workspaceName', { workspace })}>
             <Folder size={17} aria-hidden="true" />
             <div>
               <span>{t('workspace')}</span>
@@ -89,7 +91,7 @@ function recordGroups(
   const byWorkspace = new Map<string, RecordGroup>()
   for (const item of items) {
     const workspace = item.workspaceId ? byId.get(item.workspaceId) : undefined
-    if (!workspace || workspace.id === defaultWorkspaceId) {
+    if (!workspace || workspace.id === defaultWorkspaceId || workspace.parentId) {
       dates.find(({ since }) => (item.updatedAt ?? -Infinity) >= since)?.items.push(item)
       continue
     }
@@ -214,6 +216,7 @@ export function SplitLayout({
   detail,
   children,
   workspace,
+  workspacePath,
   title,
   detailOpen,
   onDetailChange,
@@ -228,6 +231,7 @@ export function SplitLayout({
   detail: ReactNode
   children: ReactNode
   workspace?: string
+  workspacePath?: string
   title: string
   detailOpen: boolean
   onDetailChange: (open: boolean) => void
@@ -291,7 +295,7 @@ export function SplitLayout({
         {modeSwitch}
         <div className="ha-bar-context">
           {collapsed && workspace && (
-            <span className="ha-workspace" title={t('workspaceName', { workspace })}>
+            <span className="ha-workspace" title={workspacePath ?? t('workspaceName', { workspace })}>
               <Folder size={13} aria-hidden="true" />
               <span>{workspace}</span>
               <ChevronRight size={12} aria-hidden="true" />

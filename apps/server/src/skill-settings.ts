@@ -23,12 +23,13 @@ export async function openSkillSettings(
   const store = extensionStore(path, { disabled: preferences })
   const catalog = createSkillCatalog(
     directory,
-    (scope) => new Set(store.read().disabled[scope.workspaceId ?? '']),
+    (scope) => new Set(store.read().disabled[scope.workspaceParentId ?? scope.workspaceId ?? '']),
     external,
   )
   const forWorkspace = (workspace: Workspace) => ({
     mode: 'chat' as const,
     workspaceId: workspace.id,
+    workspaceParentId: workspace.parentId,
     directory: workspace.directory,
   })
   return {
@@ -48,10 +49,11 @@ export async function openSkillSettings(
       if (!(await catalog.list(forWorkspace(workspace))).some((skill) => skill.name === name))
         throw new LocalizedError({ code: 'SKILL_NOT_FOUND' })
       await store.update(({ disabled }) => {
-        const names = new Set(disabled[workspace.id])
+        const owner = workspace.parentId ?? workspace.id
+        const names = new Set(disabled[owner])
         if (enabled) names.delete(name)
         else names.add(name)
-        return { disabled: { ...disabled, [workspace.id]: [...names] } }
+        return { disabled: { ...disabled, [owner]: [...names] } }
       })
       return catalog.list(forWorkspace(workspace))
     },

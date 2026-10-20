@@ -4,7 +4,7 @@ import { createServer, type Server } from 'node:http'
 import { EventEmitter, once } from 'node:events'
 import { mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 import type { AddressInfo } from 'node:net'
@@ -90,6 +90,113 @@ test('旧数据库保留已有 Chat 会话及其 Work 交接记录，并迁移�
   } finally {
     await reopened.close()
   }
+})
+
+test('默认 Chat 和独立 Work 各自分配日期目录，交接、重试和重启保留原绑定', async (context) => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'hala-managed-')))
+  context.onTestFinished(() => rm(root, { recursive: true, force: true }))
+  const manual = join(root, 'manual')
+  await mkdir(manual)
+  const database = join(root, 'sessions.sqlite')
+  const legacy = await createRuntime({ ...base, database })
+  const legacyId = legacy.createSession()
+  const legacyWorkspace = legacy.sessions.get(legacyId)?.workspace
+  await legacy.close()
+  const managedWorkspaceRoot = join(root, '.hala')
+  const provider: ModelProvider = {
+    current: () => ({
+      service: {
+        async decide(messages, tools) {
+          if (!tools.length) return { kind: 'answer', text: '生成报告。' }
+          if (messages.at(-1)?.role === 'tool') return { kind: 'answer', text: '报告已保存。' }
+          return {
+            kind: 'tools',
+            text: '',
+            calls: [
+              {
+                id: 'create',
+                name: 'create_document',
+                args: JSON.stringify({ path: 'report.md', content: '本轮报告' }),
+              },
+            ],
+          }
+        },
+      },
+    }),
+  }
+  const config: RuntimeConfig = {
+    ...base,
+    database,
+    managedWorkspaceRoot,
+    plugins: {
+      modelProvider: { provide: ['modelProvider'], apply: (ctx) => ctx.provide('modelProvider', provider) },
+    },
+  }
+  const runtime = await createRuntime(config)
+  const directTaskId = crypto.randomUUID()
+  let first: string
+  let directPath: string
+  try {
+    assert.deepEqual(runtime.sessions.get(legacyId)?.workspace, legacyWorkspace)
+    const defaultId = runtime.workspaces!.defaultId
+    first = runtime.createSession()
+    const another = runtime.createSession(defaultId)
+    const firstWorkspace = runtime.sessions.get(first)!.workspace!
+    const anotherWorkspace = runtime.sessions.get(another)!.workspace!
+    assert.equal(firstWorkspace.parentId, defaultId)
+    assert.equal(basename(firstWorkspace.directory), first)
+    assert.equal(dirname(dirname(firstWorkspace.directory)), managedWorkspaceRoot)
+    assert.match(basename(dirname(firstWorkspace.directory)), /^\d{4}-\d{2}-\d{2}$/)
+    assert.notEqual(firstWorkspace.directory, anotherWorkspace.directory)
+    const explicit = await runtime.workspaces!.add(manual)
+    const custom = runtime.createSession(explicit.id)
+    assert.equal(runtime.sessions.get(custom)?.workspace?.directory, manual)
+
+    const direct = runtime.createWork({ taskId: directTaskId, prompt: '生成独立报告' })
+    const retried = runtime.createWork({
+      taskId: directTaskId,
+      prompt: '生成独立报告',
+      workspaceId: defaultId,
+    })
+    assert.equal(retried.id, direct.id)
+    await direct.done
+    directPath = runtime.sessions.get(directTaskId)!.workspace!.directory
+    assert.equal(basename(directPath), directTaskId)
+    assert.equal(await readFile(join(directPath, 'report.md'), 'utf8'), '本轮报告')
+    assert.deepEqual(await readdir(anotherWorkspace.directory), [])
+
+    const source = runtime.start(first, '列出文件', null)
+    await source.done
+    const request = { taskId: crypto.randomUUID(), sourceRunId: source.id }
+    const handedOff = runtime.startWork(first, request)
+    assert.equal(runtime.startWork(first, request).id, handedOff.id)
+    await handedOff.done
+    assert.equal(runtime.sessions.get(request.taskId)?.workspaceId, firstWorkspace.id)
+    assert.equal(await readFile(join(firstWorkspace.directory, 'report.md'), 'utf8'), '本轮报告')
+  } finally {
+    await runtime.close()
+  }
+  const reopened = await createRuntime(config)
+  try {
+    assert.equal(reopened.sessions.get(directTaskId)?.workspace?.directory, directPath)
+    const retry = reopened.createWork({ taskId: directTaskId, prompt: '生成独立报告' })
+    assert.equal(reopened.sessions.get(directTaskId)?.runs[0].id, retry.id)
+    await reopened.start(first, '列出文件', null).done
+    assert.match(reopened.sessions.get(first)!.runs.at(-1)!.events.at(-1)!.text, /report\.md/)
+  } finally {
+    await reopened.close()
+  }
+})
+
+test('默认工作区不会沿符号链接写入根目录之外', async (context) => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'hala-managed-link-')))
+  context.onTestFinished(() => rm(root, { recursive: true, force: true }))
+  const outside = join(root, 'outside')
+  await mkdir(outside)
+  const managedWorkspaceRoot = join(root, '.hala')
+  await symlink(outside, managedWorkspaceRoot, 'dir')
+  await assert.rejects(createRuntime({ ...base, managedWorkspaceRoot }), /无法创建默认工作目录/)
+  assert.deepEqual(await readdir(outside), [])
 })
 
 test('Chat 使用绑定的目录，服务重启和默认目录调整后继续使用原目录', async (context) => {

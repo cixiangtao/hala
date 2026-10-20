@@ -10,6 +10,7 @@ export function WorkspacePicker({
   defaultId,
   value,
   workspaces,
+  managedDefault,
   disabled,
   onChange,
   onPick,
@@ -17,6 +18,7 @@ export function WorkspacePicker({
   defaultId: string
   value: string
   workspaces: Workspace[]
+  managedDefault?: boolean
   disabled?: boolean
   onChange: (id: string) => void
   onPick: (signal: AbortSignal) => Promise<boolean>
@@ -93,7 +95,7 @@ export function WorkspacePicker({
               >
                 <span>
                   <strong>{id === defaultId ? t('defaultWorkspace') : name}</strong>
-                  <small>{directory}</small>
+                  <small>{managedDefault && id === defaultId ? t('managedWorkspaceHint') : directory}</small>
                 </span>
                 {id === value && <Check data-icon="inline-end" />}
               </Button>

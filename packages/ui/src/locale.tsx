@@ -172,6 +172,7 @@ const copy = {
   fileEmpty: ['空文件', 'Empty file'],
   chooseWorkspaceCurrent: ['选择工作区，当前 {label}', 'Choose workspace, current: {label}'],
   defaultWorkspace: ['默认工作区', 'Default workspace'],
+  managedWorkspaceHint: ['为新会话自动创建目录', 'Create a folder for each new chat'],
   workspacePickFailed: ['无法选择工作区，请重试。', 'Could not choose a workspace. Try again.'],
   chooseWorkspace: ['选择工作区', 'Choose workspace'],
   availableWorkspaces: ['可选工作区', 'Available workspaces'],

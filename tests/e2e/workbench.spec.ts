@@ -418,6 +418,51 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
   await expect(page.getByText('方案已确认。')).toHaveCount(2)
 })
 
+test.concurrent('默认 Chat 创建独立工作目录并在刷新后显示原路径', async ({ page, onTestFinished }) => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'hala-e2e-managed-')))
+  const examples = join(root, 'notes')
+  const managedWorkspaceRoot = join(root, '.hala')
+  await mkdir(examples)
+  const runtime = await createRuntime({
+    directory: examples,
+    managedWorkspaceRoot,
+    database: ':memory:',
+    profile: 'scripted',
+  })
+  const host = webServer(runtime, join(process.cwd(), 'apps/web/dist'))
+  host.listen(0, '127.0.0.1')
+  await once(host, 'listening')
+  onTestFinished(async () => {
+    host.closeAllConnections()
+    host.close()
+    await runtime.close()
+    await rm(root, { recursive: true, force: true })
+  })
+  const url = `http://127.0.0.1:${(host.address() as AddressInfo).port}`
+  await page.goto(url)
+  const choose = page.getByRole('button', { name: /^选择工作区，当前/ })
+  await expect(choose).toContainText('默认工作区')
+  await choose.click()
+  await expect(page.getByText('为新会话自动创建目录')).toBeVisible()
+  await expect(page.getByRole('button', { name: /^notes/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: '浏览目录' }).click()
+  await expect(page).toHaveURL(/\?session=[a-f0-9-]+$/)
+  const id = new URL(page.url()).searchParams.get('session')!
+  const path = runtime.sessions.get(id)!.workspace!.directory
+  expect(path.startsWith(managedWorkspaceRoot + '/')).toBe(true)
+  expect(path.endsWith('/' + id)).toBe(true)
+  await expect.poll(() => runtime.sessions.get(id)?.runs[0]?.status).toBe('answer')
+  await page.reload()
+  await expect(page.locator('.ha-nav-workspace')).toHaveAttribute('title', path)
+  await expect(
+    page.getByRole('navigation', { name: '会话记录' }).getByRole('heading', { name: '今天' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: '新建会话' }).click()
+  await choose.click()
+  await expect(page.getByRole('list', { name: '可选工作区' }).getByRole('listitem')).toHaveCount(2)
+})
+
 test.concurrent('运行、回看、切换会话及刷新', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: '开始一个任务' })).toBeVisible()

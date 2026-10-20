@@ -43,6 +43,7 @@ export interface ToolScope {
   mode: Mode
   directory: string
   workspaceId?: string
+  workspaceParentId?: string
 }
 
 /** Supplies already-discovered tool services for a scope. Discovery and connection setup belong to the provider. */

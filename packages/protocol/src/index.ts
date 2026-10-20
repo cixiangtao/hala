@@ -74,6 +74,7 @@ export interface Session {
   mode?: Mode
   work?: WorkSource
   workspaceId?: string
+  workspace?: Workspace
   cursor: number
   runs: Run[]
 }
@@ -126,6 +127,7 @@ export interface RuntimeInfo {
   modelSettings?: ModelSettings
   workspace: string
   defaultWorkspaceId?: string
+  managedWorkspaces?: boolean
   workspaces?: Workspace[]
   tools: ToolSummary[]
   workTools?: RuntimeInfo['tools']
@@ -136,6 +138,8 @@ export interface Workspace {
   id: string
   name: string
   directory: string
+  /** The default workspace that allocated this session directory. */
+  parentId?: string
 }
 
 /** The Chat turn that supplied a Work task's context. */

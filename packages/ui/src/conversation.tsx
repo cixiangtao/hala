@@ -281,17 +281,20 @@ const examples = [
 ] as const
 export function PromptSuggestions({
   disabled,
+  emptyWorkspace,
   onSend,
 }: {
   disabled?: boolean
+  emptyWorkspace?: boolean
   onSend: (prompt: string) => void
 }) {
   const { t } = useLocale()
+  const prompts = emptyWorkspace ? examples.filter(({ prompt }) => prompt === 'exampleFilesPrompt') : examples
   return (
     <fieldset className="ha-examples">
       <legend>{t('examples')}</legend>
       <div className="ha-example-list">
-        {examples.map(({ icon: Icon, title, prompt }) => (
+        {prompts.map(({ icon: Icon, title, prompt }) => (
           <Button variant="ghost" disabled={disabled} key={title} onClick={() => onSend(t(prompt))}>
             <Icon data-icon="inline-start" aria-hidden="true" />
             <span>{t(title)}</span>

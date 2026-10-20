@@ -136,6 +136,7 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
   const selectedWorkspaceId = draftWorkspaces[mode]
   const draftWorkspaceId = selectedWorkspaceId ?? info?.defaultWorkspaceId
   const recordWorkspaceId = session?.workspaceId ?? items.find((item) => item.id === id)?.workspaceId
+  const boundWorkspace = session?.workspace ?? info?.workspaces?.find(({ id }) => id === recordWorkspaceId)
   const skillWorkspaceId = (id ? recordWorkspaceId : draftWorkspaceId) ?? info?.defaultWorkspaceId
   const loadSkills = useCallback(
     (signal: AbortSignal) => {
@@ -145,7 +146,9 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
     [skillWorkspaceId],
   )
   const workspaceName = id
-    ? (info?.workspaces?.find(({ id }) => id === recordWorkspaceId)?.name ?? info?.workspace)
+    ? boundWorkspace?.parentId
+      ? t('defaultWorkspace')
+      : (boundWorkspace?.name ?? info?.workspace)
     : undefined
   const [registeringWorkspace, setRegisteringWorkspace] = useState(false)
   const [drafts, setDrafts] = useState<Record<string, string>>({})
@@ -386,6 +389,7 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
     <Navigation
       mode={mode}
       workspace={workspaceName}
+      workspacePath={boundWorkspace?.directory}
       onNew={() => {
         setDraftWorkspaces((previous) => ({ ...previous, [mode]: undefined }))
         navigate({ mode, id: null })
@@ -437,6 +441,7 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
           />
         }
         workspace={workspaceName}
+        workspacePath={boundWorkspace?.directory}
         title={
           mode === 'work'
             ? id
@@ -467,6 +472,7 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
                       defaultId={info.defaultWorkspaceId}
                       value={draftWorkspaceId}
                       workspaces={info.workspaces}
+                      managedDefault={info.managedWorkspaces}
                       disabled={Boolean(sending)}
                       onPick={pickWorkspace}
                       onChange={selectWorkspace}
@@ -478,7 +484,11 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
           }
           suggestions={
             empty && mode === 'chat' ? (
-              <PromptSuggestions disabled={blocked} onSend={(text) => void send(text)} />
+              <PromptSuggestions
+                disabled={blocked}
+                emptyWorkspace={info?.managedWorkspaces && draftWorkspaceId === info.defaultWorkspaceId}
+                onSend={(text) => void send(text)}
+              />
             ) : undefined
           }
           composer={
@@ -583,7 +593,11 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
             <SkillSettingsPanel
               key={skillWorkspaceId}
               workspace={
-                info?.workspaces?.find(({ id }) => id === skillWorkspaceId)?.name ?? t('defaultWorkspace')
+                workspaceName ??
+                (skillWorkspaceId === info?.defaultWorkspaceId
+                  ? t('defaultWorkspace')
+                  : (info?.workspaces?.find(({ id }) => id === skillWorkspaceId)?.name ??
+                    t('defaultWorkspace')))
               }
               load={loadSkills}
               change={async (name, enabled, signal) => {

@@ -14,6 +14,7 @@ import { openPluginSettings } from './plugin-settings.ts'
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 const data = resolve(root, process.env.HALA_DATA_DIR || '.data')
 const port = Number(process.env.PORT || 4392)
+const configuredWorkspace = process.env.HALA_WORKSPACE?.trim()
 await mkdir(data, { recursive: true, mode: 0o700 })
 const settings = await openModelSettings(join(data, '.model-settings.json'))
 const plugins = await openPluginSettings(join(data, 'plugins.json'), join(data, 'plugin-data'))
@@ -31,7 +32,8 @@ const runtime = await createRuntime({
   profile: 'scripted',
   toolApprovals: true,
   database: join(data, 'sessions.sqlite'),
-  directory: resolve(root, process.env.HALA_WORKSPACE || 'examples/notes'),
+  directory: resolve(root, configuredWorkspace || 'examples/notes'),
+  managedWorkspaceRoot: configuredWorkspace ? undefined : join(root, '.hala'),
   plugins: {
     modelProvider: openAIPlugin(() => settings.active()),
     skillProvider: skillsPlugin(skills.catalog),

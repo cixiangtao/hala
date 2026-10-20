@@ -2,6 +2,10 @@ import { defaultLocale, type Locale } from './locale.ts'
 import { formatTokenCount } from './token-format.ts'
 
 const messages = {
+  MANAGED_WORKSPACE_UNAVAILABLE: [
+    '无法创建默认工作目录。请检查项目根目录下的 .hala 目录。',
+    'Could not create the default working folder. Check the .hala directory at the project root.',
+  ],
   INVALID_MCP_CONNECTION: [
     'MCP 连接配置无效。请检查名称、地址或启动参数。',
     'Invalid MCP connection. Check its name, endpoint, or launch settings.',

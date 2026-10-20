@@ -37,6 +37,7 @@ import { createModelLoop, createScriptedLoop, scriptedLoop } from './plugins/loo
 import { createWorkLoop, workContinuation, workInstructions, workPrompt, workTools } from './plugins/work.ts'
 import { prepareContext } from './plugins/context.ts'
 import { createToolApprovals } from './approvals.ts'
+import { openManagedWorkspaceRoot } from './plugins/managed-workspace.ts'
 
 const isWork = (session: Session) => session.mode === 'work' || Boolean(session.work)
 
@@ -64,6 +65,8 @@ export interface RuntimeConfig {
   profile: Profile
   directory: string
   database: string
+  /** When configured, the built-in session store creates dated directories for default chats and tasks. */
+  managedWorkspaceRoot?: string
   /** Suspend model-directed writes and external calls until the host's operator decides. */
   toolApprovals?: boolean
   /** Cordis services for the host. `toolProvider` contributes tools alongside the selected base tool service. */
@@ -82,13 +85,17 @@ export async function createRuntime(config: RuntimeConfig) {
     if (plugins.tools) return resolve(config.directory)
     throw error
   })
+  const managedRoot =
+    !plugins.sessions && config.managedWorkspaceRoot
+      ? await openManagedWorkspaceRoot(config.managedWorkspaceRoot)
+      : undefined
   const ctx = new Context()
   let selectModel: ModelProvider['current'] = () => undefined
   let toolProvider: ToolProvider | undefined
   let skillProvider: SkillProvider | undefined
   try {
     if (plugins.sessions) await ctx.use(plugins.sessions)
-    else await ctx.use(sqliteSessions, { path: config.database, directory })
+    else await ctx.use(sqliteSessions, { path: config.database, directory, managedRoot })
     if (plugins.tools) await ctx.use(plugins.tools)
     else await ctx.use(workspaceTools, directory)
     if (plugins.model) await ctx.use(plugins.model)
@@ -132,7 +139,12 @@ export async function createRuntime(config: RuntimeConfig) {
     return { session, workspace: workspaceFor(session ? session.workspaceId : workspaceId) }
   }
   function toolScope(mode: Mode, workspace: Workspace | undefined): ToolScope {
-    return { mode, directory: workspace?.directory ?? directory, workspaceId: workspace?.id }
+    return {
+      mode,
+      directory: workspace?.directory ?? directory,
+      workspaceId: workspace?.id,
+      workspaceParentId: workspace?.parentId,
+    }
   }
   function toolsFor(scope: ToolScope, skillTools?: ToolService) {
     const { mode, directory: root } = scope
@@ -211,10 +223,17 @@ export async function createRuntime(config: RuntimeConfig) {
     const task = sessions.get(taskId)
     if (!task) return
     const job = task.runs[0]
+    const boundId = task.workspaceId ?? workspaces?.defaultWorkspace.id
+    const sameWorkspace =
+      boundId === workspaceId ||
+      (!source &&
+        boundId !== undefined &&
+        workspaceId !== undefined &&
+        workspaces?.get(boundId)?.parentId === workspaceId)
     if (
       task.mode !== 'work' ||
       job?.prompt !== prompt ||
-      (task.workspaceId ?? workspaces?.defaultWorkspace.id) !== workspaceId ||
+      !sameWorkspace ||
       task.work?.sessionId !== source?.sessionId ||
       task.work?.runId !== source?.runId
     )
@@ -237,9 +256,12 @@ export async function createRuntime(config: RuntimeConfig) {
     if (!executor || (origin && !summarizer)) throw new ModelUnavailable({ code: 'WORK_MODEL_REQUIRED' })
     const handoff =
       origin && summarizer ? { kind: 'handoff' as const, source: origin.runs, summarizer } : undefined
-    const loop = modelLoop(toolScope('work', workspace), (tools) => createWorkLoop(executor, tools, handoff))
     const id = sessions.beginWork(taskId, prompt, origin?.source, workspace?.id)
-    if (id) return launch(taskId, id, loop, prompt, [])
+    if (id) {
+      const bound = managedRoot ? workspaceFor(sessions.get(taskId)?.workspaceId) : workspace
+      const loop = modelLoop(toolScope('work', bound), (tools) => createWorkLoop(executor, tools, handoff))
+      return launch(taskId, id, loop, prompt, [])
+    }
     const concurrent = existingWork(taskId, prompt, workspace?.id, origin?.source)
     if (concurrent) return concurrent
     throw new SessionBusy({ code: 'WORK_CREATE_FAILED' })
@@ -255,9 +277,11 @@ export async function createRuntime(config: RuntimeConfig) {
       return sessions.beginWork ? describe(toolsFor(toolScope('work', workspaceFor()))) : undefined
     },
     workspace: workspaces?.defaultWorkspace.name ?? (basename(directory) || directory),
+    managedWorkspaces: Boolean(managedRoot),
     workspaces: workspaces && {
       defaultId: workspaces.defaultWorkspace.id,
       list: () => workspaces.list(),
+      get: (id: string) => workspaces.get(id),
       async add(path: string) {
         if (!isAbsolute(path)) throw new WorkspaceError({ code: 'WORKSPACE_ABSOLUTE_PATH_REQUIRED' })
         const root = await realpath(path).catch(() => undefined)
