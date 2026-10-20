@@ -181,18 +181,18 @@ export function createSkillCatalog(
         ),
       ),
     ])
-    return new Map(
-      [
-        ...plugins.flat(),
-        ...global.map((skill) => ({ ...skill, source: 'global' as const })),
-        ...project.map((skill) => ({ ...skill, source: 'workspace' as const })),
-      ].map((skill) => [skill.name, skill]),
-    )
+    return [
+      ...plugins.flat(),
+      ...global.map((skill) => ({ ...skill, source: 'global' as const })),
+      ...project.map((skill) => ({ ...skill, source: 'workspace' as const })),
+    ]
   }
+  const effective = (skills: Awaited<ReturnType<typeof entries>>) =>
+    new Map(skills.map((skill) => [skill.name, skill]))
 
   const provider: SkillProvider = {
     async forScope(scope, prompt) {
-      const available = await entries(scope)
+      const available = effective(await entries(scope))
       const ignored = disabled(scope)
       for (const name of ignored) available.delete(name)
       return prepare(
@@ -214,14 +214,17 @@ export function createSkillCatalog(
   return {
     provider,
     async list(scope: ToolScope): Promise<SkillSummary[]> {
+      const skills = await entries(scope)
       const ignored = disabled(scope)
-      return [...(await entries(scope)).values()]
+      const selected = effective(skills)
+      return skills
         .map((skill) => ({
           name: skill.name,
           description: skill.description,
           source: skill.source,
           plugin: 'plugin' in skill ? skill.plugin : undefined,
-          enabled: !ignored.has(skill.name),
+          enabled: selected.get(skill.name) === skill && !ignored.has(skill.name),
+          shadowed: selected.get(skill.name) !== skill ? (true as const) : undefined,
         }))
         .sort((a, b) => a.name.localeCompare(b.name))
     },

@@ -1,10 +1,11 @@
 import { strict as assert } from 'node:assert'
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createRuntime, type ModelProvider } from '@hala/core'
 import { skillsPlugin } from '@hala/plugin-skills'
 import { test } from 'vitest'
+import { openSkillSettings } from '../apps/server/src/skill-settings.ts'
 
 test('Agent Skills 的目录、显式选择和资源访问随会话工作区解析', async () => {
   const parent = await mkdtemp(join(tmpdir(), 'hala-skills-'))
@@ -99,4 +100,77 @@ test('Agent Skills 的目录、显式选择和资源访问随会话工作区解�
     await runtime?.close()
     await rm(parent, { recursive: true, force: true })
   }
+})
+
+test('设置列出所有 Skill 来源，且启停不会影响其他工作区或已创建的默认会话', async ({ onTestFinished }) => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'hala-skills-scope-')))
+  onTestFinished(() => rm(root, { recursive: true, force: true }))
+  const project = join(root, 'project')
+  const global = join(root, 'global')
+  const plugin = join(root, 'plugin')
+  async function writeSkill(root: string, name: string, description: string) {
+    const folder = join(root, name)
+    await mkdir(folder, { recursive: true })
+    await writeFile(
+      join(folder, 'SKILL.md'),
+      `---\nname: ${name}\ndescription: ${description}\n---\nTest Skill`,
+    )
+  }
+  await Promise.all([
+    writeSkill(join(project, '.agents', 'skills'), 'report', '工作区周报'),
+    writeSkill(global, 'report', '全局周报'),
+    writeSkill(plugin, 'summarize', '插件摘要'),
+  ])
+  const settings = await openSkillSettings(join(root, 'settings.json'), global, () => [
+    { plugin: 'reports', directory: plugin, allowedRoot: root },
+  ])
+  const runtime = await createRuntime({
+    directory: project,
+    database: ':memory:',
+    managedWorkspaceRoot: join(root, '.hala'),
+    profile: 'scripted',
+    plugins: { skillProvider: skillsPlugin(settings.catalog) },
+  })
+  onTestFinished(() => runtime.close())
+  const workspace = await runtime.workspaces!.add(project)
+  const defaultWorkspace = runtime.workspaces!.get(runtime.workspaces!.defaultId)!
+  const current = runtime.sessions.get(runtime.createSession())!.workspace!
+  const sibling = runtime.sessions.get(runtime.createSession())!.workspace!
+
+  const reportState = async (workspace: typeof current) =>
+    (await settings.list(workspace)).filter(({ name }) => name === 'report')
+  assert.deepEqual(
+    (await reportState(workspace)).map(({ source, enabled, shadowed }) => [source, enabled, shadowed]),
+    [
+      ['global', false, true],
+      ['workspace', true, undefined],
+    ],
+  )
+  assert.deepEqual(
+    (await settings.list(workspace)).find(({ name }) => name === 'summarize')?.plugin,
+    'reports',
+  )
+
+  await settings.change(current, { name: 'report', enabled: false })
+  assert.equal((await reportState(current))[0].enabled, false)
+  assert.equal((await reportState(sibling))[0].enabled, true)
+  assert.equal((await reportState(defaultWorkspace))[0].enabled, true)
+
+  await settings.change(defaultWorkspace, { name: 'report', enabled: false }, () => [current.id, sibling.id])
+  const future = runtime.sessions.get(runtime.createSession())!.workspace!
+  assert.equal((await reportState(future))[0].enabled, false)
+  assert.equal((await reportState(sibling))[0].enabled, true)
+  assert.equal((await reportState(workspace)).find(({ source }) => source === 'workspace')?.enabled, true)
+  await settings.change(future, { name: 'report', enabled: true })
+  assert.equal((await reportState(future))[0].enabled, true)
+  assert.equal((await reportState(defaultWorkspace))[0].enabled, false)
+
+  const workspaceScope = { mode: 'chat', workspaceId: workspace.id, directory: workspace.directory } as const
+  const prepared = await settings.catalog.provider.forScope(workspaceScope, '')
+  assert.match(prepared?.instructions ?? '', /工作区周报/)
+  assert.doesNotMatch(prepared?.instructions ?? '', /全局周报/)
+  await settings.change(workspace, { name: 'report', enabled: false })
+  const disabled = await settings.catalog.provider.forScope(workspaceScope, '')
+  assert.doesNotMatch(disabled?.instructions ?? '', /工作区周报|全局周报/)
+  assert.match(disabled?.instructions ?? '', /插件摘要/)
 })

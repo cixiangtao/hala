@@ -1748,6 +1748,22 @@
     gap: 10px;
   }
 
+  .ha-skill-group {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .ha-skill-group h4 {
+    font-size: 13px;
+    font-weight: 650;
+  }
+
+  .ha-skill-group + .ha-skill-group {
+    padding-top: 10px;
+    border-top: 1px solid var(--hala-border);
+  }
+
   .ha-extension-toolbar,
   .ha-extension-actions,
   .ha-extension-modes {

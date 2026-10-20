@@ -250,7 +250,17 @@ export function webServer(
         const workspaceId = workspaceFrom(input) ?? runtime.workspaces?.defaultId
         const workspace = workspaceId && runtime.workspaces?.get(workspaceId)
         if (!workspace) return fail(404, 'WORKSPACE_NOT_FOUND')
-        return send(res, 200, await extensions.skills.change(workspace, input))
+        return send(
+          res,
+          200,
+          await extensions.skills.change(workspace, input, () =>
+            workspace.parentId
+              ? []
+              : (runtime.workspaces?.list() ?? [])
+                  .filter(({ parentId }) => parentId === workspace.id)
+                  .map(({ id }) => id),
+          ),
+        )
       }
       if (
         method === 'POST' &&

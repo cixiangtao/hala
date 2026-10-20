@@ -94,7 +94,7 @@ Streamable HTTP 用 `url` 和可选 `headers`。本地 stdio 用 `command`、`ar
 
 将 Skill 放在当前工作区的 `.agents/skills/<名称>/SKILL.md`，或本机全局目录 `.data/skills/<名称>/SKILL.md`。也可以用 `HALA_SKILLS_DIR` 指定全局目录。目录名与 YAML 头部的 `name` 一致，`description` 描述适用情况。项目内同名 Skill 优先，新增或修改后下一轮生效。
 
-「设置 → Skills」显示当前工作区实际可见的名称、说明和来源。可以在此工作区停用 Skill，也可以点「在对话中使用」把 `$名称` 加入草稿。执行轨迹会记录显式读取的 Skill，以及 MCP 调用对应的服务和工具名称。
+「设置 → Skills」分区显示工作区、全局和已启用插件提供的 Skill。同名项会标明被覆盖的版本。启停只作用于当前工作区，未创建会话时修改「默认工作区」会设置之后新建默认会话的初始状态。点「在对话中使用」可以把 `$名称` 加入草稿。执行轨迹会记录显式读取的 Skill，以及 MCP 调用对应的服务和工具名称。
 
 ```markdown
 ---

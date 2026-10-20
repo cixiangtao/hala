@@ -592,12 +592,15 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
           skills: skillWorkspaceId && (
             <SkillSettingsPanel
               key={skillWorkspaceId}
+              defaultForNew={info?.managedWorkspaces && skillWorkspaceId === info.defaultWorkspaceId}
               workspace={
-                workspaceName ??
-                (skillWorkspaceId === info?.defaultWorkspaceId
-                  ? t('defaultWorkspace')
-                  : (info?.workspaces?.find(({ id }) => id === skillWorkspaceId)?.name ??
-                    t('defaultWorkspace')))
+                boundWorkspace?.parentId
+                  ? t('skillSessionWorkspace')
+                  : (workspaceName ??
+                    (skillWorkspaceId === info?.defaultWorkspaceId
+                      ? t('defaultWorkspace')
+                      : (info?.workspaces?.find(({ id }) => id === skillWorkspaceId)?.name ??
+                        t('defaultWorkspace'))))
               }
               load={loadSkills}
               change={async (name, enabled, signal) => {

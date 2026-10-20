@@ -4,6 +4,10 @@ import { extensionStore, readExtensionSettings } from './extension-store.ts'
 
 type Preferences = Record<string, string[]>
 
+function disabledFor(preferences: Preferences, id?: string, parentId?: string) {
+  return preferences[id ?? ''] ?? preferences[parentId ?? ''] ?? []
+}
+
 /** Persists per-workspace skill visibility and shares discovery with the model runtime. */
 export async function openSkillSettings(
   path: string,
@@ -23,7 +27,7 @@ export async function openSkillSettings(
   const store = extensionStore(path, { disabled: preferences })
   const catalog = createSkillCatalog(
     directory,
-    (scope) => new Set(store.read().disabled[scope.workspaceParentId ?? scope.workspaceId ?? '']),
+    (scope) => new Set(disabledFor(store.read().disabled, scope.workspaceId, scope.workspaceParentId)),
     external,
   )
   const forWorkspace = (workspace: Workspace) => ({
@@ -35,7 +39,7 @@ export async function openSkillSettings(
   return {
     catalog,
     list: (workspace: Workspace) => catalog.list(forWorkspace(workspace)),
-    async change(workspace: Workspace, body: unknown) {
+    async change(workspace: Workspace, body: unknown, children: () => readonly string[] = () => []) {
       if (
         !body ||
         typeof body !== 'object' ||
@@ -49,11 +53,15 @@ export async function openSkillSettings(
       if (!(await catalog.list(forWorkspace(workspace))).some((skill) => skill.name === name))
         throw new LocalizedError({ code: 'SKILL_NOT_FOUND' })
       await store.update(({ disabled }) => {
-        const owner = workspace.parentId ?? workspace.id
-        const names = new Set(disabled[owner])
+        const original = disabledFor(disabled, workspace.id, workspace.parentId)
+        const next = { ...disabled }
+        // A change to the default folder's preferences applies to future workspaces only.
+        for (const child of children()) next[child] ??= original
+        const names = new Set(original)
         if (enabled) names.delete(name)
         else names.add(name)
-        return { disabled: { ...disabled, [owner]: [...names] } }
+        next[workspace.id] = [...names]
+        return { disabled: next }
       })
       return catalog.list(forWorkspace(workspace))
     },

@@ -27,13 +27,15 @@ export interface McpCatalogTool {
   description?: string
 }
 
-/** Effective skill in a workspace, after applying scope and source precedence. */
+/** Discovered skill and its availability in the current workspace. */
 export interface SkillSummary {
   name: string
   description: string
   source: 'workspace' | 'global' | 'plugin'
   plugin?: string
   enabled: boolean
+  /** A higher-precedence skill with the same name is used by the model. */
+  shadowed?: true
 }
 
 /** Installed Agent Plugins package and the components recognized by Hala. */

@@ -699,8 +699,13 @@ test.concurrent('按工作区启停 Skill，并把启用项放入草稿', async 
   await page.getByRole('button', { name: '设置', exact: true }).click()
   const settings = page.getByRole('dialog', { name: '设置' })
   await settings.getByRole('tab', { name: 'Skills' }).click()
-  const row = settings.getByRole('listitem').filter({ hasText: 'weekly-notes' })
-  await expect(row).toContainText('工作区 · 已启用')
+  const row = settings
+    .getByRole('list', { name: '工作区 Skills' })
+    .getByRole('listitem')
+    .filter({ hasText: 'weekly-notes' })
+  await expect(row).toContainText('已启用')
+  await expect(settings.getByRole('heading', { name: '全局 Skills' })).toBeVisible()
+  await expect(settings.getByRole('heading', { name: '插件 Skills' })).toBeVisible()
   await row.getByRole('button', { name: '停用' }).click()
   await expect(row).toContainText('已停用')
   expect(await (await page.request.get('/api/tools?mode=chat&workspaceId=' + id)).text()).not.toContain(
@@ -796,7 +801,8 @@ test.concurrent('从插件设置导入并启用标准包，组件随启停生效
   const directory = await mkdtemp(join(tmpdir(), 'hala-e2e-plugins-'))
   const source = join(directory, 'portable')
   const skill = join(source, 'skills', 'release-guide')
-  await mkdir(skill, { recursive: true })
+  const globalSkill = join(directory, 'global-skills', 'release-guide')
+  await Promise.all([mkdir(skill, { recursive: true }), mkdir(globalSkill, { recursive: true })])
   await writeFile(
     join(source, 'plugin.json'),
     JSON.stringify({
@@ -814,6 +820,10 @@ test.concurrent('从插件设置导入并启用标准包，组件随启停生效
   await writeFile(
     join(skill, 'SKILL.md'),
     '---\nname: release-guide\ndescription: 整理发布说明\n---\nRead release changes.',
+  )
+  await writeFile(
+    join(globalSkill, 'SKILL.md'),
+    '---\nname: release-guide\ndescription: 本地发布说明\n---\nReview project changes.',
   )
   const plugins = await openPluginSettings(join(directory, 'plugins.json'), join(directory, 'plugin-data'))
   const skills = await openSkillSettings(
@@ -862,7 +872,13 @@ test.concurrent('从插件设置导入并启用标准包，组件随启停生效
   await row.getByRole('button', { name: '启用' }).click()
   await expect(settings.getByText('已启用', { exact: true })).toBeVisible()
   await settings.getByRole('tab', { name: 'Skills' }).click()
-  await expect(settings.getByText('release-guide', { exact: true })).toBeVisible()
+  const globalGuide = settings.getByRole('list', { name: '全局 Skills' }).getByRole('listitem')
+  const pluginGuide = settings.getByRole('list', { name: '插件 Skills' }).getByRole('listitem')
+  await expect(globalGuide).toContainText('release-guide')
+  await expect(globalGuide.getByRole('button', { name: '停用' })).toBeVisible()
+  await expect(pluginGuide).toContainText('release-guide')
+  await expect(pluginGuide).toContainText('被同名 Skill 覆盖')
+  await expect(pluginGuide.getByRole('button', { name: '启用' })).toHaveCount(0)
   await settings.getByRole('tab', { name: 'MCP 连接' }).click()
   const connection = settings.getByRole('listitem').filter({ hasText: 'release-notes/service' })
   await connection.getByRole('button', { name: 'Chat', exact: true }).click()
@@ -872,7 +888,9 @@ test.concurrent('从插件设置导入并启用标准包，组件随启停生效
   await settings.getByRole('button', { name: '停用' }).click()
   await expect(settings.getByText('已停用', { exact: true })).toBeVisible()
   expect(await (await page.request.get(url + '/api/tools?mode=work')).text()).not.toContain('mcp_call_tool')
-  expect(await (await page.request.get(url + '/api/tools?mode=work')).text()).not.toContain('read_skill')
+  await settings.getByRole('tab', { name: 'Skills' }).click()
+  await expect(pluginGuide).toHaveCount(0)
+  await expect(globalGuide).toContainText('release-guide')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
