@@ -49,22 +49,44 @@ async function skillFile(directory: string, path: string, metadataOnly = false) 
   }
 }
 
-async function readMetadata(directory: string, name: string): Promise<Skill | undefined> {
+function validPortableMetadata(fields: Record<string, unknown>) {
+  const { license, compatibility, metadata, 'allowed-tools': allowedTools } = fields
+  return (
+    (license === undefined || typeof license === 'string') &&
+    (allowedTools === undefined || typeof allowedTools === 'string') &&
+    (compatibility === undefined ||
+      (typeof compatibility === 'string' &&
+        compatibility.trim().length > 0 &&
+        compatibility.length <= 500)) &&
+    (metadata === undefined ||
+      (metadata !== null &&
+        typeof metadata === 'object' &&
+        !Array.isArray(metadata) &&
+        Object.values(metadata).every((value) => typeof value === 'string')))
+  )
+}
+
+async function readMetadata(directory: string, name: string, portable: boolean): Promise<Skill | undefined> {
   try {
     if (!skillName.test(name) || name.length > 64 || name !== name.toLowerCase()) return
     const header = frontmatter.exec(await skillFile(directory, fileName, true))
     if (!header || header.index !== 0) return
     const value: unknown = parse(header[1], { maxAliasCount: 0, logLevel: 'silent' })
     if (!value || typeof value !== 'object' || !('name' in value) || value.name !== name) return
-    const description =
-      'description' in value && typeof value.description === 'string' && value.description.trim()
-    if (description && description.length <= 1024) return { name, description, directory }
+    if (portable && !validPortableMetadata(value)) return
+    if (!('description' in value) || typeof value.description !== 'string') return
+    const description = value.description.trim()
+    if (description && (portable ? value.description : description).length <= 1024)
+      return { name, description, directory }
   } catch {
     // A missing or invalid SKILL.md does not prevent discovery of other skills.
   }
 }
 
-async function discover(path: string, allowedRoot?: string) {
+async function discover(
+  path: string,
+  { allowedRoot, portable = false }: { allowedRoot?: string; portable?: boolean } = {},
+) {
   const root = await realpath(path).catch(() => undefined)
   if (!root || (allowedRoot && !within(allowedRoot, root))) return []
   const entries = await readdir(root, { withFileTypes: true }).catch(() => [])
@@ -78,7 +100,7 @@ async function discover(path: string, allowedRoot?: string) {
       !(await stat(directory).catch(() => undefined))?.isDirectory()
     )
       continue
-    const skill = await readMetadata(directory, entry.name)
+    const skill = await readMetadata(directory, entry.name, portable)
     if (skill) skills.push(skill)
   }
   return skills
@@ -171,10 +193,10 @@ export function createSkillCatalog(
   async function entries(scope: ToolScope) {
     const [global, project, plugins] = await Promise.all([
       Promise.all(userDirectories.map((directory) => discover(directory))),
-      discover(join(scope.directory, '.agents', 'skills'), scope.directory),
+      discover(join(scope.directory, '.agents', 'skills'), { allowedRoot: scope.directory }),
       Promise.all(
         external().map(async ({ plugin, directory, allowedRoot }) =>
-          (await discover(directory, allowedRoot)).map((skill) => ({
+          (await discover(directory, { allowedRoot, portable: true })).map((skill) => ({
             ...skill,
             source: 'plugin' as const,
             plugin,

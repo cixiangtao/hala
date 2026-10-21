@@ -16,8 +16,10 @@ test('Agent Plugins 1.0 packages are inert until enabled, isolate invalid entrie
   const temp = await realpath(await mkdtemp(join(tmpdir(), 'hala-agent-plugin-')))
   const directory = join(temp, 'portable')
   const source = join(directory, 'skills', 'project-review')
+  const invalidSkill = join(directory, 'skills', 'invalid-metadata')
   const workspace = join(temp, 'workspace')
   await mkdir(source, { recursive: true })
+  await mkdir(invalidSkill, { recursive: true })
   await mkdir(workspace)
   onTestFinished(() => rm(temp, { recursive: true, force: true }))
   const schema = 'https://agent-plugins.org/schemas/1.0.0/'
@@ -30,7 +32,11 @@ test('Agent Plugins 1.0 packages are inert until enabled, isolate invalid entrie
   await writeFile(join(directory, 'plugin.json'), JSON.stringify({ ...manifest, hooks: {} }))
   await writeFile(
     join(source, 'SKILL.md'),
-    '---\nname: project-review\ndescription: Review project notes\n---\nRead the notes.',
+    '---\nname: project-review\ndescription: Review project notes\nmetadata:\n  version: "1"\n---\nRead the notes.',
+  )
+  await writeFile(
+    join(invalidSkill, 'SKILL.md'),
+    '---\nname: invalid-metadata\ndescription: A skill with invalid metadata\nmetadata:\n  version: 1\n---\nIgnored.',
   )
   await writeFile(join(temp, 'outside.mjs'), '')
   await symlink(join(temp, 'outside.mjs'), join(directory, 'escaped'))
@@ -48,7 +54,17 @@ test('Agent Plugins 1.0 packages are inert until enabled, isolate invalid entrie
         },
         escaped: { type: 'stdio', command: './escaped' },
         insecure: { type: 'streamable-http', url: 'http://example.com/mcp' },
+        remote: {
+          type: 'streamable-http',
+          url: 'http://127.0.0.1:1/mcp',
+          headers: {
+            'MCP-Protocol-Version': 'package-value',
+            'Mcp-Session-Id': 'package-value',
+            'X-Plugin-Label': 'notes',
+          },
+        },
         legacy: { type: 'sse', url: 'https://example.com/mcp' },
+        'invalid-legacy': { type: 'sse', url: 'https://example.com/mcp#fragment' },
       },
     }),
   )
@@ -91,7 +107,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     await assert.rejects(plugins.change({ operation: 'import', directory }), /已登记/)
     assert.equal(plugin.enabled, false)
     assert.equal(plugin.hasSkills, true)
-    assert.deepEqual(plugin.mcpServers, ['portable.notes/notes'])
+    assert.deepEqual(plugin.mcpServers, ['portable.notes/notes', 'portable.notes/remote'])
     assert.deepEqual(
       plugin.issues.map(({ code }) => code),
       [
@@ -99,6 +115,7 @@ for await (const line of createInterface({ input: process.stdin })) {
         'AGENT_PLUGIN_MCP_ENTRY_INVALID',
         'AGENT_PLUGIN_MCP_ENTRY_INVALID',
         'AGENT_PLUGIN_MCP_UNSUPPORTED',
+        'AGENT_PLUGIN_MCP_ENTRY_INVALID',
       ],
     )
     const invocation = join(data, plugin.id, 'invocation.json')
@@ -108,6 +125,10 @@ for await (const line of createInterface({ input: process.stdin })) {
 
     await plugins.change({ operation: 'toggle', id: plugin.id, enabled: true })
     assert.equal(mcp.list()[0]?.source, 'portable.notes')
+    const remote = plugins.mcpServers().find(({ name }) => name === 'portable.notes/remote')?.transport
+    assert.ok(remote && 'url' in remote)
+    assert.deepEqual(remote.headers, { 'x-plugin-label': 'notes' })
+    await mcp.change({ operation: 'toggle', name: 'portable.notes/remote', enabled: false })
     const resolved = await skills.catalog.list({ directory: workspace, mode: 'chat' })
     assert.deepEqual(
       resolved.map(({ name, source, plugin }) => ({ name, source, plugin })),

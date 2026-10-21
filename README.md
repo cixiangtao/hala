@@ -88,6 +88,8 @@ Chat 和 Work 都可以列目录（`list_files`）、按 `*`、`?`、`**` 模式
 
 Streamable HTTP 用 `url` 和可选 `headers`。本地 stdio 用 `command`、`args`、可选 `env` 和 `cwd`。相对工作目录以配置文件所在目录为基准。省略 `modes` 时两种模式均可用，`enabled: false` 可暂时关闭一个服务。
 
+MCP 规范定义传输和消息协议，本机连接的配置路径和字段由各客户端管理。Hala 当前使用官方 TypeScript SDK v1，支持 `2025-11-25` 及 SDK 可协商的更早协议版本。插件包内的连接使用 Agent Plugins 1.0 的便携配置格式。[MCP 传输规范](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) · [官方 SDK 版本说明](https://ts.sdk.modelcontextprotocol.io/)
+
 选择模型后，可以直接要求它通过某个 MCP 服务处理任务。「可用工具」显示 `mcp_search_tools` 和 `mcp_call_tool`。Hala 按服务搜索工具定义，再转发实际调用。客户端在首次搜索或调用时连接，后续复用，Hala 退出时关闭连接。工具结果支持文本和结构化 JSON，HTTP 鉴权可配置请求头。
 
 ### 加载 Agent Skills
@@ -111,7 +113,7 @@ description: 从本周任务和变更整理项目周报
 
 ### 导入标准插件
 
-在「设置 → 插件」中从本机选择一个包含根级 `plugin.json` 的目录。Hala 按 Agent Plugins 1.0 读取 `skills/` 和 `mcp.json`。导入会登记目录并显示识别到的组件，启用后才会加入工作台。移除登记会保留原目录和插件的持久数据。[Agent Plugins 1.0 规范](https://github.com/agentplugins/agent-plugins-spec/blob/main/spec/1.0.0.md)
+在「设置 → 插件」中从本机选择一个包含根级 `plugin.json` 的目录。Hala 按 Agent Plugins 1.0 校验清单，并从固定位置读取 `skills/` 和 `mcp.json`。插件内的 `mcp.json` 使用对应的 `$schema`，并为每个服务声明 `type`。导入会登记目录并显示识别到的组件，启用后才会加入工作台。移除登记会保留原目录和插件的持久数据。[Agent Plugins 1.0 规范](https://agent-plugins.org/specification)
 
 导入的 MCP 连接以 `插件名称/服务名称` 显示在「MCP 连接」，可在那里调整运行模式、停用或测试。插件 MCP 支持 stdio 与 Streamable HTTP。stdio 子进程使用本机账号运行，插件只有在测试连接或工具发现时才会启动。Skills 的优先级依次为工作区、全局、插件。
 

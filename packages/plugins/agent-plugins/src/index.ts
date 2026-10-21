@@ -137,7 +137,10 @@ function httpTransport(entry: Record<string, unknown>) {
     if (checked.has(name)) throw new Error('Duplicate MCP header')
     checked.set(name, value)
   }
-  return { url, headers }
+  // These values come from protocol negotiation and the server-issued session.
+  checked.delete('mcp-protocol-version')
+  checked.delete('mcp-session-id')
+  return { url, headers: Object.fromEntries(checked) }
 }
 
 async function stdioServer(
@@ -223,15 +226,14 @@ async function mcpServers(
       const entry = objectOf(input)
       if (!entry || !key || Array.from(key).some((character) => character < ' '))
         throw new Error('Invalid MCP server')
-      if (entry.type === 'sse') {
-        issues.push({ code: 'AGENT_PLUGIN_MCP_UNSUPPORTED', params: { name: key } })
-        continue
-      }
-      if (entry.type !== 'stdio' && entry.type !== 'streamable-http') throw new Error('Unknown MCP transport')
       const base = { name: `${name}/${key}`, source: name, description: '', modes: ['chat', 'work'] as const }
       if (entry.type === 'stdio') {
         servers.push(await stdioServer(entry, root, data, base))
-      } else servers.push({ ...base, transport: httpTransport(entry) })
+      } else if (entry.type === 'streamable-http' || entry.type === 'sse') {
+        const transport = httpTransport(entry)
+        if (entry.type === 'sse') issues.push({ code: 'AGENT_PLUGIN_MCP_UNSUPPORTED', params: { name: key } })
+        else servers.push({ ...base, transport })
+      } else throw new Error('Unknown MCP transport')
     } catch {
       issues.push({ code: 'AGENT_PLUGIN_MCP_ENTRY_INVALID', params: { name: key.slice(0, 100) } })
     }
