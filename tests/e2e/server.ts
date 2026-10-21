@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -15,9 +15,24 @@ declare module 'vitest' {
 /** Starts the production HTTP entry point with an isolated database and a free port. */
 export default async function setup(project: TestProject) {
   const data = await mkdtemp(join(tmpdir(), 'hala-e2e-'))
+  const home = join(data, 'home')
+  const skill = join(home, '.agents', 'skills', 'shared-review')
+  await mkdir(skill, { recursive: true })
+  await writeFile(
+    join(skill, 'SKILL.md'),
+    '---\nname: shared-review\ndescription: 共享审阅流程\n---\n审阅当前更改。',
+  )
   const server = spawn(process.execPath, ['apps/server/src/main.ts'], {
     cwd: fileURLToPath(new URL('../../', import.meta.url)),
-    env: { ...process.env, PORT: '0', HALA_DATA_DIR: data, HALA_WORKSPACE: 'examples/notes' },
+    env: {
+      ...process.env,
+      PORT: '0',
+      HALA_DATA_DIR: data,
+      HALA_WORKSPACE: 'examples/notes',
+      HALA_SKILLS_DIR: '',
+      HOME: home,
+      USERPROFILE: home,
+    },
     stdio: ['ignore', 'pipe', 'inherit'],
   })
   let launchError: Error | undefined

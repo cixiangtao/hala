@@ -74,7 +74,7 @@ async function discover(path: string, allowedRoot?: string) {
     const directory = await realpath(join(root, entry.name)).catch(() => undefined)
     if (
       !directory ||
-      !within(allowedRoot ?? root, directory) ||
+      (allowedRoot && !within(allowedRoot, directory)) ||
       !(await stat(directory).catch(() => undefined))?.isDirectory()
     )
       continue
@@ -161,15 +161,16 @@ export interface SkillRoot {
   allowedRoot: string
 }
 
-/** Shares skill discovery between settings and model context construction. */
+/** Shares skill discovery between settings and model context construction. Later user directories take precedence. */
 export function createSkillCatalog(
-  directory: string,
+  directories: string | readonly string[],
   disabled: (scope: ToolScope) => ReadonlySet<string> = () => new Set(),
   external: () => readonly SkillRoot[] = () => [],
 ) {
+  const userDirectories = typeof directories === 'string' ? [directories] : directories
   async function entries(scope: ToolScope) {
     const [global, project, plugins] = await Promise.all([
-      discover(directory),
+      Promise.all(userDirectories.map((directory) => discover(directory))),
       discover(join(scope.directory, '.agents', 'skills'), scope.directory),
       Promise.all(
         external().map(async ({ plugin, directory, allowedRoot }) =>
@@ -181,9 +182,10 @@ export function createSkillCatalog(
         ),
       ),
     ])
+    const userSkills = new Map(global.flat().map((skill) => [skill.name, skill]))
     return [
       ...plugins.flat(),
-      ...global.map((skill) => ({ ...skill, source: 'global' as const })),
+      ...Array.from(userSkills.values(), (skill) => ({ ...skill, source: 'global' as const })),
       ...project.map((skill) => ({ ...skill, source: 'workspace' as const })),
     ]
   }

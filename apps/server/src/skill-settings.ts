@@ -11,7 +11,7 @@ function disabledFor(preferences: Preferences, id?: string, parentId?: string) {
 /** Persists per-workspace skill visibility and shares discovery with the model runtime. */
 export async function openSkillSettings(
   path: string,
-  directory: string,
+  directories: string | readonly string[],
   external?: () => readonly SkillRoot[],
 ) {
   const current = await readExtensionSettings(path)
@@ -26,7 +26,7 @@ export async function openSkillSettings(
   }
   const store = extensionStore(path, { disabled: preferences })
   const catalog = createSkillCatalog(
-    directory,
+    directories,
     (scope) => new Set(disabledFor(store.read().disabled, scope.workspaceId, scope.workspaceParentId)),
     external,
   )

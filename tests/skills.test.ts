@@ -106,7 +106,9 @@ test('设置列出所有 Skill 来源，且启停不会影响其他工作区或�
   const root = await realpath(await mkdtemp(join(tmpdir(), 'hala-skills-scope-')))
   onTestFinished(() => rm(root, { recursive: true, force: true }))
   const project = join(root, 'project')
-  const global = join(root, 'global')
+  const global = join(root, '.agents', 'skills')
+  const legacy = join(root, 'data', 'skills')
+  const linked = join(root, 'linked-skills')
   const plugin = join(root, 'plugin')
   async function writeSkill(root: string, name: string, description: string) {
     const folder = join(root, name)
@@ -119,9 +121,14 @@ test('设置列出所有 Skill 来源，且启停不会影响其他工作区或�
   await Promise.all([
     writeSkill(join(project, '.agents', 'skills'), 'report', '工作区周报'),
     writeSkill(global, 'report', '全局周报'),
+    writeSkill(legacy, 'report', '旧版周报'),
+    writeSkill(legacy, 'archive', '旧目录独有的技能'),
+    writeSkill(linked, 'linked', '共享目录中的软链接'),
     writeSkill(plugin, 'summarize', '插件摘要'),
   ])
-  const settings = await openSkillSettings(join(root, 'settings.json'), global, () => [
+  await symlink(join(linked, 'linked'), join(global, 'linked'), 'dir')
+  await symlink(join(linked, 'linked'), join(project, '.agents', 'skills', 'linked'), 'dir')
+  const settings = await openSkillSettings(join(root, 'settings.json'), [legacy, global], () => [
     { plugin: 'reports', directory: plugin, allowedRoot: root },
   ])
   const runtime = await createRuntime({
@@ -139,6 +146,17 @@ test('设置列出所有 Skill 来源，且启停不会影响其他工作区或�
 
   const reportState = async (workspace: typeof current) =>
     (await settings.list(workspace)).filter(({ name }) => name === 'report')
+  assert.deepEqual(
+    (await settings.list(current))
+      .filter(({ source }) => source === 'global')
+      .map(({ name, description }) => [name, description]),
+    [
+      ['archive', '旧目录独有的技能'],
+      ['linked', '共享目录中的软链接'],
+      ['report', '全局周报'],
+    ],
+  )
+  assert.equal((await settings.list(workspace)).find(({ name }) => name === 'linked')?.source, 'global')
   assert.deepEqual(
     (await reportState(workspace)).map(({ source, enabled, shadowed }) => [source, enabled, shadowed]),
     [

@@ -1,4 +1,5 @@
 import { mkdir } from 'node:fs/promises'
+import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { join, resolve } from 'node:path'
 import { createRuntime } from '@hala/core'
@@ -25,7 +26,9 @@ const mcp = await openMcpSettings(
 )
 const skills = await openSkillSettings(
   join(data, 'skill-settings.json'),
-  process.env.HALA_SKILLS_DIR ? resolve(root, process.env.HALA_SKILLS_DIR) : join(data, 'skills'),
+  process.env.HALA_SKILLS_DIR
+    ? resolve(root, process.env.HALA_SKILLS_DIR)
+    : [join(data, 'skills'), join(homedir(), '.agents', 'skills')],
   plugins.skillRoots,
 )
 const runtime = await createRuntime({
