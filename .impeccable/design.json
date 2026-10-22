@@ -1,21 +1,21 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-08T07:21:14.753Z",
+  "generatedAt": "2026-12-09T08:27:00.643Z",
   "title": "Hala 设计系统",
   "extensions": {
     "colorMeta": {
       "action-bg": {
-        "displayName": "主操作紫色",
+        "displayName": "主操作底色",
         "role": "primary",
         "tonalRamp": [
-          "oklch(15.0% 0.2445 292.0)",
-          "oklch(26.4% 0.2445 292.0)",
-          "oklch(37.9% 0.2445 292.0)",
-          "oklch(49.3% 0.2445 292.0)",
-          "oklch(60.7% 0.2445 292.0)",
-          "oklch(72.1% 0.2445 292.0)",
-          "oklch(83.6% 0.2445 292.0)",
-          "oklch(95.0% 0.2445 292.0)"
+          "oklch(15.0% 0.0000 0.0)",
+          "oklch(26.4% 0.0000 0.0)",
+          "oklch(37.9% 0.0000 0.0)",
+          "oklch(49.3% 0.0000 0.0)",
+          "oklch(60.7% 0.0000 0.0)",
+          "oklch(72.1% 0.0000 0.0)",
+          "oklch(83.6% 0.0000 0.0)",
+          "oklch(95.0% 0.0000 0.0)"
         ]
       },
       "action-fg": {
@@ -36,28 +36,28 @@
         "displayName": "浅紫强调底",
         "role": "primary",
         "tonalRamp": [
-          "oklch(15.0% 0.0284 294.6)",
-          "oklch(26.4% 0.0284 294.6)",
-          "oklch(37.9% 0.0284 294.6)",
-          "oklch(49.3% 0.0284 294.6)",
-          "oklch(60.7% 0.0284 294.6)",
-          "oklch(72.1% 0.0284 294.6)",
-          "oklch(83.6% 0.0284 294.6)",
-          "oklch(95.0% 0.0284 294.6)"
+          "oklch(15.0% 0.0000 0.0)",
+          "oklch(26.4% 0.0000 0.0)",
+          "oklch(37.9% 0.0000 0.0)",
+          "oklch(49.3% 0.0000 0.0)",
+          "oklch(60.7% 0.0000 0.0)",
+          "oklch(72.1% 0.0000 0.0)",
+          "oklch(83.6% 0.0000 0.0)",
+          "oklch(95.0% 0.0000 0.0)"
         ]
       },
       "focus-ring": {
         "displayName": "键盘焦点紫色",
         "role": "primary",
         "tonalRamp": [
-          "oklch(15.0% 0.2466 293.0)",
-          "oklch(26.4% 0.2466 293.0)",
-          "oklch(37.9% 0.2466 293.0)",
-          "oklch(49.3% 0.2466 293.0)",
-          "oklch(60.7% 0.2466 293.0)",
-          "oklch(72.1% 0.2466 293.0)",
-          "oklch(83.6% 0.2466 293.0)",
-          "oklch(95.0% 0.2466 293.0)"
+          "oklch(15.0% 0.0000 0.0)",
+          "oklch(26.4% 0.0000 0.0)",
+          "oklch(37.9% 0.0000 0.0)",
+          "oklch(49.3% 0.0000 0.0)",
+          "oklch(60.7% 0.0000 0.0)",
+          "oklch(72.1% 0.0000 0.0)",
+          "oklch(83.6% 0.0000 0.0)",
+          "oklch(95.0% 0.0000 0.0)"
         ]
       },
       "surface": {
@@ -78,140 +78,140 @@
         "displayName": "运行详情冷灰",
         "role": "neutral",
         "tonalRamp": [
-          "oklch(15.0% 0.0026 286.4)",
-          "oklch(26.4% 0.0026 286.4)",
-          "oklch(37.9% 0.0026 286.4)",
-          "oklch(49.3% 0.0026 286.4)",
-          "oklch(60.7% 0.0026 286.4)",
-          "oklch(72.1% 0.0026 286.4)",
-          "oklch(83.6% 0.0026 286.4)",
-          "oklch(95.0% 0.0026 286.4)"
+          "oklch(15.0% 0.0000 0.0)",
+          "oklch(26.4% 0.0000 0.0)",
+          "oklch(37.9% 0.0000 0.0)",
+          "oklch(49.3% 0.0000 0.0)",
+          "oklch(60.7% 0.0000 0.0)",
+          "oklch(72.1% 0.0000 0.0)",
+          "oklch(83.6% 0.0000 0.0)",
+          "oklch(95.0% 0.0000 0.0)"
         ]
       },
       "inset": {
         "displayName": "内嵌内容冷灰",
         "role": "neutral",
         "tonalRamp": [
-          "oklch(15.0% 0.0040 286.3)",
-          "oklch(26.4% 0.0040 286.3)",
-          "oklch(37.9% 0.0040 286.3)",
-          "oklch(49.3% 0.0040 286.3)",
-          "oklch(60.7% 0.0040 286.3)",
-          "oklch(72.1% 0.0040 286.3)",
-          "oklch(83.6% 0.0040 286.3)",
-          "oklch(95.0% 0.0040 286.3)"
+          "oklch(15.0% 0.0000 0.0)",
+          "oklch(26.4% 0.0000 0.0)",
+          "oklch(37.9% 0.0000 0.0)",
+          "oklch(49.3% 0.0000 0.0)",
+          "oklch(60.7% 0.0000 0.0)",
+          "oklch(72.1% 0.0000 0.0)",
+          "oklch(83.6% 0.0000 0.0)",
+          "oklch(95.0% 0.0000 0.0)"
         ]
       },
       "rail": {
         "displayName": "会话导航冷灰",
         "role": "neutral",
         "tonalRamp": [
-          "oklch(15.0% 0.0040 286.3)",
-          "oklch(26.4% 0.0040 286.3)",
-          "oklch(37.9% 0.0040 286.3)",
-          "oklch(49.3% 0.0040 286.3)",
-          "oklch(60.7% 0.0040 286.3)",
-          "oklch(72.1% 0.0040 286.3)",
-          "oklch(83.6% 0.0040 286.3)",
-          "oklch(95.0% 0.0040 286.3)"
+          "oklch(15.0% 0.0000 0.0)",
+          "oklch(26.4% 0.0000 0.0)",
+          "oklch(37.9% 0.0000 0.0)",
+          "oklch(49.3% 0.0000 0.0)",
+          "oklch(60.7% 0.0000 0.0)",
+          "oklch(72.1% 0.0000 0.0)",
+          "oklch(83.6% 0.0000 0.0)",
+          "oklch(95.0% 0.0000 0.0)"
         ]
       },
       "rail-item": {
         "displayName": "会话与视图选中底",
         "role": "neutral",
         "tonalRamp": [
-          "oklch(15.0% 0.0067 286.3)",
-          "oklch(26.4% 0.0067 286.3)",
-          "oklch(37.9% 0.0067 286.3)",
-          "oklch(49.3% 0.0067 286.3)",
-          "oklch(60.7% 0.0067 286.3)",
-          "oklch(72.1% 0.0067 286.3)",
-          "oklch(83.6% 0.0067 286.3)",
-          "oklch(95.0% 0.0067 286.3)"
+          "oklch(15.0% 0.0000 0.0)",
+          "oklch(26.4% 0.0000 0.0)",
+          "oklch(37.9% 0.0000 0.0)",
+          "oklch(49.3% 0.0000 0.0)",
+          "oklch(60.7% 0.0000 0.0)",
+          "oklch(72.1% 0.0000 0.0)",
+          "oklch(83.6% 0.0000 0.0)",
+          "oklch(95.0% 0.0000 0.0)"
         ]
       },
       "text": {
         "displayName": "正文炭黑",
         "role": "neutral",
         "tonalRamp": [
-          "oklch(15.0% 0.0132 285.4)",
-          "oklch(26.4% 0.0132 285.4)",
-          "oklch(37.9% 0.0132 285.4)",
-          "oklch(49.3% 0.0132 285.4)",
-          "oklch(60.7% 0.0132 285.4)",
-          "oklch(72.1% 0.0132 285.4)",
-          "oklch(83.6% 0.0132 285.4)",
-          "oklch(95.0% 0.0132 285.4)"
+          "oklch(15.0% 0.0000 0.0)",
+          "oklch(26.4% 0.0000 0.0)",
+          "oklch(37.9% 0.0000 0.0)",
+          "oklch(49.3% 0.0000 0.0)",
+          "oklch(60.7% 0.0000 0.0)",
+          "oklch(72.1% 0.0000 0.0)",
+          "oklch(83.6% 0.0000 0.0)",
+          "oklch(95.0% 0.0000 0.0)"
         ]
       },
       "muted": {
         "displayName": "辅助文字",
         "role": "neutral",
         "tonalRamp": [
-          "oklch(15.0% 0.0225 279.1)",
-          "oklch(26.4% 0.0225 279.1)",
-          "oklch(37.9% 0.0225 279.1)",
-          "oklch(49.3% 0.0225 279.1)",
-          "oklch(60.7% 0.0225 279.1)",
-          "oklch(72.1% 0.0225 279.1)",
-          "oklch(83.6% 0.0225 279.1)",
-          "oklch(95.0% 0.0225 279.1)"
+          "oklch(15.0% 0.0000 0.0)",
+          "oklch(26.4% 0.0000 0.0)",
+          "oklch(37.9% 0.0000 0.0)",
+          "oklch(49.3% 0.0000 0.0)",
+          "oklch(60.7% 0.0000 0.0)",
+          "oklch(72.1% 0.0000 0.0)",
+          "oklch(83.6% 0.0000 0.0)",
+          "oklch(95.0% 0.0000 0.0)"
         ]
       },
       "border": {
         "displayName": "细分隔线",
         "role": "neutral",
         "tonalRamp": [
-          "oklch(15.0% 0.0080 286.2)",
-          "oklch(26.4% 0.0080 286.2)",
-          "oklch(37.9% 0.0080 286.2)",
-          "oklch(49.3% 0.0080 286.2)",
-          "oklch(60.7% 0.0080 286.2)",
-          "oklch(72.1% 0.0080 286.2)",
-          "oklch(83.6% 0.0080 286.2)",
-          "oklch(95.0% 0.0080 286.2)"
+          "oklch(15.0% 0.0000 0.0)",
+          "oklch(26.4% 0.0000 0.0)",
+          "oklch(37.9% 0.0000 0.0)",
+          "oklch(49.3% 0.0000 0.0)",
+          "oklch(60.7% 0.0000 0.0)",
+          "oklch(72.1% 0.0000 0.0)",
+          "oklch(83.6% 0.0000 0.0)",
+          "oklch(95.0% 0.0000 0.0)"
         ]
       },
       "outline": {
         "displayName": "字段描边",
         "role": "neutral",
         "tonalRamp": [
-          "oklch(15.0% 0.0136 286.1)",
-          "oklch(26.4% 0.0136 286.1)",
-          "oklch(37.9% 0.0136 286.1)",
-          "oklch(49.3% 0.0136 286.1)",
-          "oklch(60.7% 0.0136 286.1)",
-          "oklch(72.1% 0.0136 286.1)",
-          "oklch(83.6% 0.0136 286.1)",
-          "oklch(95.0% 0.0136 286.1)"
+          "oklch(15.0% 0.0000 0.0)",
+          "oklch(26.4% 0.0000 0.0)",
+          "oklch(37.9% 0.0000 0.0)",
+          "oklch(49.3% 0.0000 0.0)",
+          "oklch(60.7% 0.0000 0.0)",
+          "oklch(72.1% 0.0000 0.0)",
+          "oklch(83.6% 0.0000 0.0)",
+          "oklch(95.0% 0.0000 0.0)"
         ]
       },
       "overlay": {
         "displayName": "抽屉遮罩",
         "role": "neutral",
         "tonalRamp": [
-          "oklch(15.0% 0.0117 285.4)",
-          "oklch(26.4% 0.0117 285.4)",
-          "oklch(37.9% 0.0117 285.4)",
-          "oklch(49.3% 0.0117 285.4)",
-          "oklch(60.7% 0.0117 285.4)",
-          "oklch(72.1% 0.0117 285.4)",
-          "oklch(83.6% 0.0117 285.4)",
-          "oklch(95.0% 0.0117 285.4)"
+          "oklch(15.0% 0.0000 0.0)",
+          "oklch(26.4% 0.0000 0.0)",
+          "oklch(37.9% 0.0000 0.0)",
+          "oklch(49.3% 0.0000 0.0)",
+          "oklch(60.7% 0.0000 0.0)",
+          "oklch(72.1% 0.0000 0.0)",
+          "oklch(83.6% 0.0000 0.0)",
+          "oklch(95.0% 0.0000 0.0)"
         ]
       },
       "scroll": {
         "displayName": "滚动条与时间线标点",
         "role": "neutral",
         "tonalRamp": [
-          "oklch(15.0% 0.0199 282.7)",
-          "oklch(26.4% 0.0199 282.7)",
-          "oklch(37.9% 0.0199 282.7)",
-          "oklch(49.3% 0.0199 282.7)",
-          "oklch(60.7% 0.0199 282.7)",
-          "oklch(72.1% 0.0199 282.7)",
-          "oklch(83.6% 0.0199 282.7)",
-          "oklch(95.0% 0.0199 282.7)"
+          "oklch(15.0% 0.0000 0.0)",
+          "oklch(26.4% 0.0000 0.0)",
+          "oklch(37.9% 0.0000 0.0)",
+          "oklch(49.3% 0.0000 0.0)",
+          "oklch(60.7% 0.0000 0.0)",
+          "oklch(72.1% 0.0000 0.0)",
+          "oklch(83.6% 0.0000 0.0)",
+          "oklch(95.0% 0.0000 0.0)"
         ]
       },
       "error": {
@@ -246,28 +246,28 @@
         "displayName": "对话底面",
         "role": "surface",
         "tonalRamp": [
-          "oklch(15% 0.0000 0.0)",
+          "oklch(15.0% 0.0000 0.0)",
           "oklch(26.4% 0.0000 0.0)",
           "oklch(37.9% 0.0000 0.0)",
           "oklch(49.3% 0.0000 0.0)",
           "oklch(60.7% 0.0000 0.0)",
           "oklch(72.1% 0.0000 0.0)",
           "oklch(83.6% 0.0000 0.0)",
-          "oklch(95% 0.0000 0.0)"
+          "oklch(95.0% 0.0000 0.0)"
         ]
       },
       "action-text": {
         "displayName": "紫色强调文字",
         "role": "primary",
         "tonalRamp": [
-          "oklch(15.0% 0.2412 292.6)",
-          "oklch(26.4% 0.2412 292.6)",
-          "oklch(37.9% 0.2412 292.6)",
-          "oklch(49.3% 0.2412 292.6)",
-          "oklch(60.7% 0.2412 292.6)",
-          "oklch(72.1% 0.2412 292.6)",
-          "oklch(83.6% 0.2412 292.6)",
-          "oklch(95.0% 0.2412 292.6)"
+          "oklch(15.0% 0.0000 0.0)",
+          "oklch(26.4% 0.0000 0.0)",
+          "oklch(37.9% 0.0000 0.0)",
+          "oklch(49.3% 0.0000 0.0)",
+          "oklch(60.7% 0.0000 0.0)",
+          "oklch(72.1% 0.0000 0.0)",
+          "oklch(83.6% 0.0000 0.0)",
+          "oklch(95.0% 0.0000 0.0)"
         ]
       }
     },
@@ -280,7 +280,7 @@
         "displayName": "手机欢迎标题"
       },
       "brand": {
-        "displayName": "会话栏字标"
+        "displayName": "导航字标"
       },
       "input-mobile": {
         "displayName": "手机输入框"
@@ -305,7 +305,7 @@
         "purpose": "工作区、模式和运行状态等短标签。"
       },
       "caption": {
-        "displayName": "键盘提示与工具状态"
+        "displayName": "单项工具状态"
       },
       "evidence": {
         "displayName": "原始证据",
@@ -333,40 +333,52 @@
         "name": "会话导航抽屉上限",
         "value": "719px"
       }
+    ],
+    "shadows": [
+      {
+        "name": "composer",
+        "value": "0 3px 10px #0000000d",
+        "purpose": "浅色主题下的输入框阴影。"
+      },
+      {
+        "name": "composer-dark",
+        "value": "0 3px 10px #00000026",
+        "purpose": "深色主题下的输入框阴影。"
+      }
     ]
   },
   "components": [
     {
-      "name": "默认按钮",
+      "name": "新建会话按钮",
       "kind": "button",
-      "refersTo": "button-default",
-      "description": "用于新建会话等带边界的操作。",
+      "refersTo": "button-ghost",
+      "description": "会话导航中的轻量新建入口。",
       "html": "<div class=\"ds-preview\"><button type=\"button\" class=\"ds-button ds-new\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M16 5a2 2 0 0 1 3 3l-6 6-4 1 1-4Z\"/></svg>新建会话</button></div>",
-      "css": ".ds-preview { color: var(--hala-text, #202027); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 6px 11px; color: var(--hala-text, #202027); background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-border, #e8e8ee); border-radius: var(--hala-radius, 8px); font: 550 13px/1.4 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); cursor: pointer; }\n.ds-button:hover:enabled { background: var(--hala-inset, #f0f0f3); }\n.ds-button:disabled { opacity: 0.55; cursor: default; }\n.ds-button:focus-visible { outline: 2px solid var(--hala-focus-ring, #7c3aed); outline-offset: 2px; }\n.ds-new { min-height: 39px; padding-inline: 11px; border-radius: var(--hala-action-radius, 12px); }\n.ds-new svg { color: var(--hala-action-text, #6d28d9); }\n.ds-new { justify-content: flex-start; }"
+      "css": ".ds-preview { color: var(--hala-text, #171717); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 6px 11px; color: var(--hala-text, #171717); background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-border, #e9e9e9); border-radius: var(--hala-radius, 8px); font: 550 13px/1.4 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); cursor: pointer; }\n.ds-button:hover:enabled { background: var(--hala-inset, #f4f4f4); }\n.ds-button:disabled { opacity: 0.55; cursor: default; }\n.ds-button:focus-visible { outline: 2px solid var(--hala-focus-ring, #767676); outline-offset: 2px; }\n.ds-new { min-height: 34px; padding-inline: 9px; border: 0; background: transparent; }\n.ds-new svg { color: var(--hala-action-text, #171717); }\n.ds-new { justify-content: flex-start; }"
     },
     {
       "name": "主要按钮",
       "kind": "button",
-      "refersTo": "button-primary",
-      "description": "紫色动作按钮用于发送任务或停止运行。",
+      "refersTo": "composer-send",
+      "description": "圆形动作按钮用于发送任务或停止运行。",
       "html": "<div class=\"ds-preview\"><button type=\"button\" class=\"ds-button ds-primary ds-icon\" aria-label=\"发送任务\"><svg aria-hidden=\"true\" width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m5 12 7-7 7 7\"/><path d=\"M12 19V5\"/></svg></button></div>",
-      "css": ".ds-preview { color: var(--hala-text, #202027); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 6px 11px; color: var(--hala-text, #202027); background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-border, #e8e8ee); border-radius: var(--hala-radius, 8px); font: 550 13px/1.4 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); cursor: pointer; }\n.ds-button:hover:enabled { background: var(--hala-inset, #f0f0f3); }\n.ds-button:disabled { opacity: 0.55; cursor: default; }\n.ds-primary { background: var(--hala-action-bg, #874efe); border-color: transparent; color: var(--hala-action-fg, #fff); }\n.ds-primary:hover:enabled { background: color-mix(in oklab, var(--hala-action-bg, #874efe) 90%, black); }\n.ds-button:focus-visible { outline: 2px solid var(--hala-focus-ring, #7c3aed); outline-offset: 2px; }\n.ds-icon { width: 36px; height: 36px; padding: 0; flex: none; }"
+      "css": ".ds-preview { color: var(--hala-text, #171717); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 6px 11px; color: var(--hala-text, #171717); background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-border, #e9e9e9); border-radius: var(--hala-radius, 8px); font: 550 13px/1.4 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); cursor: pointer; }\n.ds-button:hover:enabled { background: var(--hala-inset, #f4f4f4); }\n.ds-button:disabled { opacity: 0.55; cursor: default; }\n.ds-primary { background: var(--hala-action-bg, #171717); border-color: transparent; color: var(--hala-action-fg, #fff); }\n.ds-primary:hover:enabled { background: color-mix(in oklab, var(--hala-action-bg, #171717) 90%, black); }\n.ds-button:focus-visible { outline: 2px solid var(--hala-focus-ring, #767676); outline-offset: 2px; }\n.ds-icon { width: 36px; height: 36px; padding: 0; flex: none; border-radius: 50%; }"
     },
     {
       "name": "轻量按钮",
       "kind": "button",
       "refersTo": "button-ghost",
-      "description": "回答下的轨迹入口使用轻量按钮，详情展开时显示浅紫底。",
+      "description": "回答上方的轻量轨迹入口，详情展开时显示中性灰底。",
       "html": "<div class=\"ds-preview\"><button type=\"button\" class=\"ds-button ds-ghost ds-inspect\" aria-expanded=\"false\"><svg aria-hidden=\"true\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"6\" cy=\"18\" r=\"2\"/><path d=\"M9 18h6.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H15\"/><circle cx=\"18\" cy=\"4\" r=\"2\"/></svg>查看执行轨迹<svg aria-hidden=\"true\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m9 18 6-6-6-6\"/></svg></button></div>",
-      "css": ".ds-preview { color: var(--hala-text, #202027); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 6px 11px; color: var(--hala-text, #202027); background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-border, #e8e8ee); border-radius: var(--hala-radius, 8px); font: 550 13px/1.4 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); cursor: pointer; }\n.ds-button:hover:enabled { background: var(--hala-inset, #f0f0f3); }\n.ds-button:disabled { opacity: 0.55; cursor: default; }\n.ds-ghost { background: transparent; border-color: transparent; }\n.ds-button:focus-visible { outline: 2px solid var(--hala-focus-ring, #7c3aed); outline-offset: 2px; }\n.ds-inspect { min-height: 32px; gap: 6px; padding: 4px 8px; margin-top: 9px; color: var(--hala-muted, #5c5e6c); font-size: 12px; }\n.ds-inspect[aria-expanded='true'] { color: var(--hala-action-text, #6d28d9); background: var(--hala-action-tint, #ede9fe); }"
+      "css": ".ds-preview { color: var(--hala-text, #171717); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 6px 11px; color: var(--hala-text, #171717); background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-border, #e9e9e9); border-radius: var(--hala-radius, 8px); font: 550 13px/1.4 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); cursor: pointer; }\n.ds-button:hover:enabled { background: var(--hala-inset, #f4f4f4); }\n.ds-button:disabled { opacity: 0.55; cursor: default; }\n.ds-ghost { background: transparent; border-color: transparent; }\n.ds-button:focus-visible { outline: 2px solid var(--hala-focus-ring, #767676); outline-offset: 2px; }\n.ds-inspect { min-height: 38px; gap: 6px; padding: 4px 8px; margin-top: 9px; color: var(--hala-muted, #626262); font-size: 12px; }\n.ds-inspect[aria-expanded='true'] { color: var(--hala-action-text, #171717); background: var(--hala-action-tint, #ededed); }"
     },
     {
       "name": "文本输入框",
       "kind": "input",
       "refersTo": "input",
-      "description": "字段使用细描边，获得键盘焦点时显示紫色外圈。",
+      "description": "字段采用细描边，获得键盘焦点时显示中性描边。",
       "html": "<div class=\"ds-preview\"><input type=\"search\" class=\"ds-input\" aria-label=\"搜索会话\" placeholder=\"搜索会话\"></div>",
-      "css": ".ds-preview { color: var(--hala-text, #202027); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-input, .ds-textarea { font: inherit; color: var(--hala-text, #202027); background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-outline, #d5d5df); border-radius: var(--hala-radius, 8px); padding: 8px 10px; min-width: 0; }\n.ds-input:focus-visible { outline: 2px solid var(--hala-focus-ring, #7c3aed); outline-offset: 2px; }\n.ds-input::placeholder { color: var(--hala-muted, #5c5e6c); opacity: 1; }"
+      "css": ".ds-preview { color: var(--hala-text, #171717); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-input, .ds-textarea { font: inherit; color: var(--hala-text, #171717); background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-outline, #dedede); border-radius: var(--hala-radius, 8px); padding: 8px 10px; min-width: 0; }\n.ds-input:focus-visible { outline: 2px solid var(--hala-focus-ring, #767676); outline-offset: 2px; }\n.ds-input::placeholder { color: var(--hala-muted, #626262); opacity: 1; }"
     },
     {
       "name": "基础卡片",
@@ -374,23 +386,23 @@
       "refersTo": "card",
       "description": "通用内容容器使用主工作面、细线和 14 px 内距。",
       "html": "<div class=\"ds-preview\"><div class=\"ds-card\">查看工具参数和返回值。</div></div>",
-      "css": ".ds-preview { color: var(--hala-text, #202027); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-card { background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-border, #e8e8ee); border-radius: var(--hala-card-radius, 16px); padding: 14px; }"
+      "css": ".ds-preview { color: var(--hala-text, #171717); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-card { background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-border, #e9e9e9); border-radius: var(--hala-card-radius, 16px); padding: 14px; }"
     },
     {
       "name": "会话导航行",
       "kind": "nav",
       "refersTo": "session-current",
-      "description": "工作区名称在会话列表上方。当前会话用浅色底和加重文字标明，运行状态用紫色圆点和可访问文字标明。",
+      "description": "会话标题按工作区和日期分组。当前会话使用浅色底，运行状态用圆点和可访问文字标明。",
       "html": "<div class=\"ds-preview\"><nav class=\"ds-rail\" aria-label=\"会话记录\"><div class=\"ds-workspace\"><span>工作区</span><strong>notes</strong></div><button type=\"button\" class=\"ds-button ds-ghost ds-session\" aria-current=\"page\"><svg aria-hidden=\"true\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22 17a2 2 0 0 1-2 2H6l-4 3V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\"/></svg><span>这个项目怎么启动？</span><i class=\"ds-dot\" aria-hidden=\"true\"></i><span class=\"ds-sr-only\">运行中</span></button><button type=\"button\" class=\"ds-button ds-ghost ds-session\"><svg aria-hidden=\"true\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22 17a2 2 0 0 1-2 2H6l-4 3V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\"/></svg><span>列出工作区目录</span></button></nav></div>",
-      "css": ".ds-preview { color: var(--hala-text, #202027); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 6px 11px; color: var(--hala-text, #202027); background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-border, #e8e8ee); border-radius: var(--hala-radius, 8px); font: 550 13px/1.4 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); cursor: pointer; }\n.ds-button:hover:enabled { background: var(--hala-inset, #f0f0f3); }\n.ds-button:disabled { opacity: 0.55; cursor: default; }\n.ds-ghost { background: transparent; border-color: transparent; }\n.ds-button:focus-visible { outline: 2px solid var(--hala-focus-ring, #7c3aed); outline-offset: 2px; }\n.ds-session { width: 100%; min-height: 34px; font-weight: 500; }\n.ds-session span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.ds-session:hover:enabled, .ds-session[aria-current='page'] { background: var(--hala-rail-item, #e7e7ec); }\n.ds-session[aria-current='page'] { font-weight: 640; }\n.ds-dot { display: inline-block; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--hala-ok, #356b55); }\n.ds-session .ds-dot { margin-left: auto; background: var(--hala-action-text, #6d28d9); }\n.ds-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }\n.ds-rail { padding: 8px 12px 12px; background: var(--hala-rail, #f1f1f4); } .ds-session { justify-content: flex-start; text-align: left; }\n.ds-workspace { display: grid; padding: 8px 9px; font-size: 14px; } .ds-workspace span { font-size: 11px; color: var(--hala-muted, #5c5e6c); }"
+      "css": ".ds-preview { color: var(--hala-text, #171717); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 6px 11px; color: var(--hala-text, #171717); background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-border, #e9e9e9); border-radius: var(--hala-radius, 8px); font: 550 13px/1.4 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); cursor: pointer; }\n.ds-button:hover:enabled { background: var(--hala-inset, #f4f4f4); }\n.ds-button:disabled { opacity: 0.55; cursor: default; }\n.ds-ghost { background: transparent; border-color: transparent; }\n.ds-button:focus-visible { outline: 2px solid var(--hala-focus-ring, #767676); outline-offset: 2px; }\n.ds-session { width: 100%; min-height: 34px; font-weight: 500; }\n.ds-session span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.ds-session:hover:enabled, .ds-session[aria-current='page'] { background: var(--hala-rail-item, #ededed); }\n.ds-session[aria-current='page'] { font-weight: 640; }\n.ds-dot { display: inline-block; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--hala-ok, #356b55); }\n.ds-session .ds-dot { margin-left: auto; background: var(--hala-action-text, #171717); }\n.ds-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }\n.ds-rail { padding: 8px 12px 12px; background: var(--hala-rail, #f9f9f9); } .ds-session { justify-content: flex-start; text-align: left; }\n.ds-workspace { display: grid; padding: 8px 9px; font-size: 14px; } .ds-workspace span { font-size: 11px; color: var(--hala-muted, #626262); }"
     },
     {
       "name": "任务输入框",
       "kind": "custom",
       "refersTo": "composer",
-      "description": "细线分隔任务输入区与底部操作。长文本可撑高输入区，灰色发送按钮表示暂不可发送。",
-      "html": "<div class=\"ds-preview\"><div class=\"ds-composer\"><textarea class=\"ds-textarea\" aria-label=\"任务内容\" rows=\"1\" placeholder=\"描述一个任务，或继续追问…\"></textarea><div class=\"ds-composer-foot\"><span class=\"ds-mode\"><svg aria-hidden=\"true\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m4 17 6-6-6-6\"/><path d=\"M12 19h8\"/></svg><span>本地测试模式</span></span><div class=\"ds-composer-actions\"><small><kbd>Enter</kbd> 发送</small><button type=\"button\" class=\"ds-button ds-primary ds-send\" aria-label=\"发送任务\" disabled><span>发送</span><svg aria-hidden=\"true\" width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m5 12 7-7 7 7\"/><path d=\"M12 19V5\"/></svg></button></div></div></div></div>",
-      "css": ".ds-preview { color: var(--hala-text, #202027); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 6px 11px; color: var(--hala-text, #202027); background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-border, #e8e8ee); border-radius: var(--hala-radius, 8px); font: 550 13px/1.4 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); cursor: pointer; }\n.ds-button:hover:enabled { background: var(--hala-inset, #f0f0f3); }\n.ds-button:disabled { opacity: 0.55; cursor: default; }\n.ds-primary { background: var(--hala-action-bg, #874efe); border-color: transparent; color: var(--hala-action-fg, #fff); }\n.ds-primary:hover:enabled { background: color-mix(in oklab, var(--hala-action-bg, #874efe) 90%, black); }\n.ds-button:focus-visible { outline: 2px solid var(--hala-focus-ring, #7c3aed); outline-offset: 2px; }\n.ds-icon { width: 36px; height: 36px; padding: 0; flex: none; }\n.ds-input, .ds-textarea { font: inherit; color: var(--hala-text, #202027); background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-outline, #d5d5df); border-radius: var(--hala-radius, 8px); padding: 8px 10px; min-width: 0; }\n.ds-composer { padding: 0; background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-outline, #d5d5df); border-radius: var(--hala-composer-radius, 22px); }\n.ds-composer:focus-within { border-color: var(--hala-focus-ring, #7c3aed); }\n.ds-composer .ds-textarea { display: block; width: 100%; min-height: 75px; max-height: min(11rem, 28dvh); padding: 13px 15px 9px; resize: none; field-sizing: content; border: 0; border-radius: 0; background: transparent; font-size: 15px; line-height: 1.6; }\n.ds-composer .ds-textarea:focus-visible { outline: none; }\n.ds-composer .ds-textarea::placeholder { color: var(--hala-muted, #5c5e6c); opacity: 1; }\n.ds-composer-foot, .ds-mode, .ds-composer-actions { display: flex; align-items: center; gap: 8px; }\n.ds-composer-foot { padding: 5px 8px 5px 9px; border-top: 1px solid var(--hala-border, #e8e8ee); border-radius: 0 0 calc(var(--hala-composer-radius, 22px) - 1px) calc(var(--hala-composer-radius, 22px) - 1px); background: var(--hala-sheet, #f8f8fa); color: var(--hala-muted, #5c5e6c); font-size: 12px; }\n.ds-mode { min-width: 0; padding-inline: 4px; }\n.ds-composer-actions { flex-shrink: 0; gap: 10px; margin-left: auto; }\n.ds-composer-actions small { font-size: 11px; }\n.ds-composer-actions kbd { color: var(--hala-muted, #5c5e6c); font: 11px var(--hala-mono, 'SFMono-Regular', Consolas, ui-monospace, monospace); }\n.ds-send { min-height: 34px; gap: 5px; padding-inline: 11px; border-radius: var(--hala-action-radius, 12px); }\n.ds-send:disabled { opacity: 1; color: var(--hala-muted, #5c5e6c); background: var(--hala-inset, #f0f0f3); }\n.ds-textarea { box-sizing: border-box; } @media (max-width: 719px) { .ds-composer-actions small { display: none; } .ds-composer .ds-textarea { font-size: 16px; } .ds-send { width: 42px; height: 42px; padding: 0; } .ds-send > span { display: none; } }"
+      "description": "模型控制和圆形发送按钮共用一个输入表面，长文本可撑高输入区域。",
+      "html": "<div class=\"ds-preview\"><div class=\"ds-composer\"><textarea class=\"ds-textarea\" aria-label=\"任务内容\" rows=\"1\" placeholder=\"描述一个任务，或继续追问…\"></textarea><div class=\"ds-composer-foot\"><span class=\"ds-mode\"><svg aria-hidden=\"true\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m4 17 6-6-6-6\"/><path d=\"M12 19h8\"/></svg><span>本地测试模式</span></span><div class=\"ds-composer-actions\"><button type=\"button\" class=\"ds-button ds-primary ds-send\" aria-label=\"发送任务\" disabled><svg aria-hidden=\"true\" width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m5 12 7-7 7 7\"/><path d=\"M12 19V5\"/></svg></button></div></div></div></div>",
+      "css": ".ds-preview { color: var(--hala-text, #171717); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 6px 11px; color: var(--hala-text, #171717); background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-border, #e9e9e9); border-radius: var(--hala-radius, 8px); font: 550 13px/1.4 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); cursor: pointer; }\n.ds-button:hover:enabled { background: var(--hala-inset, #f4f4f4); }\n.ds-button:disabled { opacity: 0.55; cursor: default; }\n.ds-primary { background: var(--hala-action-bg, #171717); border-color: transparent; color: var(--hala-action-fg, #fff); }\n.ds-primary:hover:enabled { background: color-mix(in oklab, var(--hala-action-bg, #171717) 90%, black); }\n.ds-button:focus-visible { outline: 2px solid var(--hala-focus-ring, #767676); outline-offset: 2px; }\n.ds-icon { width: 36px; height: 36px; padding: 0; flex: none; }\n.ds-input, .ds-textarea { font: inherit; color: var(--hala-text, #171717); background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-outline, #dedede); border-radius: var(--hala-radius, 8px); padding: 8px 10px; min-width: 0; }\n.ds-composer { padding: 0; background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-outline, #dedede); border-radius: var(--hala-composer-radius, 28px); box-shadow: var(--hala-composer-shadow, 0 3px 10px #0000000d); }\n.ds-composer:focus-within { border-color: var(--hala-focus-ring, #767676); }\n.ds-composer .ds-textarea { display: block; width: 100%; min-height: 55px; max-height: min(11rem, 28dvh); padding: 15px 18px 8px; resize: none; field-sizing: content; border: 0; border-radius: 0; background: transparent; font-size: 15px; line-height: 1.6; }\n.ds-composer .ds-textarea:focus-visible { outline: none; }\n.ds-composer .ds-textarea::placeholder { color: var(--hala-muted, #626262); opacity: 1; }\n.ds-composer-foot, .ds-mode, .ds-composer-actions { display: flex; align-items: center; gap: 8px; }\n.ds-composer-foot { padding: 0 9px 8px 10px; color: var(--hala-muted, #626262); font-size: 12px; }\n.ds-mode { min-width: 0; padding-inline: 4px; }\n.ds-composer-actions { flex-shrink: 0; gap: 10px; margin-left: auto; }\n.ds-send { width: 36px; height: 36px; padding: 0; border-radius: 50%; }\n.ds-send:disabled { opacity: 1; color: var(--hala-action-fg, #fff); background: var(--hala-muted, #626262); }\n.ds-textarea { box-sizing: border-box; } @media (max-width: 719px) { .ds-composer .ds-textarea { font-size: 16px; } .ds-send { width: 42px; height: 42px; padding: 0; } }"
     },
     {
       "name": "工具调用与原始返回值",
@@ -398,21 +410,21 @@
       "refersTo": "tool-result",
       "description": "折叠行显示工具名与运行状态，展开可查看参数和返回值。",
       "html": "<div class=\"ds-preview\"><details class=\"ds-tool\" open><summary class=\"ds-tool-trigger\"><svg aria-hidden=\"true\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m4 17 6-6-6-6\"/><path d=\"M12 19h8\"/></svg><code>read_file</code><span>完成</span><svg aria-hidden=\"true\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg></summary><div class=\"ds-tool-body\"><b>参数</b><pre>{\n  \"path\": \"README.md\"\n}</pre><b>返回值</b><pre># Hala\n\n本地智能体工作台</pre></div></details></div>",
-      "css": ".ds-preview { color: var(--hala-text, #202027); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-tool { background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-border, #e8e8ee); border-radius: var(--hala-radius, 8px); }\n.ds-tool-trigger { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 38px; padding: 7px 9px; border: 0; border-radius: var(--hala-radius, 8px); background: transparent; color: var(--hala-text, #202027); text-align: left; }\n.ds-tool-trigger:hover { background: var(--hala-inset, #f0f0f3); }\n.ds-tool-trigger:focus-visible, .ds-tool-body pre:focus-visible { outline: 2px solid var(--hala-focus-ring, #7c3aed); outline-offset: 2px; }\n.ds-tool-trigger code { font: 600 12px/1.35 var(--hala-mono, 'SFMono-Regular', Consolas, ui-monospace, monospace); }\n.ds-tool-trigger code { overflow: hidden; text-overflow: ellipsis; }\n.ds-tool-trigger > span { flex-shrink: 0; margin-left: auto; font-size: 11px; }\n.ds-tool-trigger > :last-child { color: var(--hala-muted, #5c5e6c); }\n.ds-tool[open] .ds-tool-trigger > :last-child { transform: rotate(180deg); }\n.ds-tool-body { padding: 4px 9px 10px; }\n.ds-tool-body b { color: var(--hala-muted, #5c5e6c); font-size: 12px; font-weight: 600; }\n.ds-tool-body pre { max-height: 300px; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; margin: 3px 0 7px; padding: 9px; border-radius: 6px; background: var(--hala-sheet, #f8f8fa); font: 12px/1.55 var(--hala-mono, 'SFMono-Regular', Consolas, ui-monospace, monospace); }\n.ds-tool-trigger { box-sizing: border-box; list-style: none; cursor: pointer; } .ds-tool-trigger::-webkit-details-marker { display: none; } .ds-tool-trigger > svg { flex-shrink: 0; }"
+      "css": ".ds-preview { color: var(--hala-text, #171717); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-tool { background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-border, #e9e9e9); border-radius: var(--hala-radius, 8px); }\n.ds-tool-trigger { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 38px; padding: 7px 9px; border: 0; border-radius: var(--hala-radius, 8px); background: transparent; color: var(--hala-text, #171717); text-align: left; }\n.ds-tool-trigger:hover { background: var(--hala-inset, #f4f4f4); }\n.ds-tool-trigger:focus-visible, .ds-tool-body pre:focus-visible { outline: 2px solid var(--hala-focus-ring, #767676); outline-offset: 2px; }\n.ds-tool-trigger code { font: 600 12px/1.35 var(--hala-mono, 'SFMono-Regular', Consolas, ui-monospace, monospace); }\n.ds-tool-trigger code { overflow: hidden; text-overflow: ellipsis; }\n.ds-tool-trigger > span { flex-shrink: 0; margin-left: auto; font-size: 11px; }\n.ds-tool-trigger > :last-child { color: var(--hala-muted, #626262); }\n.ds-tool[open] .ds-tool-trigger > :last-child { transform: rotate(180deg); }\n.ds-tool-body { padding: 4px 9px 10px; }\n.ds-tool-body b { color: var(--hala-muted, #626262); font-size: 12px; font-weight: 600; }\n.ds-tool-body pre { max-height: 300px; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; margin: 3px 0 7px; padding: 9px; border-radius: 6px; background: var(--hala-sheet, #f9f9f9); font: 12px/1.55 var(--hala-mono, 'SFMono-Regular', Consolas, ui-monospace, monospace); }\n.ds-tool-trigger { box-sizing: border-box; list-style: none; cursor: pointer; } .ds-tool-trigger::-webkit-details-marker { display: none; } .ds-tool-trigger > svg { flex-shrink: 0; }"
     }
   ],
   "narrative": {
     "northStar": "Hala 本地工作台",
-    "overview": "对话是阅读和输入的主工作面。工作区与会话集中在左侧，起始页的标题、输入框与示例共用左边线。浅色使用白色与中性灰，深色使用石墨灰。Hala 果标出现在导航和回答署名中，紫色标记主要操作与当前状态。",
+    "overview": "首页采用 Codex Cloud 的居中任务布局。标题下方依次是输入框、示例和会话记录。进入会话后，记录居中滚动，后续输入固定在底部。",
     "keyCharacteristics": [
-      "中性灰表面与紫色主操作。",
+      "中性灰表面与对比鲜明的圆形发送按钮。",
       "回答前显示工具摘要，原始执行记录按需展开。",
       "同一套组件可在独立的浅色或深色主题作用域内使用。"
     ],
     "rules": [
       {
         "name": "The Theme Scope Rule",
-        "body": "组件、对话框与提示浮层继承所属 `ThemeScope` 的 `--hala-*` 变量。主按钮在两种主题中共用紫底与白字。深色主题使用更浅的强调文字和焦点描边。",
+        "body": "组件、对话框与提示浮层继承所属 ThemeScope 的主题变量。发送和停止按钮在深色主题使用亮底深字。",
         "section": "colors"
       },
       {

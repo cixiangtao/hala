@@ -51,7 +51,7 @@ export function SettingsButton(props: Pick<ComponentProps<typeof Button>, 'onCli
       aria-haspopup="dialog"
     >
       <Settings data-icon="inline-start" aria-hidden="true" />
-      {t('settings')}
+      <span>{t('settings')}</span>
     </Button>
   )
 }

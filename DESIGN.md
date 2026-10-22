@@ -2,29 +2,29 @@
 name: Hala
 description: 可逐步查看智能体工具调用的本地工作台
 colors:
-  action-bg: '#874efe'
+  action-bg: '#171717'
   action-fg: '#fff'
-  action-text: '#6d28d9'
-  action-tint: '#ede9fe'
-  focus-ring: '#7c3aed'
-  canvas: '#fafafa'
+  action-text: '#171717'
+  action-tint: '#ededed'
+  focus-ring: '#767676'
+  canvas: '#ffffff'
   surface: '#ffffff'
-  sheet: '#f8f8fa'
-  inset: '#f0f0f3'
-  rail: '#f1f1f4'
-  rail-item: '#e7e7ec'
-  text: '#202027'
-  muted: '#5c5e6c'
-  border: '#e8e8ee'
-  outline: '#d5d5df'
-  overlay: '#18181e66'
-  scroll: '#b0b1bf'
+  sheet: '#f9f9f9'
+  inset: '#f4f4f4'
+  rail: '#f9f9f9'
+  rail-item: '#ededed'
+  text: '#171717'
+  muted: '#626262'
+  border: '#e9e9e9'
+  outline: '#dedede'
+  overlay: '#00000066'
+  scroll: '#b6b6b6'
   error: '#a02f42'
   ok: '#356b55'
 typography:
   heading:
-    fontSize: '36px'
-    fontWeight: 690
+    fontSize: '32px'
+    fontWeight: 550
     lineHeight: 1.24
     letterSpacing: '-0.028em'
   heading-mobile:
@@ -58,9 +58,9 @@ rounded:
   control: '8px'
   card: '16px'
   dialog: '20px'
-  composer: '22px'
+  composer: '28px'
+  circle: '50%'
   inset: '6px'
-  composer-action: '12px'
   user-bubble: '16px'
   inline-code: '4px'
 spacing:
@@ -107,6 +107,12 @@ components:
     textColor: '{colors.text}'
     rounded: '{rounded.composer}'
     padding: '0'
+  composer-send:
+    backgroundColor: '{colors.action-bg}'
+    textColor: '{colors.action-fg}'
+    rounded: '{rounded.circle}'
+    width: '36px'
+    height: '36px'
   tool-result:
     backgroundColor: '{colors.sheet}'
     textColor: '{colors.text}'
@@ -121,13 +127,13 @@ components:
 
 **Creative North Star: "Hala 本地工作台"**
 
-对话是阅读和输入的主工作面。工作区和会话集中在左侧，起始页的标题、输入框与示例共用一条左边线。浅色使用白色与中性灰，深色使用石墨灰。紫色标记主要操作和当前选择。
+首页采用 Codex Cloud 的居中任务布局。标题下方依次是输入框、示例和会话记录。进入会话后，记录居中滚动，后续输入固定在底部。
 
-Hala 果标由六块紫色果瓣构成，出现在导航和回答署名。界面使用线形图标及简短文字标明操作。
+Hala 果标由六块紫色果瓣构成，出现在顶栏与会话导航抽屉。界面使用线形图标和中性配色。
 
 **Key Characteristics:**
 
-- 中性灰表面与紫色主操作。
+- 中性灰表面与对比鲜明的圆形发送按钮。
 - 回答前显示工具摘要，原始执行记录按需展开。
 - 同一套组件可在独立的浅色或深色主题作用域内使用。
 
@@ -135,40 +141,40 @@ Hala 果标由六块紫色果瓣构成，出现在导航和回答署名。界面
 
 ### Primary
 
-- `action-bg` 固定为 `#874EFE`，用于发送、停止和运行中色点。`action-text` 用于链接与选中状态的文字，`action-tint` 用于选中背景和文本选区。
+- `action-bg` 在浅色为近黑，在深色为近白，用于发送、停止和运行中色点。`action-text` 用于链接与选中状态的文字，`action-tint` 用于选中背景和文本选区。
 - 键盘焦点使用 `focus-ring`。独立控件为 2 px 外描边，组合输入框改用外框变色。
 
 ### Neutral
 
 - `canvas` 用于工作台顶栏和对话底面，`surface` 用于输入框和工具卡，`rail` 与 `sheet` 分别用于会话导航和运行详情。
-- `inset` 用于用户气泡、行内代码和普通按钮悬停，`rail-item` 用于会话列表的悬停态。输入框的底部工具栏沿用 `sheet`。
+- `inset` 用于用户气泡、快速任务卡、行内代码和普通按钮悬停，`rail-item` 用于会话列表的悬停态。输入区和工具栏共用一个表面。
 - `text` 和 `muted` 区分主内容与辅助文字。区域主要靠底色区分，分隔线和浮层边缘用低对比度的 `border`，字段边界用稍清晰的 `outline`。
-- 运行中、完成、失败和停止分别使用紫色、`ok`、`error` 和 `muted`，色点伴随状态文字。
+- 运行中、完成、失败和停止分别使用 `action-bg`、`ok`、`error` 和 `muted`，色点伴随状态文字。
 
-**The Theme Scope Rule.** 组件、对话框与提示浮层继承所属 `ThemeScope` 的 `--hala-*` 变量。主按钮在两种主题中共用紫底与白字。深色主题使用更浅的强调文字和焦点描边。
+**The Theme Scope Rule.** 组件、对话框与提示浮层继承所属 `ThemeScope` 的 `--hala-*` 变量。发送和停止按钮在深色主题使用亮底深字。
 
 ## Typography
 
 正文使用包含苹方、Segoe UI 与微软雅黑的无衬线回退栈（15 px，行高 1.55），回答用更宽的行距（1.75）。按钮用 13 px，工作区、模式与运行状态等辅助文字多用 12 px。工具名、参数、返回值和代码使用等宽字体。
 
-起始页标题为 36 px，行高 1.24、字重 690。719 px 及以下收至 28 px。字标为 20 px。顶栏标题、面板小标题和桌面设置输入框用 14 px，手机输入框用 16 px。键盘提示和单项工具状态用 11 px。
+起始页标题为 32 px，行高 1.24、字重 550。719 px 及以下收至 28 px。顶栏字标为 16 px。顶栏标题、面板小标题和桌面设置输入框用 14 px，手机输入框用 16 px。单项工具状态用 11 px。
 
 ## Layout
 
-- 桌面左侧导航显示工作区、会话搜索和会话列表。导航宽 232 px，可通过顶栏收起。在 720–1079 px 宽度下导航宽 216 px。
+- 首页在输入框下方列出可搜索的会话或任务。进入会话后，顶栏按钮按需打开左侧导航。桌面导航宽 244 px，在 720–1079 px 宽度下为 216 px。
 - 1080 px 起，运行详情按需停靠在右侧，宽度为 `min(344px, 31vw)`。低于 1080 px 使用右抽屉。719 px 及以下，会话导航也切换为左抽屉。两侧抽屉宽度为 `min(350px, 89vw)`。
-- 工作台高为 `100dvh`。对话列宽上限为 46 rem，两侧间距随可用宽度变化（`clamp(16px, 5%, 40px)`）。有消息时记录独立滚动，输入区固定在对话区底部并预留安全区。空会话的标题、输入和示例在对话列上方左对齐，窄屏的示例依次纵向排列。
-- 标准顶栏高 54 px。手机顶栏高 56 px，另计顶部安全区。手机顶栏和抽屉关闭图标的触控区为 44 × 44 px。
+- 工作台高为 `100dvh`。首页和对话列宽上限分别为 52.5 rem 和 48 rem，两侧间距随可用宽度变化（`clamp(16px, 5%, 40px)`）。有消息时记录独立滚动，输入区固定在对话区底部并预留安全区。窄屏的示例纵向排列。
+- 标准顶栏高 52 px。手机顶栏高 56 px，另计顶部安全区。手机设置入口在会话导航抽屉底部。
 
 **The On-Demand Details Rule.** 顶栏打开运行详情，回答前的摘要定位到该轮执行轨迹。切到可用工具时，摘要恢复收起状态。
 
 ## Elevation & Depth
 
-日常界面通过实色层次和细线分区。抽屉通过半透明遮罩与底层区分，关闭栏在长内容滚动时停在抽屉顶部。系统允许动效时，遮罩淡入 160 ms，侧抽屉进入用 190 ms 滑动。
+日常界面通过实色层次和细线分区。输入框用轻阴影标记主动操作区域。抽屉通过半透明遮罩与底层区分，关闭栏在长内容滚动时停在抽屉顶部。系统允许动效时，遮罩淡入 160 ms，侧抽屉进入用 190 ms 滑动。
 
 ## Shapes
 
-任务输入框和居中对话框分别使用 22 px 和 20 px 圆角。卡片、模型浮层和用户气泡使用 16 px，发送与新建会话按钮使用 12 px。列表行和常规控件使用 8 px，工具返回值代码块使用 6 px。两侧抽屉沿视口直边贴合。
+任务输入框和居中对话框分别使用 28 px 和 20 px 圆角。卡片、模型浮层和用户气泡使用 16 px，发送与停止按钮使用正圆。列表行和常规控件使用 8 px，工具返回值代码块使用 6 px。两侧抽屉沿视口直边贴合。
 
 ## Components
 
@@ -178,11 +184,11 @@ Hala 果标由六块紫色果瓣构成，出现在导航和回答署名。界面
 
 ### Input、Textarea 与 Card
 
-共用主题表面。字段用控件圆角和字段描边，卡片用独立的圆角和细分隔线。会话搜索用整体边框表示焦点，当前会话通过浅紫底与字重标记。
+共用主题表面。字段用控件圆角和字段描边，快速任务卡用浅灰底。会话搜索用整体边框表示焦点，当前会话通过中性灰底与字重标记。
 
 ### Composer
 
-在空会话中搭配可直接运行的示例任务。输入字段下方的工具栏用细线分区。模型名称和当前推理档位共用一个入口，浮层用滑块显示所选模型支持的离散档位，并提供模型列表、搜索和自定义 ID。任务文本为空或暂不可发送时，发送键为灰色禁用态。运行时切换到停止按钮。Enter 发送，Shift+Enter 换行，中文输入法组字时由输入法处理 Enter。
+新任务的工作区和模型入口放在输入框底部。模型名称和当前推理档位共用一个入口，浮层用滑块显示所选模型支持的离散档位，并提供模型列表、搜索和自定义 ID。任务文本为空或暂不可发送时，发送键为灰色禁用态。运行时切换到停止按钮。Enter 发送，Shift+Enter 换行，中文输入法组字时由输入法处理 Enter。
 
 发送键旁的上下文图标打开输入预览。空间充足时，图标旁显示估算的窗口占比。浮层先显示输入总量和已知窗口大小，再按系统与任务指令、工具定义、对话历史、历史工具调用与结果以及草稿分项显示。
 

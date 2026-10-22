@@ -67,7 +67,7 @@ export function WorkspacePicker({
       trigger={
         <Button
           className="ha-workspace-trigger"
-          variant="outline"
+          variant="ghost"
           aria-label={t('chooseWorkspaceCurrent', { label })}
           title={current?.directory}
           disabled={disabled}

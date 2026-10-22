@@ -82,6 +82,7 @@ const copy = {
   newWork: ['新建 Work 任务', 'New Work task'],
   newConversation: ['新建会话', 'New conversation'],
   workspace: ['工作区', 'Workspace'],
+  home: ['Hala 首页', 'Hala home'],
   today: ['今天', 'Today'],
   yesterday: ['昨天', 'Yesterday'],
   recent: ['最近 7 天', 'Past 7 days'],

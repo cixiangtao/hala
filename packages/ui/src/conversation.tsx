@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import { defaultLocale, eventText, type Locale, type Mode, type Profile, type Run } from '@hala/protocol'
 import { Markdown } from './markdown.js'
-import { BrandMark, Button, Textarea } from './primitives.js'
+import { Button, Textarea } from './primitives.js'
 import { ToolApprovalCard } from './tool-approval.js'
 
 const defaultCopy = copyFor(defaultLocale)
@@ -32,22 +32,25 @@ export function ConversationPane({
   composer,
   intro,
   suggestions,
+  history,
 }: {
   children?: ReactNode
   composer?: ReactNode
   intro?: ReactNode
   suggestions?: ReactNode
+  history?: ReactNode
 }) {
   return (
     <div className="ha-conversation" data-empty={intro ? true : undefined}>
       <div className="ha-content" hidden={!!intro}>
         {children}
       </div>
-      {(intro || composer || suggestions) && (
+      {(intro || composer || suggestions || history) && (
         <div className="ha-compose-region">
           {intro}
           {composer}
           {suggestions}
+          {history}
         </div>
       )}
     </div>
@@ -64,6 +67,7 @@ export function Composer({
   profile,
   model,
   leadingControl,
+  workspaceControl,
   contextControl,
   placeholder,
   inputRef,
@@ -77,6 +81,7 @@ export function Composer({
   profile?: Profile
   model?: string
   leadingControl?: ReactNode
+  workspaceControl?: ReactNode
   contextControl?: ReactNode
   placeholder?: string
   inputRef?: import('react').Ref<HTMLTextAreaElement>
@@ -109,34 +114,39 @@ export function Composer({
         }}
       />
       <div className="ha-composer-foot">
-        {leadingControl ??
-          (mode && (
-            <span className="ha-mode" title={mode}>
-              <Terminal size={15} />
-              <span>{mode}</span>
-            </span>
-          ))}
+        <div className="ha-composer-controls">
+          {workspaceControl}
+          {leadingControl ??
+            (mode && (
+              <span className="ha-mode" title={mode}>
+                <Terminal size={15} />
+                <span>{mode}</span>
+              </span>
+            ))}
+        </div>
         <div className="ha-composer-actions">
           {contextControl}
-          {!running && (
-            <small>
-              <kbd>Enter</kbd> {t('send')}
-            </small>
-          )}
           {running ? (
-            <Button className="ha-send" aria-label={t('stopRun')} onClick={onCancel}>
-              <span>{t('stop')}</span>
-              <Square data-icon="inline-end" fill="currentColor" aria-hidden="true" />
+            <Button
+              className="ha-send"
+              size="icon"
+              type="button"
+              aria-label={t('stopRun')}
+              title={t('stopRun')}
+              onClick={onCancel}
+            >
+              <Square fill="currentColor" aria-hidden="true" />
             </Button>
           ) : (
             <Button
               className="ha-send"
+              size="icon"
               aria-label={t('sendTask')}
+              title={t('sendTask')}
               type="submit"
               disabled={disabled || !value.trim()}
             >
-              <span>{t('send')}</span>
-              <ArrowUp data-icon="inline-end" aria-hidden="true" />
+              <ArrowUp aria-hidden="true" />
             </Button>
           )}
         </div>
@@ -201,10 +211,6 @@ export function MessageList({
               </div>
             )}
             <div className="ha-response">
-              <div className="ha-answer-label">
-                <BrandMark size={21} />
-                <b>Hala</b>
-              </div>
               <Button
                 className="ha-inspect"
                 variant="ghost"

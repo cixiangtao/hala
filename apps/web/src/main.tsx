@@ -381,47 +381,52 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
   const current = session?.runs.find((r) => r.id === selected) ?? session?.runs.at(-1)
   const blocked = !info || Boolean(sending) || registeringWorkspace || Boolean(id && !session)
   const empty = !id || session?.runs.length === 0
+  const home = !id
   function changeTheme(next: 'light' | 'dark') {
     localStorage.setItem('hala.theme', next)
     setTheme(next)
+  }
+  function newSession() {
+    setDraftWorkspaces((previous) => ({ ...previous, [mode]: undefined }))
+    navigate({ mode, id: null })
+    void refreshList()
+  }
+  const openSettings = (event: React.MouseEvent<HTMLButtonElement>) => {
+    settingsButton.current = event.currentTarget
+    setNav(false)
+    setSettings('general')
+  }
+  const sessionListProps = {
+    mode,
+    items: items
+      .filter((item) => sessionMode(item) === mode)
+      .map((item) => (item.id === id && last ? { ...item, status: last.status } : item)),
+    workspaces: info?.workspaces,
+    defaultWorkspaceId: info?.defaultWorkspaceId,
+    selected: id ?? undefined,
+    onSelect: (target: string) => {
+      if (target !== id) navigate({ mode, id: target })
+      else setNav(false)
+    },
   }
   const nav = (
     <Navigation
       mode={mode}
       workspace={workspaceName}
       workspacePath={boundWorkspace?.directory}
-      onNew={() => {
-        setDraftWorkspaces((previous) => ({ ...previous, [mode]: undefined }))
-        navigate({ mode, id: null })
-      }}
-      footer={
-        <SettingsButton
-          ref={settingsButton}
-          onClick={() => {
-            setNav(false)
-            setSettings('general')
-          }}
-        />
-      }
+      onNew={newSession}
+      footer={<SettingsButton onClick={openSettings} />}
     >
-      <SessionList
-        key={mode}
-        mode={mode}
-        items={items.filter((item) => sessionMode(item) === mode)}
-        workspaces={info?.workspaces}
-        defaultWorkspaceId={info?.defaultWorkspaceId}
-        selected={id ?? undefined}
-        onSelect={(target) => {
-          if (target !== id) navigate({ mode, id: target })
-          else setNav(false)
-        }}
-      />
+      <SessionList key={mode} {...sessionListProps} />
     </Navigation>
   )
   return (
     <ThemeScope theme={theme}>
       <SplitLayout
         navigation={nav}
+        home={home}
+        onHome={newSession}
+        actions={<SettingsButton onClick={openSettings} />}
         modeSwitch={
           <ModeSwitch mode={mode} workEnabled={!info || Boolean(info.workTools)} onChange={switchMode} />
         }
@@ -442,13 +447,7 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
         }
         workspace={workspaceName}
         workspacePath={boundWorkspace?.directory}
-        title={
-          mode === 'work'
-            ? id
-              ? t('workTask')
-              : t('newTask')
-            : (session?.runs[0]?.prompt ?? (empty ? t('newConversation') : t('conversation')))
-        }
+        title={session?.runs[0]?.prompt ?? t(mode === 'work' ? 'workTask' : 'conversation')}
         navOpen={navOpen}
         onNavChange={setNav}
         navigationToggleRef={navigationToggle}
@@ -461,26 +460,7 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
         )}
         <ConversationPane
           intro={
-            empty ? (
-              <ConversationStart
-                mode={mode}
-                workspace={workspaceName ?? info?.workspace}
-                workspacePicker={
-                  !id && info?.defaultWorkspaceId && info.workspaces && draftWorkspaceId ? (
-                    <WorkspacePicker
-                      key={mode}
-                      defaultId={info.defaultWorkspaceId}
-                      value={draftWorkspaceId}
-                      workspaces={info.workspaces}
-                      managedDefault={info.managedWorkspaces}
-                      disabled={Boolean(sending)}
-                      onPick={pickWorkspace}
-                      onChange={selectWorkspace}
-                    />
-                  ) : undefined
-                }
-              />
-            ) : undefined
+            empty ? <ConversationStart mode={mode} workspace={home ? undefined : workspaceName} /> : undefined
           }
           suggestions={
             empty && mode === 'chat' ? (
@@ -491,6 +471,7 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
               />
             ) : undefined
           }
+          history={home ? <SessionList key={mode} {...sessionListProps} presentation="queue" /> : undefined}
           composer={
             <Composer
               inputRef={composerInput}
@@ -498,6 +479,20 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
               placeholder={inWorkTask ? t('workFollowUp') : mode === 'work' ? t('workPrompt') : undefined}
               onChange={setDraft}
               disabled={blocked}
+              workspaceControl={
+                home && info?.defaultWorkspaceId && info.workspaces && draftWorkspaceId ? (
+                  <WorkspacePicker
+                    key={mode}
+                    defaultId={info.defaultWorkspaceId}
+                    value={draftWorkspaceId}
+                    workspaces={info.workspaces}
+                    managedDefault={info.managedWorkspaces}
+                    disabled={Boolean(sending)}
+                    onPick={pickWorkspace}
+                    onChange={selectWorkspace}
+                  />
+                ) : undefined
+              }
               contextControl={<ContextPreview state={context.state} onRetry={context.retry} />}
               leadingControl={
                 <ModelPicker

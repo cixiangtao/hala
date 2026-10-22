@@ -40,7 +40,7 @@ export function Navigation({
         <b>Hala</b>
       </div>
       <div className="ha-nav-body">
-        <Button className="ha-new" variant="outline" onClick={onNew}>
+        <Button className="ha-new" variant="ghost" onClick={onNew}>
           <SquarePen data-icon="inline-start" />
           {mode === 'work' ? t('newWork') : t('newConversation')}
         </Button>
@@ -110,6 +110,7 @@ export function SessionList({
   mode = 'chat',
   workspaces,
   defaultWorkspaceId,
+  presentation = 'sidebar',
 }: {
   items: SessionSummary[]
   selected?: string
@@ -117,6 +118,7 @@ export function SessionList({
   mode?: Mode
   workspaces?: Workspace[]
   defaultWorkspaceId?: string
+  presentation?: 'sidebar' | 'queue'
 }) {
   const { t } = useLocale()
   const [searchLabel, listLabel, emptyLabel] =
@@ -128,18 +130,20 @@ export function SessionList({
   const filtered = items.filter((item) => item.title.toLowerCase().includes(filter))
   const groups = recordGroups(t, filtered, workspaces, defaultWorkspaceId)
   return (
-    <div className="ha-session-list">
-      <div className="ha-search">
-        <Search size={15} />
-        <Input
-          type="search"
-          aria-label={searchLabel}
-          placeholder={searchLabel}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+    <div className="ha-session-list" data-presentation={presentation}>
+      <div className="ha-session-header">
+        <h2>{listLabel}</h2>
+        <div className="ha-search">
+          <Search size={15} aria-hidden="true" />
+          <Input
+            type="search"
+            aria-label={searchLabel}
+            placeholder={searchLabel}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
       </div>
-      <h2>{listLabel}</h2>
       <nav aria-label={listLabel}>
         {groups.map((group) => (
           <div className="ha-history-group" key={group.key}>
@@ -213,6 +217,8 @@ export function SplitLayout({
   navigation,
   modeSwitch,
   actions,
+  home = false,
+  onHome,
   detail,
   children,
   workspace,
@@ -228,6 +234,8 @@ export function SplitLayout({
   navigation: ReactNode
   modeSwitch?: ReactNode
   actions?: ReactNode
+  home?: boolean
+  onHome?: () => void
   detail: ReactNode
   children: ReactNode
   workspace?: string
@@ -243,16 +251,20 @@ export function SplitLayout({
   const { t } = useLocale()
   const mobile = useMediaQuery('(max-width: 719px)')
   const dockDetails = useMediaQuery('(min-width: 1080px)')
-  const [navCollapsed, setNavCollapsed] = useState(false)
-  const collapsed = mobile || navCollapsed
+  const [navCollapsed, setNavCollapsed] = useState(true)
+  const collapsed = mobile || home || navCollapsed
   const navLabel = navCollapsed ? t('openNavigation') : t('closeNavigation')
   const detailLabel = detailOpen ? t('closeRunDetails') : t('openRunDetails')
   const detailId = useId()
   const navId = useId()
 
   return (
-    <div className="ha-layout" data-navigation={collapsed ? 'hidden' : undefined}>
-      {!mobile && (
+    <div
+      className="ha-layout"
+      data-home={home || undefined}
+      data-navigation={collapsed ? 'hidden' : undefined}
+    >
+      {!mobile && !home && (
         <aside
           id={navId}
           className="ha-desktop-nav"
@@ -279,33 +291,42 @@ export function SplitLayout({
             {navigation}
           </Dialog>
         ) : (
-          <Tooltip label={navLabel}>
-            <IconButton
-              ref={navigationToggleRef}
-              label={navLabel}
-              variant="ghost"
-              aria-expanded={!navCollapsed}
-              aria-controls={navId}
-              onClick={() => setNavCollapsed(!navCollapsed)}
-            >
-              {navCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
-            </IconButton>
-          </Tooltip>
+          !home && (
+            <Tooltip label={navLabel}>
+              <IconButton
+                ref={navigationToggleRef}
+                label={navLabel}
+                variant="ghost"
+                aria-expanded={!navCollapsed}
+                aria-controls={navId}
+                onClick={() => setNavCollapsed(!navCollapsed)}
+              >
+                {navCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+              </IconButton>
+            </Tooltip>
+          )
         )}
-        {modeSwitch}
+        {onHome && (
+          <Button className="ha-home-link" variant="ghost" aria-label={t('home')} onClick={onHome}>
+            <BrandMark size={23} />
+            <span>Hala</span>
+          </Button>
+        )}
         <div className="ha-bar-context">
-          {collapsed && workspace && (
+          {!home && workspace && (
             <span className="ha-workspace" title={workspacePath ?? t('workspaceName', { workspace })}>
               <Folder size={13} aria-hidden="true" />
               <span>{workspace}</span>
               <ChevronRight size={12} aria-hidden="true" />
             </span>
           )}
-          <p className="ha-bar-title" title={title}>
-            {title}
-          </p>
+          {!home && (
+            <p className="ha-bar-title" title={title}>
+              {title}
+            </p>
+          )}
         </div>
-        {actions}
+        {modeSwitch}
         {dockDetails ? (
           <Button
             className="ha-detail-toggle"
@@ -334,6 +355,7 @@ export function SplitLayout({
             {detail}
           </Dialog>
         )}
+        {actions}
       </header>
       <main className="ha-main">{children}</main>
       {dockDetails && detailOpen && (
