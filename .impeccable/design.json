@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-09T08:27:00.643Z",
+  "generatedAt": "2026-12-09T08:46:13.172Z",
   "title": "Hala 设计系统",
   "extensions": {
     "colorMeta": {
@@ -415,7 +415,7 @@
   ],
   "narrative": {
     "northStar": "Hala 本地工作台",
-    "overview": "首页采用 Codex Cloud 的居中任务布局。标题下方依次是输入框、示例和会话记录。进入会话后，记录居中滚动，后续输入固定在底部。",
+    "overview": "首页采用 Codex Cloud 的居中任务布局。标题下方依次是输入框、示例和会话记录。桌面会话页默认展开历史导航，记录居中滚动，后续输入固定在底部。",
     "keyCharacteristics": [
       "中性灰表面与对比鲜明的圆形发送按钮。",
       "回答前显示工具摘要，原始执行记录按需展开。",

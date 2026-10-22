@@ -251,7 +251,7 @@ export function SplitLayout({
   const { t } = useLocale()
   const mobile = useMediaQuery('(max-width: 719px)')
   const dockDetails = useMediaQuery('(min-width: 1080px)')
-  const [navCollapsed, setNavCollapsed] = useState(true)
+  const [navCollapsed, setNavCollapsed] = useState(false)
   const collapsed = mobile || home || navCollapsed
   const navLabel = navCollapsed ? t('openNavigation') : t('closeNavigation')
   const detailLabel = detailOpen ? t('closeRunDetails') : t('openRunDetails')

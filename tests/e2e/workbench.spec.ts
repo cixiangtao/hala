@@ -309,7 +309,6 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
     data: { ...direct, workspaceId: runtime.workspaces!.defaultId },
   })
   expect(conflict.status()).toBe(409)
-  await page.getByRole('button', { name: '打开会话导航' }).click()
   await expect(
     page.getByRole('navigation', { name: '任务记录' }).getByRole('heading', { name: '项目甲' }),
   ).toBeVisible()
@@ -455,7 +454,6 @@ test.concurrent('默认 Chat 创建独立工作目录并在刷新后显示原路
   expect(path.endsWith('/' + id)).toBe(true)
   await expect.poll(() => runtime.sessions.get(id)?.runs[0]?.status).toBe('answer')
   await page.reload()
-  await page.getByRole('button', { name: '打开会话导航' }).click()
   await expect(page.locator('.ha-nav-workspace')).toHaveAttribute('title', path)
   await expect(
     page.getByRole('navigation', { name: '会话记录' }).getByRole('heading', { name: '今天' }),
@@ -484,7 +482,6 @@ test.concurrent('运行、回看、切换会话及刷新', async ({ page }) => {
   await page.getByRole('button', { name: '查看启动方式' }).click()
   await expect(page.locator('main').getByText('node index.mjs', { exact: true })).toBeVisible()
   await expect(workspacePicker).toHaveCount(0)
-  await page.getByRole('button', { name: '打开会话导航' }).click()
   await expect(
     page.getByRole('navigation', { name: '会话记录' }).getByRole('heading', { name: '今天' }),
   ).toBeVisible()
