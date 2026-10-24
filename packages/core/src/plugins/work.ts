@@ -29,9 +29,9 @@ export function workTools(directory: string, tools: ToolService): ToolService {
           path: args.path,
         }
     },
-    async execute(call, signal, reportChange) {
+    async execute(call, signal, reportChange, reportImages) {
       const tool = documentTool(call.name)
-      if (!tool) return tools.execute(call, signal, reportChange)
+      if (!tool) return tools.execute(call, signal, reportChange, reportImages)
       if ((await realpath(directory).catch(() => undefined)) !== directory)
         throw new LocalizedError({ code: 'WORKSPACE_DIRECTORY_UNAVAILABLE' })
       return tool.execute(directory, call.args, signal, reportChange)

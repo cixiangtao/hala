@@ -36,7 +36,13 @@ function clientFor(apiKey: string, timeout: number, transport?: Transport) {
 }
 
 function serialize(message: Message): ChatCompletionMessageParam {
-  if (message.role === 'tool') return { role: 'tool', tool_call_id: message.id, content: message.text }
+  if (message.role === 'tool') {
+    const { id, text, images } = message
+    const content = images?.length
+      ? `${text}\n[Tool images require a Responses model in Hala, such as GPT-6.2.]`
+      : text
+    return { role: 'tool', tool_call_id: id, content }
+  }
   if (message.role === 'request')
     return {
       role: 'assistant',

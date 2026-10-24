@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createRuntime, type ModelService } from '@hala/core'
 import { mcpPlugin } from '@hala/plugin-mcp'
+import { openAIPlugin } from '@hala/plugin-openai'
 import { skillsPlugin } from '@hala/plugin-skills'
 import { expect, test } from 'vitest'
 
@@ -103,6 +104,110 @@ for await (const line of input) {
   } finally {
     await rm(directory, { recursive: true, force: true })
   }
+})
+
+test('Work 将批准的 MCP 截图传给 Responses，并且后续轮次只回放文字', async (context) => {
+  const directory = await mkdtemp(join(tmpdir(), 'hala-mcp-image-'))
+  const script = join(directory, 'driver.mjs')
+  const config = join(directory, 'mcp.json')
+  const image = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+WkZsAAAAASUVORK5CYII='
+  const tool = 'get_window_state'
+  const responses: unknown[][] = []
+  await writeFile(
+    script,
+    `import { createInterface } from 'node:readline'
+for await (const line of createInterface({ input: process.stdin })) {
+  const { id, method, params } = JSON.parse(line)
+  if (id === undefined) continue
+  const result = {
+    initialize: {
+      protocolVersion: params?.protocolVersion, capabilities: { tools: {} },
+      serverInfo: { name: 'cua-driver-fixture', version: '1' },
+    },
+    'tools/list': { tools: [{ name: '${tool}', inputSchema: { type: 'object' } }] },
+    'tools/call': {
+      content: [{ type: 'text', text: 'Calculator snapshot' },
+        { type: 'image', mimeType: 'image/png', data: '${image}' },
+        { type: 'image', mimeType: 'image/svg+xml', data: 'PHN2Zy8+' }],
+      structuredContent: { window_id: 17 },
+    },
+  }[method]
+  console.log(JSON.stringify({ id, jsonrpc: '2.0', result }))
+}`,
+  )
+  await writeFile(
+    config,
+    JSON.stringify({
+      mcpServers: { 'cua-driver': { command: process.execPath, args: [script], modes: ['work'] } },
+    }),
+  )
+  const runtime = await createRuntime({
+    directory,
+    database: ':memory:',
+    profile: 'model',
+    toolApprovals: true,
+    plugins: {
+      toolProvider: mcpPlugin(config),
+      modelProvider: openAIPlugin(() => ({ apiKey: 'fixture', defaultModel: 'gpt-6.2-astra' }), {
+        async fetch(_url, init) {
+          const body = init?.body
+          assert.ok(typeof body === 'string')
+          const { input } = JSON.parse(body) as { input: unknown[] }
+          responses.push(input)
+          const call = {
+            type: 'function_call',
+            call_id: 'calculator-window',
+            name: 'mcp_call_tool',
+            arguments: JSON.stringify({ server: 'cua-driver', tool, arguments: { window_id: 17 } }),
+          }
+          const answer = {
+            type: 'message',
+            role: 'assistant',
+            phase: 'final_answer',
+            content: [{ type: 'output_text', text: '已读取窗口。' }],
+          }
+          return Response.json({ status: 'completed', output: [responses.length === 1 ? call : answer] })
+        },
+      }),
+    },
+  })
+  context.onTestFinished(async () => {
+    await runtime.close()
+    await rm(directory, { recursive: true, force: true })
+  })
+  const taskId = crypto.randomUUID()
+  const job = runtime.createWork({ taskId, prompt: '读取计算器的截图' })
+  const runs = () => runtime.sessions.get(taskId)!.runs
+  const approval = () => runs()[0].events.find((event) => event.kind === 'approval')?.approval
+  await expect.poll(approval).toBeDefined()
+  assert.equal(responses.length, 1)
+  assert.deepEqual(approval()?.target, { kind: 'mcp', server: 'cua-driver', tool })
+  assert.equal(runtime.decideApproval(taskId, approval()!.id, true), true)
+  await job.done
+
+  const result = runs()[0].events.find(({ kind }) => kind === 'result')!
+  assert.equal(runs()[0].status, 'answer')
+  assert.match(result.text, /MCP 返回图片：1/)
+  assert.match(result.text, /MCP 跳过图片：1/)
+  assert.match(result.text, /Calculator snapshot\n\{"window_id":17\}/)
+  assert.ok(!JSON.stringify(runs()).includes(image))
+  assert.deepEqual(responses[1].at(-1), {
+    type: 'function_call_output',
+    call_id: 'calculator-window',
+    output: [
+      { type: 'input_text', text: result.text },
+      { type: 'input_image', detail: 'high', image_url: `data:image/png;base64,${image}` },
+    ],
+  })
+
+  await runtime.start(taskId, '总结刚才读取的内容').done
+  assert.equal(runs()[1].status, 'answer')
+  assert.ok(!JSON.stringify(responses[2]).includes(image))
+  expect(responses[2]).toContainEqual({
+    type: 'function_call_output',
+    call_id: 'calculator-window',
+    output: result.text,
+  })
 })
 
 test('Work 可以通过 Skill 调用 Streamable HTTP MCP 并保留请求头', async () => {

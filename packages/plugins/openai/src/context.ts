@@ -30,6 +30,7 @@ export function contextAnalyzer(
   instructions: string,
   serializeMessage: (message: Message) => unknown,
   serializeTool: (tool: ToolDescription) => unknown,
+  imageTokens = 0,
 ) {
   return ({ history, prompt, tools, taskInstructions }: ModelContextInput): ContextAnalysis => {
     const tokens = {
@@ -41,7 +42,10 @@ export function contextAnalyzer(
     }
     for (const message of history) {
       const category = message.role === 'request' || message.role === 'tool' ? 'toolHistory' : 'history'
-      tokens[category] += payloadTokens(serializeMessage(message))
+      if (imageTokens && message.role === 'tool' && message.images?.length) {
+        const { images, ...textMessage } = message
+        tokens.toolHistory += payloadTokens(serializeMessage(textMessage)) + images.length * imageTokens
+      } else tokens[category] += payloadTokens(serializeMessage(message))
     }
     return { contextWindow: longContextModels.has(model) ? 1_050_000 : null, tokens }
   }

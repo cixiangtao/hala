@@ -26,15 +26,26 @@ export interface ToolDescription {
   parameters: Record<string, unknown>
   descriptionMessage?: MessageReference
 }
+
+/** A base64 image returned by a tool for use during the current run. */
+export interface ToolImage {
+  mimeType: string
+  data: string
+}
+
+/** Bounds the number and total base64 length of tool images retained in one request. */
+export const toolImageLimits = { count: 4, base64Length: 8 * 1024 * 1024 }
+
 export interface ToolService {
   catalog: ToolDescription[]
   /** Resolves the user-visible target before a side-effecting call executes. */
   approval?(call: ToolRequest): ToolApprovalTarget | undefined
-  /** Optionally reports a successful file write separately from the model-facing result. */
+  /** Returns result text and can report a file write or transient model images separately. */
   execute(
     call: ToolRequest,
     signal?: AbortSignal,
     reportChange?: (change: WorkFileChange) => void,
+    reportImages?: (images: ToolImage[]) => void,
   ): Promise<string>
 }
 
@@ -66,7 +77,7 @@ export interface SkillProvider {
 export type Message =
   | { role: 'user' | 'assistant'; text: string }
   | { role: 'request'; calls: ToolRequest[]; text: string }
-  | { role: 'tool'; id: string; text: string }
+  | { role: 'tool'; id: string; text: string; images?: ToolImage[] }
 
 export type Decision =
   | { kind: 'tools'; calls: ToolRequest[]; text: string }

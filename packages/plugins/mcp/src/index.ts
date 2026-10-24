@@ -4,13 +4,14 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { ToolListChangedNotificationSchema, type Tool } from '@modelcontextprotocol/sdk/types.js'
 import type { Context } from 'cordis'
-import type { ToolProvider, ToolService } from '@hala/core'
+import { toolImageLimits, type ToolImage, type ToolProvider, type ToolService } from '@hala/core'
 import { loadMcpConfig, objectOf, type McpServer } from './config.ts'
 
 const startupTimeout = 10_000
 const requestTimeout = 45_000
 const catalogPageSize = 5
 const maxResultLength = 24_000
+const imageMimeTypes = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
 
 interface Connection {
   client: Client
@@ -190,7 +191,7 @@ export function createMcpController(readServers: () => readonly McpServer[]) {
         const server = selected.find(({ name }) => name === args.server)
         if (server) return { kind: 'mcp', server: server.name, tool: args.tool }
       },
-      async execute(call, signal) {
+      async execute(call, signal, _reportChange, reportImages) {
         const args = objectOf(JSON.parse(call.args))
         const server = selected.find(({ name }) => name === args?.server)
         if (!args || !server) throw new LocalizedError({ code: 'MCP_SERVER_REQUIRED' })
@@ -222,17 +223,37 @@ export function createMcpController(readServers: () => readonly McpServer[]) {
               params: { server: server.name, tool: name },
             })
           })
-        const parts =
-          'content' in result && Array.isArray(result.content)
-            ? result.content.map((part) =>
-                part.type === 'text' ? part.text : `[MCP 内容类型：${part.type}]`,
-              )
-            : []
+        const parts: string[] = []
+        const images: ToolImage[] = []
+        let remaining = toolImageLimits.base64Length
+        let skippedImages = 0
+        for (const part of 'content' in result && Array.isArray(result.content) ? result.content : []) {
+          if (part.type === 'text') {
+            parts.push(part.text)
+          } else if (part.type === 'image' && !result.isError) {
+            const { mimeType, data } = part
+            if (
+              images.length >= toolImageLimits.count ||
+              !imageMimeTypes.has(mimeType) ||
+              !data ||
+              data.length > remaining ||
+              !/^[A-Za-z0-9+/]+={0,2}$/u.test(data)
+            ) {
+              skippedImages++
+              continue
+            }
+            remaining -= data.length
+            images.push({ mimeType, data })
+          } else parts.push(`[MCP 内容类型：${part.type}]`)
+        }
+        if (images.length) parts.unshift(`[MCP 返回图片：${images.length}]`)
+        if (skippedImages) parts.unshift(`[MCP 跳过图片：${skippedImages}，格式无效或超出大小或数量上限]`)
         if (result.structuredContent) parts.push(JSON.stringify(result.structuredContent))
         const output = parts.join('\n').trim() || 'MCP 工具未返回文本。'
         const text =
           output.length > maxResultLength ? output.slice(0, maxResultLength) + '\n…（结果已截断）' : output
         if (result.isError) throw new Error(text)
+        if (images.length) reportImages?.(images)
         return text
       },
     }

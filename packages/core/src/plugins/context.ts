@@ -6,6 +6,7 @@ const maxHistoryTokens = 32_000
 const maxSummaryTokens = 1_500
 const maxSummaryTurns = 6
 const maxToolResultLength = 12_000
+const estimatedToolImageTokens = 4096
 
 /** Provides a localized reason if fixed request inputs cannot fit after budgeting. */
 export function contextOverflow({ estimatedInput, inputLimit }: ContextBudget): MessageReference | undefined {
@@ -31,7 +32,11 @@ function estimate(model: ModelService, input: ModelContextInput): ContextAnalysi
   }
   for (const message of input.history) {
     const category = message.role === 'request' || message.role === 'tool' ? 'toolHistory' : 'history'
-    tokens[category] += Buffer.byteLength(JSON.stringify(message))
+    if (message.role === 'tool' && message.images?.length) {
+      const { images, ...textMessage } = message
+      tokens.toolHistory +=
+        Buffer.byteLength(JSON.stringify(textMessage)) + images.length * estimatedToolImageTokens
+    } else tokens[category] += Buffer.byteLength(JSON.stringify(message))
   }
   return { contextWindow: null, tokens }
 }

@@ -90,7 +90,15 @@ Streamable HTTP 用 `url` 和可选 `headers`。本地 stdio 用 `command`、`ar
 
 MCP 规范定义传输和消息协议，本机连接的配置路径和字段由各客户端管理。Hala 当前使用官方 TypeScript SDK v1，支持 `2025-11-25` 及 SDK 可协商的更早协议版本。插件包内的连接使用 Agent Plugins 1.0 的便携配置格式。[MCP 传输规范](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) · [官方 SDK 版本说明](https://ts.sdk.modelcontextprotocol.io/)
 
-选择模型后，可以直接要求它通过某个 MCP 服务处理任务。「可用工具」显示 `mcp_search_tools` 和 `mcp_call_tool`。Hala 按服务搜索工具定义，再转发实际调用。客户端在首次搜索或调用时连接，后续复用，Hala 退出时关闭连接。工具结果支持文本和结构化 JSON，HTTP 鉴权可配置请求头。
+选择模型后，可以直接要求它通过某个 MCP 服务处理任务。「可用工具」显示 `mcp_search_tools` 和 `mcp_call_tool`。Hala 按服务搜索工具定义，再转发实际调用。客户端在首次搜索或调用时连接，后续复用，Hala 退出时关闭连接。工具结果支持文本和结构化 JSON。使用 OpenAI Responses 模型时，本轮工具返回的图片也可以交给模型。HTTP 鉴权可配置请求头。
+
+### 用 Cua Driver 操作桌面应用
+
+1. 在运行 Hala 服务的电脑上安装 Cua Driver。macOS 需要为 CuaDriver 开启「辅助功能」和「屏幕与系统音频录制」。[Cua Driver 安装和权限](https://cua.ai/docs/cua-driver/quickstart)
+2. 在「设置 → MCP 连接」新增 `cua-driver`，传输方式选 `stdio`，启动命令填 `cua-driver` 可执行文件的绝对路径，参数填 `mcp`，可用模式选「Work」。保存并测试连接，确认工具列表中有 `list_apps` 和 `get_window_state`。
+3. 打开本机计算器，在 Hala 的 Work 中选 GPT-6.2 Astra 或 Sol，输入「使用 `cua-driver` MCP，读取计算器窗口的当前截图，告诉我显示区里的数字」。检查工具名及目标窗口，再确认调用。
+
+截图会作为工具结果发给所选的 OpenAI 模型。Hala 在当前一轮中保留最近的图片供模型继续使用，执行轨迹只记录文字结果和图片数量，下一轮需要看界面时会重新截图。使用 Chat Completions 的模型可以继续读取工具的文字结果。
 
 ### 加载 Agent Skills
 

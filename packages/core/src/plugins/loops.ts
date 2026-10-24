@@ -6,24 +6,47 @@ import {
   type ModelUsage,
   type WorkFileChange,
 } from '@hala/protocol'
-import { runNotice, service } from '../contracts.ts'
+import { runNotice, service, toolImageLimits } from '../contracts.ts'
 import type {
   AgentEvent,
   LoopService,
   LoopInput,
   Message,
   ModelSelection,
+  ToolImage,
   ToolRequest,
   ToolService,
 } from '../contracts.ts'
 import { contextOverflow, prepareContext } from './context.ts'
+
+interface ToolExecution {
+  event: Extract<AgentEvent, { kind: 'result' }>
+  images?: ToolImage[]
+}
+
+/** Keeps recent screenshots available for verification without growing the request on every capture. */
+function retainToolImages(messages: Message[]) {
+  let remaining = toolImageLimits.base64Length
+  let slots = toolImageLimits.count
+  for (let index = messages.length - 1; index >= 0; index--) {
+    const message = messages[index]
+    if (message?.role !== 'tool' || !message.images?.length) continue
+    const images = message.images.filter(({ data }) => {
+      if (slots === 0 || data.length > remaining) return false
+      remaining -= data.length
+      slots--
+      return true
+    })
+    if (images.length !== message.images.length) messages[index] = { ...message, images }
+  }
+}
 
 async function execute(
   tools: ToolService,
   call: ToolRequest,
   signal: AbortSignal,
   authorize?: LoopInput['authorize'],
-): Promise<Extract<AgentEvent, { kind: 'result' }>> {
+): Promise<ToolExecution> {
   try {
     if (authorize) {
       const target = tools.approval?.(call)
@@ -31,8 +54,14 @@ async function execute(
     }
     signal.throwIfAborted()
     let change: WorkFileChange | undefined
-    const text = await tools.execute(call, signal, (value) => (change = value))
-    return { kind: 'result', id: call.id, text, failed: false, change }
+    let images: ToolImage[] | undefined
+    const text = await tools.execute(
+      call,
+      signal,
+      (value) => (change = value),
+      (value) => (images = value),
+    )
+    return { event: { kind: 'result', id: call.id, text, failed: false, change }, images }
   } catch (error) {
     signal.throwIfAborted()
     const detail =
@@ -42,7 +71,7 @@ async function execute(
           ? error.message
           : ({ code: 'TOOL_EXECUTION_FAILED' } as const)
     const notice: MessageReference = { code: 'TOOL_FAILURE', params: { detail } }
-    return { kind: 'result', id: call.id, text: messageText(notice), notice, failed: true }
+    return { event: { kind: 'result', id: call.id, text: messageText(notice), notice, failed: true } }
   }
 }
 
@@ -99,9 +128,10 @@ export function createModelLoop(
         active.push({ role: 'request', calls: batch.calls, text: batch.text })
         for (const call of decision.calls) {
           signal.throwIfAborted()
-          const result = await execute(tools, call, signal, authorize)
-          active.push({ role: 'tool', id: call.id, text: result.text })
-          yield result
+          const { event, images } = await execute(tools, call, signal, authorize)
+          active.push({ role: 'tool', id: call.id, text: event.text, ...(images?.length && { images }) })
+          if (images?.length) retainToolImages(active)
+          yield event
         }
       }
       yield runNotice('error', { code: 'MODEL_REQUEST_LIMIT' })
@@ -122,7 +152,7 @@ export function createScriptedLoop(tools: ToolService): LoopService {
         }
         yield runNotice('step', { code: 'SEARCH_WORKSPACE' })
         yield { kind: 'request', calls: [call], text: '' }
-        const result = await execute(tools, call, signal)
+        const { event: result } = await execute(tools, call, signal)
         yield result
         yield { kind: result.failed ? 'error' : 'answer', text: result.text, notice: result.notice }
         return
@@ -148,7 +178,7 @@ export function createScriptedLoop(tools: ToolService): LoopService {
         })
         const call = { id: crypto.randomUUID(), name: item.name, args: JSON.stringify({ path: item.path }) }
         yield { kind: 'request', calls: [call], text: '' }
-        const result = await execute(tools, call, signal)
+        const { event: result } = await execute(tools, call, signal)
         yield result
         if (result.failed) {
           yield { kind: 'error', text: result.text, notice: result.notice }

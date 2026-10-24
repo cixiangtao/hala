@@ -5,14 +5,34 @@ import { toResponseInputItems } from 'openai/lib/responses/ResponseInputItems'
 import type { Message, ModelService, ReasoningEffort, ToolDescription } from '@hala/core'
 import { combineInstructions, contextAnalyzer } from './context.ts'
 
+// Image tokens are estimated separately from the base64 transport encoding.
+const highDetailImageTokens = 4096
+
 function serialize(message: Message): ResponseInput {
   switch (message.role) {
     case 'user':
       return [{ role: 'user', content: message.text }]
     case 'assistant':
       return [{ role: 'assistant', phase: 'final_answer', content: message.text }]
-    case 'tool':
-      return [{ type: 'function_call_output', call_id: message.id, output: message.text }]
+    case 'tool': {
+      const { id, text, images } = message
+      return [
+        {
+          type: 'function_call_output',
+          call_id: id,
+          output: images?.length
+            ? [
+                { type: 'input_text', text },
+                ...images.map(({ mimeType, data }) => ({
+                  type: 'input_image' as const,
+                  image_url: `data:${mimeType};base64,${data}`,
+                  detail: 'high' as const,
+                })),
+              ]
+            : text,
+        },
+      ]
+    }
     case 'request': {
       const items: ResponseInput = []
       if (message.text) items.push({ role: 'assistant', phase: 'commentary', content: message.text })
@@ -41,7 +61,7 @@ export function responsesModel(
 ): ModelService {
   const nativeBatches = new WeakMap<Extract<Message, { role: 'request' }>['calls'], ResponseInput>()
   return {
-    analyzeContext: contextAnalyzer(model, instructions, serialize, serializeTool),
+    analyzeContext: contextAnalyzer(model, instructions, serialize, serializeTool, highDetailImageTokens),
     async decide(messages, tools, signal, contextInstructions, reportUsage) {
       const input = messages.flatMap((message) =>
         message.role === 'request'
