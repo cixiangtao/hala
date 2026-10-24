@@ -15,6 +15,7 @@ import { useMediaQuery } from './hooks/use-media-query.js'
 import { useLocale } from './locale.js'
 import { ModelConnections, type ModelConnection } from './model-settings.js'
 import { Button, Dialog } from './primitives.js'
+import { themeAccents, type ThemeAccent } from './theme.js'
 
 type Appearance = 'light' | 'dark'
 
@@ -22,7 +23,11 @@ interface SettingsSectionsProps {
   connections: readonly ModelConnection[]
   initialConnection?: string
   onLocaleChange?: (locale: Locale) => void
-  appearance?: { value: Appearance; onChange: (appearance: Appearance) => void }
+  appearance?: {
+    value: Appearance
+    onChange: (appearance: Appearance) => void
+    accent?: { value: ThemeAccent; onChange: (accent: ThemeAccent) => void }
+  }
   extensionPanels?: Partial<Record<'mcp' | 'skills' | 'plugins', ReactNode>>
 }
 
@@ -156,6 +161,18 @@ function SettingsSections({
                 { value: 'dark', label: t('darkTheme') },
               ]}
             />
+            {appearance.accent && (
+              <PreferenceSelect
+                label={t('themeAccent')}
+                value={appearance.accent.value}
+                onChange={appearance.accent.onChange}
+                options={themeAccents.map((value) => ({
+                  value,
+                  label: t(`themeAccent.${value}`),
+                  swatch: value,
+                }))}
+              />
+            )}
           </FieldGroup>
         </TabsContent>
       )}
@@ -184,12 +201,17 @@ interface PreferenceOption<Value extends string> {
   value: Value
   label: string
   lang?: Locale
+  swatch?: ThemeAccent
 }
 
 const languageOptions: readonly PreferenceOption<Locale>[] = [
   { value: 'zh-CN', label: '简体中文', lang: 'zh-CN' },
   { value: 'en', label: 'English', lang: 'en' },
 ]
+
+function AccentSwatch({ accent }: { accent: ThemeAccent }) {
+  return <span className="ha-accent-swatch" data-hala-accent={accent} aria-hidden="true" />
+}
 
 /** The settings dialog owns the modal boundary for these fields. */
 function PreferenceSelect<Value extends string>({
@@ -204,6 +226,7 @@ function PreferenceSelect<Value extends string>({
   onChange: (value: Value) => void
 }) {
   const id = useId()
+  const selected = options.find((option) => option.value === value)
   return (
     <Field className="ha-settings-preference" orientation="horizontal">
       <FieldLabel id={id + '-label'} htmlFor={id}>
@@ -218,13 +241,21 @@ function PreferenceSelect<Value extends string>({
         }}
       >
         <SelectTrigger id={id} aria-labelledby={id + '-label'} className="ha-settings-select">
-          <SelectValue lang={options.find((option) => option.value === value)?.lang} />
+          {selected?.swatch && <AccentSwatch accent={selected.swatch} />}
+          <SelectValue lang={selected?.lang} />
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>
-            {options.map(({ value, label, lang }) => (
+            {options.map(({ value, label, lang, swatch }) => (
               <SelectItem key={value} value={value} lang={lang}>
-                {label}
+                {swatch ? (
+                  <span className="ha-accent-option">
+                    <AccentSwatch accent={swatch} />
+                    {label}
+                  </span>
+                ) : (
+                  label
+                )}
               </SelectItem>
             ))}
           </SelectGroup>

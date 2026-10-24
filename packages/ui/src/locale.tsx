@@ -260,6 +260,13 @@ const copy = {
   appearance: ['外观', 'Appearance'],
   lightTheme: ['浅色', 'Light'],
   darkTheme: ['深色', 'Dark'],
+  themeAccent: ['主题色', 'Accent color'],
+  'themeAccent.default': ['默认', 'Default'],
+  'themeAccent.blue': ['蓝色', 'Blue'],
+  'themeAccent.violet': ['紫色', 'Violet'],
+  'themeAccent.teal': ['青绿', 'Teal'],
+  'themeAccent.amber': ['琥珀', 'Amber'],
+  'themeAccent.rose': ['玫红', 'Rose'],
   modelConnections: ['模型接入', 'Model connections'],
   modelConnectionsHelp: [
     '连接服务商后，在输入框选择模型。',

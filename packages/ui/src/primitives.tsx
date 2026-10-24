@@ -11,6 +11,7 @@ import {
 import { X } from 'lucide-react'
 import { cn } from '#lib/utils'
 import { PortalTarget } from './lib/portal-target.js'
+import type { ThemeAccent } from './theme.js'
 import { Button } from './components/button.js'
 import {
   Dialog as Modal,
@@ -46,13 +47,20 @@ export type Theme = 'light' | 'dark' | (string & {})
 /** Portalled children inherit this scope's CSS variables, including custom themes. */
 export function ThemeScope({
   theme = 'light',
+  accent = 'default',
   children,
   className,
   ...rest
-}: ComponentProps<'div'> & { theme?: Theme }) {
+}: ComponentProps<'div'> & { theme?: Theme; accent?: ThemeAccent }) {
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
   return (
-    <div {...rest} ref={setContainer} data-hala-theme={theme} className={cn('ha-root', className)}>
+    <div
+      {...rest}
+      ref={setContainer}
+      data-hala-theme={theme}
+      data-hala-accent={accent === 'default' ? undefined : accent}
+      className={cn('ha-root', className)}
+    >
       <PortalTarget.Provider value={container}>
         <TooltipProvider delay={350}>{children}</TooltipProvider>
       </PortalTarget.Provider>

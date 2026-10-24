@@ -21,6 +21,8 @@ import type {
 import { isReasoningEffort, LocalizedError, type Locale } from '@hala/protocol'
 import {
   ThemeScope,
+  themeAccents,
+  type ThemeAccent,
   LocaleScope,
   useLocale,
   Navigation,
@@ -53,6 +55,7 @@ import { useContextPreview } from './context-preview'
 import { loadLocale, saveLocale, setDocumentLocale } from './locale'
 
 const effortPreferenceKey = 'hala.reasoningEfforts'
+const accentPreferenceKey = 'hala.themeAccent'
 const loadMcpConnections = (signal: AbortSignal) => api<McpConnection[]>('extensions/mcp', undefined, signal)
 const loadPlugins = (signal: AbortSignal) =>
   api<AgentPluginSummary[]>('extensions/plugins', undefined, signal)
@@ -168,6 +171,10 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
     return value === 'dark' || (value !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
       ? 'dark'
       : 'light'
+  })
+  const [themeAccent, setThemeAccent] = useState<ThemeAccent>(() => {
+    const saved = localStorage.getItem(accentPreferenceKey)
+    return themeAccents.find((accent) => accent === saved) ?? 'default'
   })
   const active = useRef(route),
     inFlight = useRef(false)
@@ -386,6 +393,10 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
     localStorage.setItem('hala.theme', next)
     setTheme(next)
   }
+  function changeThemeAccent(next: ThemeAccent) {
+    localStorage.setItem(accentPreferenceKey, next)
+    setThemeAccent(next)
+  }
   function newSession() {
     setDraftWorkspaces((previous) => ({ ...previous, [mode]: undefined }))
     navigate({ mode, id: null })
@@ -421,7 +432,7 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
     </Navigation>
   )
   return (
-    <ThemeScope theme={theme}>
+    <ThemeScope theme={theme} accent={themeAccent}>
       <SplitLayout
         navigation={nav}
         home={home}
@@ -578,7 +589,11 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
             : navigationToggle.current
         }}
         onLocaleChange={onLocaleChange}
-        appearance={{ value: theme, onChange: changeTheme }}
+        appearance={{
+          value: theme,
+          onChange: changeTheme,
+          accent: { value: themeAccent, onChange: changeThemeAccent },
+        }}
         initialConnection={settings === 'openai' ? 'openai' : undefined}
         extensionPanels={{
           plugins: (

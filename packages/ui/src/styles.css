@@ -128,6 +128,47 @@
     --hala-composer-shadow: 0 3px 10px #00000026;
   }
 
+  [data-hala-accent='default'] {
+    --hala-palette-light: var(--hala-text);
+    --hala-palette-dark: var(--hala-text);
+  }
+
+  [data-hala-accent='blue'] {
+    --hala-palette-light: #1d4ed8;
+    --hala-palette-dark: #93c5fd;
+  }
+
+  [data-hala-accent='violet'] {
+    --hala-palette-light: #6d28d9;
+    --hala-palette-dark: #c4b5fd;
+  }
+
+  [data-hala-accent='teal'] {
+    --hala-palette-light: #0f6a57;
+    --hala-palette-dark: #73d8bb;
+  }
+
+  [data-hala-accent='amber'] {
+    --hala-palette-light: #894700;
+    --hala-palette-dark: #f2c277;
+  }
+
+  [data-hala-accent='rose'] {
+    --hala-palette-light: #a21c59;
+    --hala-palette-dark: #f7a3c2;
+  }
+
+  [data-hala-theme][data-hala-accent] {
+    --hala-action-bg: var(--hala-palette-light);
+    --hala-action-text: var(--hala-action-bg);
+    --hala-action-tint: color-mix(in srgb, var(--hala-action-bg) 12%, var(--hala-surface));
+    --hala-focus-ring: var(--hala-action-bg);
+  }
+
+  [data-hala-theme='dark'][data-hala-accent] {
+    --hala-action-bg: var(--hala-palette-dark);
+  }
+
   :root,
   [data-hala-theme] {
     --background: var(--hala-surface);
@@ -1960,6 +2001,26 @@
   .ha-settings-select {
     width: min(168px, 54%);
     flex: none;
+  }
+
+  .ha-accent-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .ha-accent-swatch {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background-color: var(--hala-palette-light);
+  }
+
+  @supports (color: light-dark(white, black)) {
+    .ha-accent-swatch {
+      background-color: light-dark(var(--hala-palette-light), var(--hala-palette-dark));
+    }
   }
 
   .ha-settings[data-orientation='horizontal'] {
