@@ -447,7 +447,11 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
         }
         workspace={workspaceName}
         workspacePath={boundWorkspace?.directory}
-        title={session?.runs[0]?.prompt ?? t(mode === 'work' ? 'workTask' : 'conversation')}
+        title={
+          home
+            ? t(mode === 'work' ? 'newTask' : 'newConversation')
+            : (session?.runs[0]?.prompt ?? t(mode === 'work' ? 'workTask' : 'conversation'))
+        }
         navOpen={navOpen}
         onNavChange={setNav}
         navigationToggleRef={navigationToggle}
@@ -471,7 +475,13 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
               />
             ) : undefined
           }
-          history={home ? <SessionList key={mode} {...sessionListProps} presentation="queue" /> : undefined}
+          history={
+            home ? (
+              <div className="ha-home-history">
+                <SessionList key={mode} {...sessionListProps} presentation="queue" />
+              </div>
+            ) : undefined
+          }
           composer={
             <Composer
               inputRef={composerInput}

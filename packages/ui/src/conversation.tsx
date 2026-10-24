@@ -1,17 +1,7 @@
 import { copyFor, useLocale } from './locale.js'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { cn } from 'cn'
-import {
-  ArrowRight,
-  ArrowUp,
-  ChevronRight,
-  FileText,
-  FolderOpen,
-  Route,
-  Search,
-  Square,
-  Terminal,
-} from 'lucide-react'
+import { ArrowUp, ChevronRight, FileText, FolderOpen, Route, Search, Square, Terminal } from 'lucide-react'
 import { defaultLocale, eventText, type Locale, type Mode, type Profile, type Run } from '@hala/protocol'
 import { Markdown } from './markdown.js'
 import { Button, Textarea } from './primitives.js'
@@ -92,30 +82,29 @@ export function Composer({
     if (!running && !disabled && value.trim()) onSend(value.trim())
   }
   return (
-    <form
-      className="ha-composer"
-      onSubmit={(e) => {
-        e.preventDefault()
-        send()
-      }}
-    >
-      <Textarea
-        ref={inputRef}
-        aria-label={t('taskContent')}
-        value={value}
-        placeholder={placeholder ?? t('defaultPrompt')}
-        maxLength={8000}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
-            e.preventDefault()
-            send()
-          }
+    <div className="ha-composer-container" data-workspace={Boolean(workspaceControl) || undefined}>
+      <form
+        className="ha-composer"
+        onSubmit={(e) => {
+          e.preventDefault()
+          send()
         }}
-      />
-      <div className="ha-composer-foot">
-        <div className="ha-composer-controls">
-          {workspaceControl}
+      >
+        <Textarea
+          ref={inputRef}
+          aria-label={t('taskContent')}
+          value={value}
+          placeholder={placeholder ?? t('defaultPrompt')}
+          maxLength={8000}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+              e.preventDefault()
+              send()
+            }
+          }}
+        />
+        <div className="ha-composer-foot">
           {leadingControl ??
             (mode && (
               <span className="ha-mode" title={mode}>
@@ -123,35 +112,36 @@ export function Composer({
                 <span>{mode}</span>
               </span>
             ))}
+          <div className="ha-composer-actions">
+            {contextControl}
+            {running ? (
+              <Button
+                className="ha-send"
+                size="icon"
+                type="button"
+                aria-label={t('stopRun')}
+                title={t('stopRun')}
+                onClick={onCancel}
+              >
+                <Square fill="currentColor" aria-hidden="true" />
+              </Button>
+            ) : (
+              <Button
+                className="ha-send"
+                size="icon"
+                aria-label={t('sendTask')}
+                title={t('sendTask')}
+                type="submit"
+                disabled={disabled || !value.trim()}
+              >
+                <ArrowUp aria-hidden="true" />
+              </Button>
+            )}
+          </div>
         </div>
-        <div className="ha-composer-actions">
-          {contextControl}
-          {running ? (
-            <Button
-              className="ha-send"
-              size="icon"
-              type="button"
-              aria-label={t('stopRun')}
-              title={t('stopRun')}
-              onClick={onCancel}
-            >
-              <Square fill="currentColor" aria-hidden="true" />
-            </Button>
-          ) : (
-            <Button
-              className="ha-send"
-              size="icon"
-              aria-label={t('sendTask')}
-              title={t('sendTask')}
-              type="submit"
-              disabled={disabled || !value.trim()}
-            >
-              <ArrowUp aria-hidden="true" />
-            </Button>
-          )}
-        </div>
-      </div>
-    </form>
+      </form>
+      {workspaceControl && <div className="ha-composer-workspace">{workspaceControl}</div>}
+    </div>
   )
 }
 
@@ -304,7 +294,6 @@ export function PromptSuggestions({
           <Button variant="ghost" disabled={disabled} key={title} onClick={() => onSend(t(prompt))}>
             <Icon data-icon="inline-start" aria-hidden="true" />
             <span>{t(title)}</span>
-            <ArrowRight data-icon="inline-end" aria-hidden="true" />
           </Button>
         ))}
       </div>

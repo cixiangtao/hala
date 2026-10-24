@@ -252,7 +252,7 @@ export function SplitLayout({
   const mobile = useMediaQuery('(max-width: 719px)')
   const dockDetails = useMediaQuery('(min-width: 1080px)')
   const [navCollapsed, setNavCollapsed] = useState(false)
-  const collapsed = mobile || home || navCollapsed
+  const collapsed = mobile || navCollapsed
   const navLabel = navCollapsed ? t('openNavigation') : t('closeNavigation')
   const detailLabel = detailOpen ? t('closeRunDetails') : t('openRunDetails')
   const detailId = useId()
@@ -264,7 +264,7 @@ export function SplitLayout({
       data-home={home || undefined}
       data-navigation={collapsed ? 'hidden' : undefined}
     >
-      {!mobile && !home && (
+      {!mobile && (
         <aside
           id={navId}
           className="ha-desktop-nav"
@@ -275,23 +275,23 @@ export function SplitLayout({
         </aside>
       )}
       <header className="ha-bar">
-        {mobile ? (
-          <Dialog
-            title={t('conversationNavigation')}
-            side="left"
-            open={navOpen}
-            onOpenChange={onNavChange}
-            finalFocus={restoreNavigationFocus ? undefined : false}
-            trigger={
-              <IconButton ref={navigationToggleRef} label={t('openNavigation')} variant="ghost">
-                <PanelLeftOpen size={19} />
-              </IconButton>
-            }
-          >
-            {navigation}
-          </Dialog>
-        ) : (
-          !home && (
+        <div className="ha-bar-nav">
+          {mobile ? (
+            <Dialog
+              title={t('conversationNavigation')}
+              side="left"
+              open={navOpen}
+              onOpenChange={onNavChange}
+              finalFocus={restoreNavigationFocus ? undefined : false}
+              trigger={
+                <IconButton ref={navigationToggleRef} label={t('openNavigation')} variant="ghost">
+                  <PanelLeftOpen size={19} />
+                </IconButton>
+              }
+            >
+              {navigation}
+            </Dialog>
+          ) : (
             <Tooltip label={navLabel}>
               <IconButton
                 ref={navigationToggleRef}
@@ -304,58 +304,58 @@ export function SplitLayout({
                 {navCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
               </IconButton>
             </Tooltip>
-          )
-        )}
-        {onHome && (
-          <Button className="ha-home-link" variant="ghost" aria-label={t('home')} onClick={onHome}>
-            <BrandMark size={23} />
-            <span>Hala</span>
-          </Button>
-        )}
-        <div className="ha-bar-context">
-          {!home && workspace && (
-            <span className="ha-workspace" title={workspacePath ?? t('workspaceName', { workspace })}>
-              <Folder size={13} aria-hidden="true" />
-              <span>{workspace}</span>
-              <ChevronRight size={12} aria-hidden="true" />
-            </span>
           )}
-          {!home && (
+          {onHome && (
+            <Button className="ha-home-link" variant="ghost" aria-label={t('home')} onClick={onHome}>
+              <BrandMark size={23} />
+              <span>Hala</span>
+            </Button>
+          )}
+        </div>
+        <div className="ha-bar-content">
+          <div className="ha-bar-context">
+            {!home && workspace && (
+              <span className="ha-workspace" title={workspacePath ?? t('workspaceName', { workspace })}>
+                <Folder size={13} aria-hidden="true" />
+                <span>{workspace}</span>
+                <ChevronRight size={12} aria-hidden="true" />
+              </span>
+            )}
             <p className="ha-bar-title" title={title}>
               {title}
             </p>
+          </div>
+          {modeSwitch}
+          {dockDetails ? (
+            <Button
+              className="ha-detail-toggle"
+              variant="ghost"
+              aria-label={detailLabel}
+              aria-expanded={detailOpen}
+              aria-controls={detailOpen ? detailId : undefined}
+              onClick={() => onDetailChange(!detailOpen)}
+            >
+              <PanelRight data-icon="inline-start" />
+              <span>{t('runDetails')}</span>
+            </Button>
+          ) : (
+            <Dialog
+              title={t('runDetails')}
+              side="right"
+              open={detailOpen}
+              onOpenChange={onDetailChange}
+              trigger={
+                <Button className="ha-detail-toggle" variant="ghost" aria-label={t('openRunDetails')}>
+                  <PanelRight data-icon="inline-start" />
+                  <span>{t('runDetails')}</span>
+                </Button>
+              }
+            >
+              {detail}
+            </Dialog>
           )}
+          {actions}
         </div>
-        {modeSwitch}
-        {dockDetails ? (
-          <Button
-            className="ha-detail-toggle"
-            variant="ghost"
-            aria-label={detailLabel}
-            aria-expanded={detailOpen}
-            aria-controls={detailOpen ? detailId : undefined}
-            onClick={() => onDetailChange(!detailOpen)}
-          >
-            <PanelRight data-icon="inline-start" />
-            <span>{t('runDetails')}</span>
-          </Button>
-        ) : (
-          <Dialog
-            title={t('runDetails')}
-            side="right"
-            open={detailOpen}
-            onOpenChange={onDetailChange}
-            trigger={
-              <Button className="ha-detail-toggle" variant="ghost" aria-label={t('openRunDetails')}>
-                <PanelRight data-icon="inline-start" />
-                <span>{t('runDetails')}</span>
-              </Button>
-            }
-          >
-            {detail}
-          </Dialog>
-        )}
-        {actions}
       </header>
       <main className="ha-main">{children}</main>
       {dockDetails && detailOpen && (
