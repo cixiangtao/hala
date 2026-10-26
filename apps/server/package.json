@@ -17,5 +17,8 @@
     "@hala/plugin-openai": "workspace:*",
     "@hala/plugin-skills": "workspace:*",
     "@hala/protocol": "workspace:*"
+  },
+  "optionalDependencies": {
+    "@trycua/cua-driver": "0.73.7"
   }
 }

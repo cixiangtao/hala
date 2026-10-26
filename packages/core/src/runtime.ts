@@ -138,10 +138,11 @@ export async function createRuntime(config: RuntimeConfig) {
       throw new SessionBusy({ code: 'SESSION_MODE_MISMATCH' })
     return { session, workspace: workspaceFor(session ? session.workspaceId : workspaceId) }
   }
-  function toolScope(mode: Mode, workspace: Workspace | undefined): ToolScope {
+  function toolScope(mode: Mode, workspace: Workspace | undefined, runId?: string): ToolScope {
     return {
       mode,
       directory: workspace?.directory ?? directory,
+      runId,
       workspaceId: workspace?.id,
       workspaceParentId: workspace?.parentId,
     }
@@ -259,7 +260,9 @@ export async function createRuntime(config: RuntimeConfig) {
     const id = sessions.beginWork(taskId, prompt, origin?.source, workspace?.id)
     if (id) {
       const bound = managedRoot ? workspaceFor(sessions.get(taskId)?.workspaceId) : workspace
-      const loop = modelLoop(toolScope('work', bound), (tools) => createWorkLoop(executor, tools, handoff))
+      const loop = modelLoop(toolScope('work', bound, id), (tools) =>
+        createWorkLoop(executor, tools, handoff),
+      )
       return launch(taskId, id, loop, prompt, [])
     }
     const concurrent = existingWork(taskId, prompt, workspace?.id, origin?.source)
@@ -345,10 +348,10 @@ export async function createRuntime(config: RuntimeConfig) {
       if (isWork(snapshot)) {
         if (!selected) throw new ModelUnavailable({ code: 'WORK_MODEL_REQUIRED' })
         const { history, instructions } = workContinuation(snapshot.runs)
-        const loop = modelLoop(toolScope('work', workspace), (tools) =>
+        const id = sessions.begin(session, 'model', prompt)
+        const loop = modelLoop(toolScope('work', workspace, id), (tools) =>
           createWorkLoop(selected, tools, { kind: 'continue', instructions }),
         )
-        const id = sessions.begin(session, 'model', prompt)
         return launch(session, id, loop, prompt, history)
       }
       if (!selected && (model || options?.reasoningEffort))

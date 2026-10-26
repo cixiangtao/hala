@@ -13,6 +13,7 @@ const copy = {
   approvalCreateFile: ['新建文件', 'Create file'],
   approvalEditFile: ['修改文件', 'Edit file'],
   approvalCallMcp: ['调用 MCP 工具', 'Call MCP tool'],
+  approvalComputerUse: ['使用本机桌面', 'Use the local desktop'],
   approvalAllowOnce: ['允许一次', 'Allow once'],
   approvalDecline: ['拒绝', 'Decline'],
   mcpSettings: ['MCP 连接', 'MCP connections'],

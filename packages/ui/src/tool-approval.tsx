@@ -20,6 +20,16 @@ export function ToolApprovalCard({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>()
   const { target } = approval
+  const operation =
+    target.kind === 'file'
+      ? t(target.operation === 'create' ? 'approvalCreateFile' : 'approvalEditFile')
+      : t(target.kind === 'computer' ? 'approvalComputerUse' : 'approvalCallMcp')
+  const destination =
+    target.kind === 'file'
+      ? target.path
+      : target.kind === 'computer'
+        ? target.tool
+        : `${target.server} / ${target.tool}`
   async function submit(allow: boolean) {
     if (busy) return
     setBusy(true)
@@ -43,10 +53,7 @@ export function ToolApprovalCard({
     <section className="ha-tool-approval" aria-labelledby={title}>
       <h3 id={title}>{t('approvalHeading')}</h3>
       <p>
-        {target.kind === 'file'
-          ? t(target.operation === 'create' ? 'approvalCreateFile' : 'approvalEditFile')
-          : t('approvalCallMcp')}{' '}
-        <code>{target.kind === 'file' ? target.path : `${target.server} / ${target.tool}`}</code>
+        {operation} <code>{destination}</code>
       </p>
       {args && (
         <Collapsible>

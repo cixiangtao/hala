@@ -31,6 +31,7 @@ export interface ModelUsage {
 export type ToolApprovalTarget =
   | { kind: 'file'; path: string; operation: 'create' | 'edit' }
   | { kind: 'mcp'; server: string; tool: string }
+  | { kind: 'computer'; tool: string }
 
 export interface ToolApproval {
   id: string

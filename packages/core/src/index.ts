@@ -5,6 +5,7 @@ export type { Mode } from '@hala/protocol'
 
 export {
   service,
+  selectToolImages,
   toolImageLimits,
   type LoopService,
   type LoopInput,

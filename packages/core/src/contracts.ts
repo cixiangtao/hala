@@ -36,6 +36,23 @@ export interface ToolImage {
 /** Bounds the number and total base64 length of tool images retained in one request. */
 export const toolImageLimits = { count: 4, base64Length: 8 * 1024 * 1024 }
 
+const imageMimeTypes = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
+
+/** Selects supported image parts within the model request's size and count limits. */
+export function selectToolImages(images: readonly ToolImage[]) {
+  let remaining = toolImageLimits.base64Length
+  const selected: ToolImage[] = []
+  for (const image of images) {
+    if (selected.length === toolImageLimits.count) break
+    const { mimeType, data } = image
+    if (!imageMimeTypes.has(mimeType) || data.length > remaining || !/^[A-Za-z0-9+/]+={0,2}$/u.test(data))
+      continue
+    remaining -= data.length
+    selected.push(image)
+  }
+  return selected
+}
+
 export interface ToolService {
   catalog: ToolDescription[]
   /** Resolves the user-visible target before a side-effecting call executes. */
@@ -53,6 +70,8 @@ export interface ToolService {
 export interface ToolScope {
   mode: Mode
   directory: string
+  /** Isolates tools with transient state when a new run starts. */
+  runId?: string
   workspaceId?: string
   workspaceParentId?: string
 }

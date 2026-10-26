@@ -2,8 +2,7 @@ import { mkdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { join, resolve } from 'node:path'
-import { createRuntime } from '@hala/core'
-import { mcpPlugin } from '@hala/plugin-mcp'
+import { createRuntime, type ToolScope } from '@hala/core'
 import { openAIPlugin } from '@hala/plugin-openai'
 import { skillsPlugin } from '@hala/plugin-skills'
 import { webServer } from './http.ts'
@@ -11,6 +10,7 @@ import { openModelSettings } from './model-settings.ts'
 import { openMcpSettings } from './mcp-settings.ts'
 import { openSkillSettings } from './skill-settings.ts'
 import { openPluginSettings } from './plugin-settings.ts'
+import { openComputerUse } from './computer-use.ts'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 const data = resolve(root, process.env.HALA_DATA_DIR || '.data')
@@ -40,7 +40,22 @@ const runtime = await createRuntime({
   plugins: {
     modelProvider: openAIPlugin(() => settings.active()),
     skillProvider: skillsPlugin(skills.catalog),
-    toolProvider: mcpPlugin(mcp.controller),
+    toolProvider: {
+      provide: ['toolProvider'],
+      async apply(ctx) {
+        ctx.effect(() => mcp.controller.close)
+        const computer = await openComputerUse().catch((error: unknown) => {
+          console.warn('Hala Computer Use:', error instanceof Error ? error.message : 'SDK unavailable')
+        })
+        if (computer) ctx.effect(() => computer.close)
+        ctx.provide('toolProvider', {
+          forScope: (scope: ToolScope) => [
+            ...(computer?.provider.forScope(scope) ?? []),
+            ...mcp.controller.provider.forScope(scope),
+          ],
+        })
+      },
+    },
   },
 })
 const server = webServer(runtime, join(root, 'apps/web/dist'), settings, undefined, { mcp, skills, plugins })

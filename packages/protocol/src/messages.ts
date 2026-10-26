@@ -30,6 +30,11 @@ const messages = {
     'This approval was already resolved or the run ended.',
   ],
   TOOL_APPROVAL_INVALID: ['工具确认请求无效。', 'Invalid tool approval request.'],
+  COMPUTER_USE_INVALID: ['桌面工具参数无效。', 'Invalid desktop tool arguments.'],
+  COMPUTER_USE_NOT_RUNNING: [
+    '桌面工具仅可在运行中的 Work 任务中使用。',
+    'Desktop tools require an active Work run.',
+  ],
   AGENT_PLUGIN_MANIFEST_INVALID: [
     '此目录缺少有效的 plugin.json。',
     'This folder does not contain a valid plugin.json.',

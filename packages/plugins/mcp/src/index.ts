@@ -4,14 +4,13 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { ToolListChangedNotificationSchema, type Tool } from '@modelcontextprotocol/sdk/types.js'
 import type { Context } from 'cordis'
-import { toolImageLimits, type ToolImage, type ToolProvider, type ToolService } from '@hala/core'
+import { selectToolImages, type ToolImage, type ToolProvider, type ToolService } from '@hala/core'
 import { loadMcpConfig, objectOf, type McpServer } from './config.ts'
 
 const startupTimeout = 10_000
 const requestTimeout = 45_000
 const catalogPageSize = 5
 const maxResultLength = 24_000
-const imageMimeTypes = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
 
 interface Connection {
   client: Client
@@ -224,28 +223,16 @@ export function createMcpController(readServers: () => readonly McpServer[]) {
             })
           })
         const parts: string[] = []
-        const images: ToolImage[] = []
-        let remaining = toolImageLimits.base64Length
-        let skippedImages = 0
+        const returnedImages: ToolImage[] = []
         for (const part of 'content' in result && Array.isArray(result.content) ? result.content : []) {
           if (part.type === 'text') {
             parts.push(part.text)
           } else if (part.type === 'image' && !result.isError) {
-            const { mimeType, data } = part
-            if (
-              images.length >= toolImageLimits.count ||
-              !imageMimeTypes.has(mimeType) ||
-              !data ||
-              data.length > remaining ||
-              !/^[A-Za-z0-9+/]+={0,2}$/u.test(data)
-            ) {
-              skippedImages++
-              continue
-            }
-            remaining -= data.length
-            images.push({ mimeType, data })
+            returnedImages.push({ mimeType: part.mimeType, data: part.data })
           } else parts.push(`[MCP 内容类型：${part.type}]`)
         }
+        const images = selectToolImages(returnedImages)
+        const skippedImages = returnedImages.length - images.length
         if (images.length) parts.unshift(`[MCP 返回图片：${images.length}]`)
         if (skippedImages) parts.unshift(`[MCP 跳过图片：${skippedImages}，格式无效或超出大小或数量上限]`)
         if (result.structuredContent) parts.push(JSON.stringify(result.structuredContent))
