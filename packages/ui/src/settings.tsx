@@ -1,4 +1,4 @@
-import { useId, useState, type ComponentProps, type ReactNode } from 'react'
+import { lazy, Suspense, useId, useState, type ComponentProps, type ReactNode } from 'react'
 import { BookOpen, Network, Package, Palette, Plug, Settings, SlidersHorizontal } from 'lucide-react'
 import type { Locale } from '@hala/protocol'
 import { Field, FieldGroup, FieldLabel } from './components/field.js'
@@ -15,9 +15,16 @@ import { useMediaQuery } from './hooks/use-media-query.js'
 import { useLocale } from './locale.js'
 import { ModelConnections, type ModelConnection } from './model-settings.js'
 import { Button, Dialog } from './primitives.js'
-import { themeAccents, type ThemeAccent } from './theme.js'
+import {
+  parseHexColor,
+  themeAccents,
+  type HexColor,
+  type ThemeAccent,
+  type ThemeAccentChoice,
+} from './theme.js'
 
 type Appearance = 'light' | 'dark'
+const ColorPicker = lazy(() => import('./components/color-picker.js'))
 
 interface SettingsSectionsProps {
   connections: readonly ModelConnection[]
@@ -26,7 +33,12 @@ interface SettingsSectionsProps {
   appearance?: {
     value: Appearance
     onChange: (appearance: Appearance) => void
-    accent?: { value: ThemeAccent; onChange: (accent: ThemeAccent) => void }
+    accent?: {
+      value: ThemeAccentChoice
+      onChange: (accent: ThemeAccentChoice) => void
+      customColor: HexColor
+      onCustomColorChange: (color: HexColor) => void
+    }
   }
   extensionPanels?: Partial<Record<'mcp' | 'skills' | 'plugins', ReactNode>>
 }
@@ -162,16 +174,35 @@ function SettingsSections({
               ]}
             />
             {appearance.accent && (
-              <PreferenceSelect
-                label={t('themeAccent')}
-                value={appearance.accent.value}
-                onChange={appearance.accent.onChange}
-                options={themeAccents.map((value) => ({
-                  value,
-                  label: t(`themeAccent.${value}`),
-                  swatch: value,
-                }))}
-              />
+              <>
+                <PreferenceSelect<ThemeAccentChoice>
+                  label={t('themeAccent')}
+                  value={appearance.accent.value}
+                  onChange={appearance.accent.onChange}
+                  options={[
+                    ...themeAccents.map((value) => ({
+                      value,
+                      label: t(`themeAccent.${value}`),
+                      swatch: value,
+                    })),
+                    {
+                      value: 'custom',
+                      label: t('themeAccent.custom'),
+                      swatch: appearance.accent.customColor,
+                    },
+                  ]}
+                />
+                {appearance.accent.value === 'custom' && (
+                  <div className="ha-custom-accent">
+                    <Suspense fallback={<output>{t('loadingColorPicker')}</output>}>
+                      <ColorPicker
+                        value={appearance.accent.customColor}
+                        onChange={appearance.accent.onCustomColorChange}
+                      />
+                    </Suspense>
+                  </div>
+                )}
+              </>
             )}
           </FieldGroup>
         </TabsContent>
@@ -210,7 +241,15 @@ const languageOptions: readonly PreferenceOption<Locale>[] = [
 ]
 
 function AccentSwatch({ accent }: { accent: ThemeAccent }) {
-  return <span className="ha-accent-swatch" data-hala-accent={accent} aria-hidden="true" />
+  const custom = parseHexColor(accent)
+  return (
+    <span
+      className="ha-accent-swatch"
+      data-hala-accent={custom ? undefined : accent}
+      style={custom ? { backgroundColor: custom } : undefined}
+      aria-hidden="true"
+    />
+  )
 }
 
 /** The settings dialog owns the modal boundary for these fields. */

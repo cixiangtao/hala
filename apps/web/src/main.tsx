@@ -21,8 +21,10 @@ import type {
 import { isReasoningEffort, LocalizedError, type Locale } from '@hala/protocol'
 import {
   ThemeScope,
+  parseHexColor,
   themeAccents,
-  type ThemeAccent,
+  type HexColor,
+  type ThemeAccentChoice,
   LocaleScope,
   useLocale,
   Navigation,
@@ -56,6 +58,8 @@ import { loadLocale, saveLocale, setDocumentLocale } from './locale'
 
 const effortPreferenceKey = 'hala.reasoningEfforts'
 const accentPreferenceKey = 'hala.themeAccent'
+const customAccentPreferenceKey = 'hala.customThemeAccent'
+const defaultCustomAccent = '#6d28d9'
 const loadMcpConnections = (signal: AbortSignal) => api<McpConnection[]>('extensions/mcp', undefined, signal)
 const loadPlugins = (signal: AbortSignal) =>
   api<AgentPluginSummary[]>('extensions/plugins', undefined, signal)
@@ -172,10 +176,14 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
       ? 'dark'
       : 'light'
   })
-  const [themeAccent, setThemeAccent] = useState<ThemeAccent>(() => {
+  const [themeAccent, setThemeAccent] = useState<ThemeAccentChoice>(() => {
     const saved = localStorage.getItem(accentPreferenceKey)
+    if (saved === 'custom') return saved
     return themeAccents.find((accent) => accent === saved) ?? 'default'
   })
+  const [customAccent, setCustomAccent] = useState(
+    () => parseHexColor(localStorage.getItem(customAccentPreferenceKey)) ?? defaultCustomAccent,
+  )
   const active = useRef(route),
     inFlight = useRef(false)
   const recent = useRef<Partial<Record<Mode, string | null>>>({})
@@ -393,9 +401,13 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
     localStorage.setItem('hala.theme', next)
     setTheme(next)
   }
-  function changeThemeAccent(next: ThemeAccent) {
+  function changeThemeAccent(next: ThemeAccentChoice) {
     localStorage.setItem(accentPreferenceKey, next)
     setThemeAccent(next)
+  }
+  function changeCustomAccent(next: HexColor) {
+    localStorage.setItem(customAccentPreferenceKey, next)
+    setCustomAccent(next)
   }
   function newSession() {
     setDraftWorkspaces((previous) => ({ ...previous, [mode]: undefined }))
@@ -432,7 +444,7 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
     </Navigation>
   )
   return (
-    <ThemeScope theme={theme} accent={themeAccent}>
+    <ThemeScope theme={theme} accent={themeAccent === 'custom' ? customAccent : themeAccent}>
       <SplitLayout
         navigation={nav}
         home={home}
@@ -592,7 +604,12 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
         appearance={{
           value: theme,
           onChange: changeTheme,
-          accent: { value: themeAccent, onChange: changeThemeAccent },
+          accent: {
+            value: themeAccent,
+            onChange: changeThemeAccent,
+            customColor: customAccent,
+            onCustomColorChange: changeCustomAccent,
+          },
         }}
         initialConnection={settings === 'openai' ? 'openai' : undefined}
         extensionPanels={{

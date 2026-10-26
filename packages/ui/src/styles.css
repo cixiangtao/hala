@@ -2015,11 +2015,88 @@
     height: 12px;
     border-radius: 50%;
     background-color: var(--hala-palette-light);
+    outline: 1px solid color-mix(in srgb, var(--hala-text) 16%, transparent);
+    outline-offset: -1px;
   }
 
   @supports (color: light-dark(white, black)) {
     .ha-accent-swatch {
       background-color: light-dark(var(--hala-palette-light), var(--hala-palette-dark));
+    }
+  }
+
+  .ha-custom-accent {
+    width: min(100%, 280px);
+    margin-inline-start: auto;
+    padding: 8px 2px 4px;
+  }
+
+  .ha-color-picker {
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .ha-color-picker-area,
+  .ha-color-picker-track {
+    position: relative;
+    border-radius: var(--hala-radius);
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  .ha-color-picker-area {
+    height: clamp(90px, 16dvh, 112px);
+  }
+
+  .ha-color-picker-hue {
+    display: grid;
+    align-items: center;
+    min-height: 30px;
+  }
+
+  .ha-color-picker-track {
+    height: 16px;
+  }
+
+  .ha-color-picker-thumb {
+    width: 18px;
+    height: 18px;
+    border: 2px solid white;
+    border-radius: 50%;
+    box-shadow: 0 1px 4px #0009;
+  }
+
+  .ha-color-picker-track .ha-color-picker-thumb {
+    top: 50%;
+  }
+
+  .ha-color-picker-thumb[data-focus-visible] {
+    outline: 2px solid var(--hala-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .ha-color-picker-field {
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .ha-color-picker-hex {
+    width: min(128px, 60%);
+    height: 36px;
+    font-family: var(--hala-mono);
+  }
+
+  @media (pointer: coarse) {
+    .ha-color-picker-track {
+      height: 28px;
+    }
+
+    .ha-color-picker-hue,
+    .ha-color-picker-hex {
+      min-height: 44px;
     }
   }
 
@@ -2056,6 +2133,25 @@
 
   .ha-settings[data-orientation='horizontal'] .ha-settings-select {
     min-height: 44px;
+  }
+
+  @media (max-height: 640px) {
+    .ha-settings[data-orientation='horizontal'] .ha-settings-panel:has(.ha-custom-accent) {
+      padding-block: 12px;
+    }
+
+    .ha-settings[data-orientation='horizontal']
+      .ha-settings-panel:has(.ha-custom-accent)
+      .ha-settings-heading {
+      display: none;
+    }
+
+    .ha-settings[data-orientation='horizontal']
+      .ha-settings-panel:has(.ha-custom-accent)
+      .ha-settings-preference {
+      min-height: 52px;
+      padding-block: 4px;
+    }
   }
 
   .ha-connections {

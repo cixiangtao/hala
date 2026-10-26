@@ -1,17 +1,19 @@
 import { useLocale } from './locale.js'
 import {
   useContext,
+  useMemo,
   useRef,
   useState,
   useId,
   type ComponentProps,
+  type CSSProperties,
   type ReactElement,
   type ReactNode,
 } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '#lib/utils'
 import { PortalTarget } from './lib/portal-target.js'
-import type { ThemeAccent } from './theme.js'
+import { customAccentPalette, parseHexColor, type ThemeAccent } from './theme.js'
 import { Button } from './components/button.js'
 import {
   Dialog as Modal,
@@ -44,22 +46,37 @@ export { Input } from './components/input.js'
 export { Textarea } from './components/textarea.js'
 
 export type Theme = 'light' | 'dark' | (string & {})
+
+interface AccentStyle extends CSSProperties {
+  '--hala-palette-light': string
+  '--hala-palette-dark': string
+}
+
 /** Portalled children inherit this scope's CSS variables, including custom themes. */
 export function ThemeScope({
   theme = 'light',
   accent = 'default',
   children,
   className,
+  style,
   ...rest
 }: ComponentProps<'div'> & { theme?: Theme; accent?: ThemeAccent }) {
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
+  const custom = parseHexColor(accent)
+  const paletteStyle = useMemo((): AccentStyle | undefined => {
+    if (!custom) return undefined
+    const { light, dark } = customAccentPalette(custom)
+    return { '--hala-palette-light': light, '--hala-palette-dark': dark }
+  }, [custom])
+  const palette = custom ? 'custom' : accent !== 'default' && !accent.startsWith('#') ? accent : undefined
   return (
     <div
       {...rest}
       ref={setContainer}
       data-hala-theme={theme}
-      data-hala-accent={accent === 'default' ? undefined : accent}
+      data-hala-accent={palette}
       className={cn('ha-root', className)}
+      style={paletteStyle ? { ...paletteStyle, ...style } : style}
     >
       <PortalTarget.Provider value={container}>
         <TooltipProvider delay={350}>{children}</TooltipProvider>

@@ -1,6 +1,12 @@
 import './styles.css'
 export * from './primitives.js'
-export { themeAccents, type ThemeAccent } from './theme.js'
+export {
+  parseHexColor,
+  themeAccents,
+  type HexColor,
+  type ThemeAccent,
+  type ThemeAccentChoice,
+} from './theme.js'
 export { LocaleScope, copyFor, useLocale } from './locale.js'
 export * from './conversation.js'
 export * from './layout.js'

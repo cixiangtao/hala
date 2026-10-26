@@ -267,6 +267,15 @@ const copy = {
   'themeAccent.teal': ['青绿', 'Teal'],
   'themeAccent.amber': ['琥珀', 'Amber'],
   'themeAccent.rose': ['玫红', 'Rose'],
+  'themeAccent.custom': ['自定义', 'Custom'],
+  colorPicker: ['取色器', 'Color picker'],
+  loadingColorPicker: ['正在加载取色器…', 'Loading color picker…'],
+  colorHue: ['色相', 'Hue'],
+  hexColor: ['HEX 色值', 'HEX color'],
+  invalidHexColor: [
+    '请输入 3 位或 6 位 HEX 色值，例如 #6D28D9。',
+    'Enter 3 or 6 HEX digits, such as #6D28D9.',
+  ],
   modelConnections: ['模型接入', 'Model connections'],
   modelConnectionsHelp: [
     '连接服务商后，在输入框选择模型。',
