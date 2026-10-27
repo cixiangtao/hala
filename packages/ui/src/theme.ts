@@ -21,9 +21,9 @@ type RGB = readonly [red: number, green: number, blue: number]
 
 const lightForeground: RGB = [255, 255, 255]
 const darkForeground: RGB = [23, 23, 23]
-const lightTextSurface: RGB = [227, 231, 238]
-const darkTextSurface: RGB = [56, 56, 56]
-const darkSelectionSurface: RGB = [47, 47, 47]
+const lightTextSurface: RGB = [232, 235, 241]
+const darkTextSurface: RGB = [51, 59, 72]
+const darkSelectionSurface: RGB = [34, 38, 48]
 const black: RGB = [0, 0, 0]
 const textContrast = 4.6
 
@@ -58,9 +58,8 @@ function readableAccent(source: RGB, dark: boolean) {
     return (
       contrast(color, foreground) >= textContrast &&
       contrast(color, textSurface) >= textContrast &&
-      // Match the composer hover and selection tints in styles.css.
-      contrast(mix(color, foreground, 0.14), foreground) >= textContrast &&
-      contrast(color, mix(selectionSurface, color, 0.12)) >= textContrast
+      // The strongest selection tint is the hovered new-session button.
+      contrast(color, mix(selectionSurface, color, 0.16)) >= textContrast
     )
   }
 

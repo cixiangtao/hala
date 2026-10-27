@@ -2,33 +2,36 @@
 name: Hala
 description: 可逐步查看智能体工具调用的本地工作台
 colors:
-  action-bg: '#171717'
+  action-bg: '#3269d9'
   action-fg: '#fff'
-  action-text: '#171717'
-  action-tint: '#ededed'
-  focus-ring: '#767676'
+  action-text: '#2459bf'
+  action-tint: '#e6edfa'
+  focus-ring: '#3269d9'
   canvas: '#ffffff'
   surface: '#ffffff'
-  sheet: '#f9f9f9'
-  inset: '#f4f4f4'
-  rail: '#f0f2f6'
-  rail-item: '#e3e7ee'
-  text: '#171717'
-  muted: '#626262'
-  border: '#e9e9e9'
-  outline: '#dedede'
-  overlay: '#00000066'
-  scroll: '#b6b6b6'
-  error: '#a02f42'
-  ok: '#356b55'
+  sheet: '#f8f9fb'
+  inset: '#f1f2f6'
+  rail: '#f1f2f6'
+  control-hover: '#e8ebf1'
+  control-active: '#dce1ea'
+  text: '#202631'
+  muted: '#596373'
+  border: '#e5e8ee'
+  outline: '#d8dde7'
+  overlay: '#18223555'
+  scroll: '#a5afbf'
+  error: '#b12440'
+  ok: '#13724e'
 typography:
   heading:
-    fontSize: '32px'
-    fontWeight: 550
+    fontSize: '30px'
+    fontWeight: 650
     lineHeight: 1.24
     letterSpacing: '-0.028em'
   heading-mobile:
     fontSize: '28px'
+  section-heading:
+    fontSize: '17px'
   brand:
     fontSize: '20px'
   input-mobile:
@@ -56,12 +59,13 @@ typography:
     lineHeight: 1.55
 rounded:
   control: '8px'
-  card: '16px'
-  dialog: '20px'
-  composer: '20px'
+  card: '12px'
+  panel: '18px'
+  dialog: '16px'
+  popover: '10px'
   circle: '50%'
   inset: '6px'
-  user-bubble: '16px'
+  user-bubble: '12px'
   inline-code: '4px'
 spacing:
   gap: '8px'
@@ -69,7 +73,7 @@ spacing:
   card: '14px'
 components:
   button-default:
-    backgroundColor: '{colors.surface}'
+    backgroundColor: '{colors.inset}'
     textColor: '{colors.text}'
     typography: '{typography.button}'
     rounded: '{rounded.control}'
@@ -87,9 +91,9 @@ components:
     rounded: '{rounded.control}'
     padding: '6px 11px'
   input:
-    backgroundColor: '{colors.surface}'
+    backgroundColor: '{colors.inset}'
     textColor: '{colors.text}'
-    typography: '{typography.body}'
+    typography: '{typography.button}'
     rounded: '{rounded.control}'
     padding: '8px 10px'
   card:
@@ -98,21 +102,21 @@ components:
     rounded: '{rounded.card}'
     padding: '{spacing.card}'
   session-current:
-    backgroundColor: '{colors.rail-item}'
-    textColor: '{colors.text}'
+    backgroundColor: '{colors.action-tint}'
+    textColor: '{colors.action-text}'
     rounded: '{rounded.control}'
     padding: '6px 11px'
   composer:
     backgroundColor: '{colors.surface}'
     textColor: '{colors.text}'
-    rounded: '{rounded.composer}'
+    rounded: '{rounded.card}'
     padding: '0'
   composer-send:
     backgroundColor: '{colors.action-bg}'
     textColor: '{colors.action-fg}'
-    rounded: '{rounded.circle}'
-    width: '36px'
-    height: '36px'
+    rounded: '{rounded.control}'
+    width: '32px'
+    height: '32px'
   tool-result:
     backgroundColor: '{colors.sheet}'
     textColor: '{colors.text}'
@@ -127,13 +131,13 @@ components:
 
 **Creative North Star: "Hala 本地工作台"**
 
-工作台采用 Codex 桌面客户端的布局。左侧导航显示项目与会话，主区用不同底色和内侧圆角与导航区分。首页在主区居中放置输入框、工作区底栏和快捷任务。进入会话后，记录独立滚动，后续输入固定在底部。
+工作台参考 i-calendar「清爽白」的组件语言。浅灰底承载独立的对话和运行详情面板，左侧导航显示项目与会话。首页把标题、输入框、工作区和快捷任务放在同一条左对齐的阅读列。进入会话后，记录独立滚动，后续输入固定在底部。
 
 Hala 果标由六块紫色果瓣构成，出现在顶栏与会话导航抽屉。界面使用线形图标和中性配色。
 
 **Key Characteristics:**
 
-- 浅蓝灰侧栏、独立主区与对比鲜明的圆形发送按钮。
+- 灰底和独立面板形成区域层次，强调色标识主要操作与当前选择。
 - 回答前显示工具摘要，原始执行记录按需展开。
 - 同一套组件可在独立的浅色或深色主题作用域内使用。
 
@@ -141,13 +145,13 @@ Hala 果标由六块紫色果瓣构成，出现在顶栏与会话导航抽屉。
 
 ### Primary
 
-- `action-bg` 在浅色为近黑，在深色为近白，用于发送、停止和运行中色点。`action-text` 用于链接与选中状态的文字，`action-tint` 用于选中背景和文本选区。
-- 键盘焦点使用 `focus-ring`。独立控件为 2 px 外描边，组合输入框改用外框变色。
+- 默认强调色在浅色为 #3269D9，深色为 #91B3FC，用于发送、停止和运行中色点。`action-text` 用于链接与选中状态的文字，`action-tint` 用于选中背景和文本选区。预设或自定义强调色同步作用于主按钮、选中态和焦点。
+- 键盘焦点使用 `focus-ring`。按钮和表单控件使用 1 px 外描边，组合输入框用外框变色表示焦点。
 
 ### Neutral
 
-- `canvas` 用于主区顶栏和对话底面，`surface` 用于输入框和工具卡。`rail` 为会话导航提供浅蓝灰底，深色下使用较冷的石墨灰。运行详情使用 `sheet`。
-- `inset` 用于用户气泡、工作区底栏、行内代码和普通按钮悬停，`rail-item` 用于会话列表的悬停态与选中态。输入区和模型工具栏共用一个表面。
+- `rail` 用于工作台外框与导航，`canvas` 用于对话底面，`surface` 用于输入框、运行详情和浮层。`sheet` 承载次级区块和代码预览。
+- `inset` 用于普通控件、用户气泡、工作区底栏和行内代码。控件悬停与按下依次加深中性色，当前会话使用强调色浅底。输入区和模型工具栏共用一个表面。
 - `text` 和 `muted` 区分主内容与辅助文字。区域主要靠底色区分，分隔线和浮层边缘用低对比度的 `border`，字段边界用稍清晰的 `outline`。
 - 运行中、完成、失败和停止分别使用 `action-bg`、`ok`、`error` 和 `muted`，色点伴随状态文字。
 
@@ -157,34 +161,34 @@ Hala 果标由六块紫色果瓣构成，出现在顶栏与会话导航抽屉。
 
 正文使用包含苹方、Segoe UI 与微软雅黑的无衬线回退栈（15 px，行高 1.55），回答用更宽的行距（1.75）。按钮用 13 px，工作区、模式与运行状态等辅助文字多用 12 px。工具名、参数、返回值和代码使用等宽字体。
 
-起始页标题为 32 px，行高 1.24、字重 550。719 px 及以下收至 28 px。顶栏字标为 16 px。顶栏标题、面板小标题和桌面设置输入框用 14 px，手机输入框用 16 px。单项工具状态用 11 px。
+起始页标题为 30 px，行高 1.24、字重 650。719 px 及以下收至 28 px。顶栏字标为 16 px。设置分区标题用 17 px，常规表单控件用 13 px，手机文本输入用 16 px。单项工具状态用 11 px。
 
 ## Layout
 
-- 桌面首页和会话页默认展开左侧导航，顶栏按钮可收起或重新展开。桌面导航宽 268 px，在 720–1079 px 宽度下为 216 px。设置入口在导航底部，导航收起后出现在顶栏。
+- 桌面首页和会话页默认展开左侧导航，顶栏按钮可收起或重新展开。桌面导航宽 232 px，在 720–1079 px 宽度下为 200 px。设置入口在导航底部，导航收起后出现在顶栏。
 - 1080 px 起，运行详情按需停靠在右侧，宽度为 `min(344px, 31vw)`。低于 1080 px 使用右抽屉。719 px 及以下，会话导航也切换为左抽屉。两侧抽屉宽度为 `min(350px, 89vw)`。
 - 工作台高为 `100dvh`。首页和对话列宽上限分别为 43 rem 和 48 rem，两侧间距随可用宽度变化（`clamp(16px, 5%, 40px)`）。有消息时记录独立滚动，输入区固定在对话区底部并预留安全区。手机首页在快捷任务后展示历史记录。
-- 标准顶栏高 52 px。手机顶栏高 56 px，另计顶部安全区。手机设置入口在会话导航抽屉底部。
+- 标准顶栏高 48 px。手机顶栏高 52 px，另计顶部安全区。手机设置入口在会话导航抽屉底部。
 
 **The On-Demand Details Rule.** 顶栏打开运行详情，回答前的摘要定位到该轮执行轨迹。切到可用工具时，摘要恢复收起状态。
 
 ## Elevation & Depth
 
-日常界面通过实色层次和细线分区。输入框用轻阴影标记主动操作区域。抽屉通过半透明遮罩与底层区分，关闭栏在长内容滚动时停在抽屉顶部。系统允许动效时，遮罩淡入 160 ms，侧抽屉进入用 190 ms 滑动。
+日常界面通过实色层次和细线分区。输入框用细描边标出边界，锚定浮层用轻阴影区分前后层次。抽屉通过半透明遮罩与底层区分，关闭栏在长内容滚动时停在抽屉顶部。控件颜色过渡为 140 ms，并适应系统减少动态偏好。
 
 ## Shapes
 
-任务输入框和居中对话框使用 20 px 圆角。桌面主区内侧边缘、卡片、模型浮层和用户气泡使用 16 px。发送与停止按钮使用正圆。列表行和常规控件使用 8 px，工具返回值代码块使用 6 px。两侧抽屉沿视口直边贴合。
+独立工作区面板使用 18 px 圆角，居中对话框使用 16 px，输入框和用户气泡使用 12 px，选择菜单和锚定浮层使用 10 px。列表行、发送和停止按钮及常规控件使用 8 px，内嵌分段按钮和工具返回值代码块使用 6 px。两侧抽屉沿视口直边贴合。
 
 ## Components
 
 ### Button 与 IconButton
 
-常用的 shadcn/ui 按钮样式包括主要、描边和轻量。描边和轻量按钮悬停用内嵌底色，主要按钮悬停时加深填色。图标按钮提供可访问的操作名称，通用禁用态降低不透明度。
+常用的 shadcn/ui 按钮样式包括主要、中性、描边和轻量。主要按钮用强调色实底，普通操作用中性色反馈。图标按钮提供可访问的操作名称。发送按钮禁用时使用中性底色和辅助文字色。
 
 ### Input、Textarea 与 Card
 
-共用主题表面。字段用控件圆角和字段描边，快捷任务逐行排列并用细线分隔。会话搜索用整体边框表示焦点，当前会话通过灰蓝底与字重标记。
+常规字段使用浅底和控件圆角，选择菜单用浅底表示键盘活动项、用勾标识已选项。快捷任务按可用宽度横向排列并换行。会话搜索用整体边框表示焦点，当前会话通过强调色浅底与字重标记。
 
 ### Composer
 
