@@ -15,7 +15,9 @@ import {
 import type { Mode, SessionSummary, Workspace } from '@hala/protocol'
 import { useMediaQuery } from './hooks/use-media-query.js'
 import { Alert as AlertRoot, AlertDescription } from './components/alert.js'
-import { BrandMark, Button, Dialog, IconButton, Input, Tooltip } from './primitives.js'
+import { InputGroup, InputGroupAddon, InputGroupInput } from './components/input-group.js'
+import { ToggleGroup, ToggleGroupItem } from './components/toggle-group.js'
+import { BrandMark, Button, Dialog, IconButton, Tooltip } from './primitives.js'
 
 export function Navigation({
   children,
@@ -40,7 +42,7 @@ export function Navigation({
         <b>Hala</b>
       </div>
       <div className="ha-nav-body">
-        <Button className="ha-new" variant="ghost" onClick={onNew}>
+        <Button className="ha-new" variant="outline" onClick={onNew}>
           <SquarePen data-icon="inline-start" />
           {mode === 'work' ? t('newWork') : t('newConversation')}
         </Button>
@@ -133,16 +135,18 @@ export function SessionList({
     <div className="ha-session-list" data-presentation={presentation}>
       <div className="ha-session-header">
         <h2>{listLabel}</h2>
-        <div className="ha-search">
-          <Search size={15} aria-hidden="true" />
-          <Input
+        <InputGroup className="ha-search">
+          <InputGroupAddon>
+            <Search aria-hidden="true" />
+          </InputGroupAddon>
+          <InputGroupInput
             type="search"
             aria-label={searchLabel}
             placeholder={searchLabel}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-        </div>
+        </InputGroup>
       </div>
       <nav aria-label={listLabel}>
         {groups.map((group) => (
@@ -197,18 +201,20 @@ export function ModeSwitch({
   const { t } = useLocale()
   return (
     <nav className="ha-mode-switch" aria-label={t('workMode')}>
-      <Button variant="ghost" size="sm" aria-pressed={mode === 'chat'} onClick={() => onChange('chat')}>
-        Chat
-      </Button>
-      <Button
-        variant="ghost"
+      <ToggleGroup
+        variant="outline"
         size="sm"
-        aria-pressed={mode === 'work'}
-        disabled={!workEnabled}
-        onClick={() => onChange('work')}
+        spacing={0}
+        value={[mode]}
+        onValueChange={([next]) => {
+          if (next === 'chat' || next === 'work') onChange(next)
+        }}
       >
-        Work
-      </Button>
+        <ToggleGroupItem value="chat">Chat</ToggleGroupItem>
+        <ToggleGroupItem value="work" disabled={!workEnabled}>
+          Work
+        </ToggleGroupItem>
+      </ToggleGroup>
     </nav>
   )
 }

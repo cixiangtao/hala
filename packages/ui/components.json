@@ -1,6 +1,6 @@
 {
   "$schema": "https://ui.shadcn.com/schema.json",
-  "style": "base-nova",
+  "style": "base-maia",
   "rsc": false,
   "tsx": true,
   "tailwind": {
@@ -17,5 +17,7 @@
     "hooks": "#hooks",
     "lib": "#lib",
     "utils": "#lib/utils"
-  }
+  },
+  "menuColor": "default",
+  "menuAccent": "subtle"
 }

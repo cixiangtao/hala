@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { ArrowLeft, Check, ChevronDown, Cpu, Plus, Search, Settings, Terminal } from 'lucide-react'
 import { isModelId, type ReasoningEffort } from '@hala/protocol'
 import { Field, FieldGroup, FieldLabel } from './components/field.js'
+import { InputGroup, InputGroupAddon, InputGroupInput } from './components/input-group.js'
 import { Slider } from './components/slider.js'
 import { Button, IconButton, Input, Popover } from './primitives.js'
 
@@ -233,9 +234,11 @@ function ModelOptions({
   return (
     <div className="ha-model-menu">
       {searching ? (
-        <div className="ha-model-search">
-          <Search size={15} aria-hidden="true" />
-          <Input
+        <InputGroup className="ha-model-search">
+          <InputGroupAddon>
+            <Search aria-hidden="true" />
+          </InputGroupAddon>
+          <InputGroupInput
             ref={input}
             type="search"
             aria-label={t('searchModels')}
@@ -244,7 +247,7 @@ function ModelOptions({
             onChange={(event) => setSearch(event.target.value)}
             onKeyDown={onSearchKey}
           />
-        </div>
+        </InputGroup>
       ) : (
         <div className="ha-model-menu-head">
           <span>{t('modelAndReasoning')}</span>

@@ -21,9 +21,9 @@ type RGB = readonly [red: number, green: number, blue: number]
 
 const lightForeground: RGB = [255, 255, 255]
 const darkForeground: RGB = [23, 23, 23]
-const lightTextSurface: RGB = [232, 235, 241]
-const darkTextSurface: RGB = [51, 59, 72]
-const darkSelectionSurface: RGB = [34, 38, 48]
+const lightTextSurface: RGB = [245, 245, 245]
+const darkTextSurface: RGB = [38, 38, 38]
+const darkBackground: RGB = [10, 10, 10]
 const black: RGB = [0, 0, 0]
 const textContrast = 4.6
 
@@ -48,7 +48,7 @@ function contrast(first: RGB, second: RGB) {
 function readableAccent(source: RGB, dark: boolean) {
   const foreground = dark ? darkForeground : lightForeground
   const textSurface = dark ? darkTextSurface : lightTextSurface
-  const selectionSurface = dark ? darkSelectionSurface : lightForeground
+  const background = dark ? darkBackground : lightForeground
   const limit = dark ? lightForeground : black
   function at(step: number): RGB {
     const [r, g, b] = mix(source, limit, step / 255)
@@ -58,8 +58,8 @@ function readableAccent(source: RGB, dark: boolean) {
     return (
       contrast(color, foreground) >= textContrast &&
       contrast(color, textSurface) >= textContrast &&
-      // The strongest selection tint is the hovered new-session button.
-      contrast(color, mix(selectionSurface, color, 0.16)) >= textContrast
+      // Maia's primary button paints its color at 80% opacity on hover.
+      contrast(mix(color, background, 0.2), foreground) >= textContrast
     )
   }
 

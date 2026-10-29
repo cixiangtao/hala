@@ -1,297 +1,84 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-09T10:11:28.115Z",
+  "generatedAt": "2026-12-09T10:35:59.713Z",
   "title": "Hala 设计系统",
   "extensions": {
     "colorMeta": {
-      "action-bg": {
-        "displayName": "主操作蓝",
+      "background": {
+        "role": "neutral",
+        "canonical": "oklch(1 0 0)"
+      },
+      "foreground": {
+        "role": "neutral",
+        "canonical": "oklch(0.145 0 0)"
+      },
+      "card": {
+        "role": "neutral",
+        "canonical": "oklch(1 0 0)"
+      },
+      "popover": {
+        "role": "neutral",
+        "canonical": "oklch(1 0 0)"
+      },
+      "primary": {
         "role": "primary",
-        "canonical": "oklch(54.8% 0.1818 262.4)",
-        "tonalRamp": [
-          "oklch(15.0% 0.0525 262.4)",
-          "oklch(26.4% 0.0924 262.4)",
-          "oklch(37.9% 0.1326 262.4)",
-          "oklch(49.3% 0.1725 262.4)",
-          "oklch(60.7% 0.1493 262.4)",
-          "oklch(72.1% 0.1060 262.4)",
-          "oklch(83.6% 0.0623 262.4)",
-          "oklch(95.0% 0.0190 262.4)"
-        ]
+        "canonical": "oklch(0.205 0 0)"
       },
-      "action-fg": {
-        "displayName": "主操作文字",
+      "primary-foreground": {
         "role": "neutral",
-        "canonical": "oklch(100.0% 0.0000 0.0)",
-        "tonalRamp": [
-          "oklch(15.0% 0.0000 0.0)",
-          "oklch(26.4% 0.0000 0.0)",
-          "oklch(37.9% 0.0000 0.0)",
-          "oklch(49.3% 0.0000 0.0)",
-          "oklch(60.7% 0.0000 0.0)",
-          "oklch(72.1% 0.0000 0.0)",
-          "oklch(83.6% 0.0000 0.0)",
-          "oklch(95.0% 0.0000 0.0)"
-        ]
+        "canonical": "oklch(0.985 0 0)"
       },
-      "action-text": {
-        "displayName": "链接与选中态文字",
-        "role": "primary",
-        "canonical": "oklch(49.0% 0.1702 261.8)",
-        "tonalRamp": [
-          "oklch(15.0% 0.0525 261.8)",
-          "oklch(26.4% 0.0924 261.8)",
-          "oklch(37.9% 0.1326 261.8)",
-          "oklch(49.3% 0.1702 261.8)",
-          "oklch(60.7% 0.1493 261.8)",
-          "oklch(72.1% 0.1060 261.8)",
-          "oklch(83.6% 0.0623 261.8)",
-          "oklch(95.0% 0.0190 261.8)"
-        ]
-      },
-      "action-tint": {
-        "displayName": "强调色浅底",
-        "role": "primary",
-        "canonical": "oklch(94.5% 0.0191 263.0)",
-        "tonalRamp": [
-          "oklch(15.0% 0.0191 263.0)",
-          "oklch(26.4% 0.0191 263.0)",
-          "oklch(37.9% 0.0191 263.0)",
-          "oklch(49.3% 0.0191 263.0)",
-          "oklch(60.7% 0.0191 263.0)",
-          "oklch(72.1% 0.0191 263.0)",
-          "oklch(83.6% 0.0191 263.0)",
-          "oklch(95.0% 0.0190 263.0)"
-        ]
-      },
-      "focus-ring": {
-        "displayName": "键盘焦点",
-        "role": "primary",
-        "canonical": "oklch(54.8% 0.1818 262.4)",
-        "tonalRamp": [
-          "oklch(15.0% 0.0525 262.4)",
-          "oklch(26.4% 0.0924 262.4)",
-          "oklch(37.9% 0.1326 262.4)",
-          "oklch(49.3% 0.1725 262.4)",
-          "oklch(60.7% 0.1493 262.4)",
-          "oklch(72.1% 0.1060 262.4)",
-          "oklch(83.6% 0.0623 262.4)",
-          "oklch(95.0% 0.0190 262.4)"
-        ]
-      },
-      "canvas": {
-        "displayName": "对话底面",
+      "secondary": {
         "role": "neutral",
-        "canonical": "oklch(100.0% 0.0000 0.0)",
-        "tonalRamp": [
-          "oklch(15.0% 0.0000 0.0)",
-          "oklch(26.4% 0.0000 0.0)",
-          "oklch(37.9% 0.0000 0.0)",
-          "oklch(49.3% 0.0000 0.0)",
-          "oklch(60.7% 0.0000 0.0)",
-          "oklch(72.1% 0.0000 0.0)",
-          "oklch(83.6% 0.0000 0.0)",
-          "oklch(95.0% 0.0000 0.0)"
-        ]
+        "canonical": "oklch(0.97 0 0)"
       },
-      "surface": {
-        "displayName": "主工作面",
+      "secondary-foreground": {
         "role": "neutral",
-        "canonical": "oklch(100.0% 0.0000 0.0)",
-        "tonalRamp": [
-          "oklch(15.0% 0.0000 0.0)",
-          "oklch(26.4% 0.0000 0.0)",
-          "oklch(37.9% 0.0000 0.0)",
-          "oklch(49.3% 0.0000 0.0)",
-          "oklch(60.7% 0.0000 0.0)",
-          "oklch(72.1% 0.0000 0.0)",
-          "oklch(83.6% 0.0000 0.0)",
-          "oklch(95.0% 0.0000 0.0)"
-        ]
-      },
-      "sheet": {
-        "displayName": "代码与次级区块底色",
-        "role": "neutral",
-        "canonical": "oklch(98.2% 0.0029 264.5)",
-        "tonalRamp": [
-          "oklch(15.0% 0.0029 264.5)",
-          "oklch(26.4% 0.0029 264.5)",
-          "oklch(37.9% 0.0029 264.5)",
-          "oklch(49.3% 0.0029 264.5)",
-          "oklch(60.7% 0.0029 264.5)",
-          "oklch(72.1% 0.0029 264.5)",
-          "oklch(83.6% 0.0029 264.5)",
-          "oklch(95.0% 0.0029 264.5)"
-        ]
-      },
-      "inset": {
-        "displayName": "控件与气泡底色",
-        "role": "neutral",
-        "canonical": "oklch(96.2% 0.0054 275.0)",
-        "tonalRamp": [
-          "oklch(15.0% 0.0054 275.0)",
-          "oklch(26.4% 0.0054 275.0)",
-          "oklch(37.9% 0.0054 275.0)",
-          "oklch(49.3% 0.0054 275.0)",
-          "oklch(60.7% 0.0054 275.0)",
-          "oklch(72.1% 0.0054 275.0)",
-          "oklch(83.6% 0.0054 275.0)",
-          "oklch(95.0% 0.0054 275.0)"
-        ]
-      },
-      "rail": {
-        "displayName": "外框与导航底色",
-        "role": "neutral",
-        "canonical": "oklch(96.2% 0.0054 275.0)",
-        "tonalRamp": [
-          "oklch(15.0% 0.0054 275.0)",
-          "oklch(26.4% 0.0054 275.0)",
-          "oklch(37.9% 0.0054 275.0)",
-          "oklch(49.3% 0.0054 275.0)",
-          "oklch(60.7% 0.0054 275.0)",
-          "oklch(72.1% 0.0054 275.0)",
-          "oklch(83.6% 0.0054 275.0)",
-          "oklch(95.0% 0.0054 275.0)"
-        ]
-      },
-      "control-hover": {
-        "displayName": "控件悬停",
-        "role": "neutral",
-        "canonical": "oklch(94.0% 0.0087 264.5)",
-        "tonalRamp": [
-          "oklch(15.0% 0.0087 264.5)",
-          "oklch(26.4% 0.0087 264.5)",
-          "oklch(37.9% 0.0087 264.5)",
-          "oklch(49.3% 0.0087 264.5)",
-          "oklch(60.7% 0.0087 264.5)",
-          "oklch(72.1% 0.0087 264.5)",
-          "oklch(83.6% 0.0087 264.5)",
-          "oklch(95.0% 0.0087 264.5)"
-        ]
-      },
-      "control-active": {
-        "displayName": "控件按下",
-        "role": "neutral",
-        "canonical": "oklch(90.9% 0.0134 262.4)",
-        "tonalRamp": [
-          "oklch(15.0% 0.0134 262.4)",
-          "oklch(26.4% 0.0134 262.4)",
-          "oklch(37.9% 0.0134 262.4)",
-          "oklch(49.3% 0.0134 262.4)",
-          "oklch(60.7% 0.0134 262.4)",
-          "oklch(72.1% 0.0134 262.4)",
-          "oklch(83.6% 0.0134 262.4)",
-          "oklch(95.0% 0.0134 262.4)"
-        ]
-      },
-      "text": {
-        "displayName": "正文炭灰",
-        "role": "neutral",
-        "canonical": "oklch(26.8% 0.0224 262.5)",
-        "tonalRamp": [
-          "oklch(15.0% 0.0224 262.5)",
-          "oklch(26.4% 0.0224 262.5)",
-          "oklch(37.9% 0.0224 262.5)",
-          "oklch(49.3% 0.0224 262.5)",
-          "oklch(60.7% 0.0224 262.5)",
-          "oklch(72.1% 0.0224 262.5)",
-          "oklch(83.6% 0.0224 262.5)",
-          "oklch(95.0% 0.0190 262.5)"
-        ]
+        "canonical": "oklch(0.205 0 0)"
       },
       "muted": {
-        "displayName": "辅助文字",
         "role": "neutral",
-        "canonical": "oklch(49.7% 0.0285 259.8)",
-        "tonalRamp": [
-          "oklch(15.0% 0.0285 259.8)",
-          "oklch(26.4% 0.0285 259.8)",
-          "oklch(37.9% 0.0285 259.8)",
-          "oklch(49.3% 0.0285 259.8)",
-          "oklch(60.7% 0.0285 259.8)",
-          "oklch(72.1% 0.0285 259.8)",
-          "oklch(83.6% 0.0285 259.8)",
-          "oklch(95.0% 0.0190 259.8)"
-        ]
+        "canonical": "oklch(0.97 0 0)"
+      },
+      "muted-foreground": {
+        "role": "neutral",
+        "canonical": "oklch(0.556 0 0)"
+      },
+      "accent": {
+        "role": "neutral",
+        "canonical": "oklch(0.97 0 0)"
+      },
+      "accent-foreground": {
+        "role": "neutral",
+        "canonical": "oklch(0.205 0 0)"
       },
       "border": {
-        "displayName": "细分隔线",
         "role": "neutral",
-        "canonical": "oklch(93.0% 0.0087 264.5)",
-        "tonalRamp": [
-          "oklch(15.0% 0.0087 264.5)",
-          "oklch(26.4% 0.0087 264.5)",
-          "oklch(37.9% 0.0087 264.5)",
-          "oklch(49.3% 0.0087 264.5)",
-          "oklch(60.7% 0.0087 264.5)",
-          "oklch(72.1% 0.0087 264.5)",
-          "oklch(83.6% 0.0087 264.5)",
-          "oklch(95.0% 0.0087 264.5)"
-        ]
+        "canonical": "oklch(0.922 0 0)"
       },
-      "outline": {
-        "displayName": "输入框边界",
+      "input": {
         "role": "neutral",
-        "canonical": "oklch(89.7% 0.0147 264.5)",
-        "tonalRamp": [
-          "oklch(15.0% 0.0147 264.5)",
-          "oklch(26.4% 0.0147 264.5)",
-          "oklch(37.9% 0.0147 264.5)",
-          "oklch(49.3% 0.0147 264.5)",
-          "oklch(60.7% 0.0147 264.5)",
-          "oklch(72.1% 0.0147 264.5)",
-          "oklch(83.6% 0.0147 264.5)",
-          "oklch(95.0% 0.0147 264.5)"
-        ]
+        "canonical": "oklch(0.922 0 0)"
       },
-      "overlay": {
-        "displayName": "浮层遮罩",
-        "role": "neutral"
+      "ring": {
+        "role": "primary",
+        "canonical": "oklch(0.708 0 0)"
       },
-      "scroll": {
-        "displayName": "滚动条",
+      "sidebar": {
         "role": "neutral",
-        "canonical": "oklch(75.1% 0.0256 259.8)",
-        "tonalRamp": [
-          "oklch(15.0% 0.0256 259.8)",
-          "oklch(26.4% 0.0256 259.8)",
-          "oklch(37.9% 0.0256 259.8)",
-          "oklch(49.3% 0.0256 259.8)",
-          "oklch(60.7% 0.0256 259.8)",
-          "oklch(72.1% 0.0256 259.8)",
-          "oklch(83.6% 0.0256 259.8)",
-          "oklch(95.0% 0.0190 259.8)"
-        ]
+        "canonical": "oklch(0.985 0 0)"
       },
-      "error": {
-        "displayName": "错误",
+      "sidebar-accent": {
+        "role": "neutral",
+        "canonical": "oklch(0.97 0 0)"
+      },
+      "destructive": {
         "role": "semantic",
-        "canonical": "oklch(50.1% 0.1754 15.9)",
-        "tonalRamp": [
-          "oklch(15.0% 0.0525 15.9)",
-          "oklch(26.4% 0.0924 15.9)",
-          "oklch(37.9% 0.1326 15.9)",
-          "oklch(49.3% 0.1725 15.9)",
-          "oklch(60.7% 0.1493 15.9)",
-          "oklch(72.1% 0.1060 15.9)",
-          "oklch(83.6% 0.0623 15.9)",
-          "oklch(95.0% 0.0190 15.9)"
-        ]
+        "canonical": "oklch(0.577 0.245 27.325)"
       },
-      "ok": {
-        "displayName": "完成",
+      "success": {
         "role": "semantic",
-        "canonical": "oklch(49.1% 0.1019 161.6)",
-        "tonalRamp": [
-          "oklch(15.0% 0.0525 161.6)",
-          "oklch(26.4% 0.0924 161.6)",
-          "oklch(37.9% 0.1019 161.6)",
-          "oklch(49.3% 0.1019 161.6)",
-          "oklch(60.7% 0.1019 161.6)",
-          "oklch(72.1% 0.1019 161.6)",
-          "oklch(83.6% 0.0623 161.6)",
-          "oklch(95.0% 0.0190 161.6)"
-        ]
+        "canonical": "oklch(0.46 0.1 158)"
       }
     },
     "typographyMeta": {
@@ -309,8 +96,8 @@
         "displayName": "手机输入框"
       },
       "body": {
-        "displayName": "正文字体",
-        "purpose": "任务、回答与界面正文。"
+        "displayName": "Figtree Variable",
+        "purpose": "界面正文与系统中文字体回退。"
       },
       "answer": {
         "displayName": "回答正文",
@@ -340,9 +127,9 @@
     },
     "motion": [
       {
-        "name": "control-feedback",
-        "value": "140ms cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "控件颜色过渡，适应系统减少动态偏好。"
+        "name": "overlay",
+        "value": "100ms",
+        "purpose": "Maia 对话框和锚定浮层的动画时长。"
       }
     ],
     "breakpoints": [
@@ -357,14 +144,9 @@
     ],
     "shadows": [
       {
-        "name": "popup",
-        "value": "0 8px 26px #1e2c4826, 0 1px 4px #1e2c4814",
-        "purpose": "浅色锚定浮层阴影。"
-      },
-      {
-        "name": "popup-dark",
-        "value": "0 8px 26px #0008, 0 1px 4px #0004",
-        "purpose": "深色锚定浮层阴影。"
+        "name": "popover",
+        "value": "0 25px 50px -12px rgb(0 0 0 / 25%)",
+        "purpose": "Maia 选择菜单与锚定浮层。"
       }
     ]
   },
@@ -372,80 +154,80 @@
     {
       "name": "新建会话按钮",
       "kind": "button",
-      "refersTo": "button-ghost",
-      "description": "会话导航中的新建入口，使用强调色浅底。",
+      "refersTo": "button-outline",
+      "description": "会话导航中的 Maia 描边按钮。",
       "html": "<div class=\"ds-preview\"><button type=\"button\" class=\"ds-button ds-new\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M16 5a2 2 0 0 1 3 3l-6 6-4 1 1-4Z\"/></svg>新建会话</button></div>",
-      "css": ".ds-preview { color: var(--hala-text, #202631); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 32px; padding: 0 10px; color: var(--hala-text, #202631); background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-border, #e5e8ee); border-radius: var(--hala-radius, 8px); font: 550 13px/1.4 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); cursor: pointer; }\n.ds-button:hover:enabled { background: var(--hala-inset, #f1f2f6); }\n.ds-button:disabled { opacity: 0.55; cursor: default; }\n.ds-button:focus-visible { outline: 1px solid var(--hala-focus-ring, #3269d9); outline-offset: 2px; }\n.ds-new { min-height: 32px; padding-inline: 9px; border: 0; background: transparent; }\n.ds-new svg { color: var(--hala-action-text, #2459bf); }\n.ds-new { justify-content: flex-start; }\n.ds-new { background: var(--hala-action-tint, #e6edfa); color: var(--hala-action-text, #2459bf); font-weight: 600; }\n.ds-new:hover:enabled { background: color-mix(in srgb, var(--hala-action-bg, #3269d9) 16%, var(--hala-surface, #ffffff)); }"
+      "css": ".ds-preview { color: var(--foreground, oklch(0.145 0 0)); font: 15px/1.55 'Figtree Variable', system-ui, sans-serif; }\n.ds-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: calc(var(--radius, 0.625rem) * 2.6); background: transparent; color: var(--foreground, oklch(0.145 0 0)); font: 500 14px/20px 'Figtree Variable', system-ui, sans-serif; cursor: pointer; }\n.ds-button:hover:enabled { background: var(--muted, oklch(0.97 0 0)); }\n.ds-button:disabled { opacity: 0.5; cursor: default; }\n.ds-button:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, oklch(0.708 0 0)) 50%, transparent); outline-offset: 0; }\n.ds-icon, .ds-send { width: 36px; padding: 0; }\n.ds-new { justify-content: flex-start; background: color-mix(in oklab, var(--input, oklch(0.922 0 0)) 30%, transparent); border-color: var(--border, oklch(0.922 0 0)); }\n.ds-new:hover:enabled { background: color-mix(in oklab, var(--input, oklch(0.922 0 0)) 50%, transparent); }"
     },
     {
       "name": "主要按钮",
       "kind": "button",
       "refersTo": "composer-send",
-      "description": "使用强调色实底发送任务或停止运行。",
+      "description": "Maia 图标按钮用于发送任务或停止运行。",
       "html": "<div class=\"ds-preview\"><button type=\"button\" class=\"ds-button ds-primary ds-icon\" aria-label=\"发送任务\"><svg aria-hidden=\"true\" width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m5 12 7-7 7 7\"/><path d=\"M12 19V5\"/></svg></button></div>",
-      "css": ".ds-preview { color: var(--hala-text, #202631); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 32px; padding: 0 10px; color: var(--hala-text, #202631); background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-border, #e5e8ee); border-radius: var(--hala-radius, 8px); font: 550 13px/1.4 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); cursor: pointer; }\n.ds-button:hover:enabled { background: var(--hala-inset, #f1f2f6); }\n.ds-button:disabled { opacity: 0.55; cursor: default; }\n.ds-primary { background: var(--hala-action-bg, #3269d9); border-color: transparent; color: var(--hala-action-fg, #fff); }\n.ds-primary:hover:enabled { background: var(--hala-action-hover, #2e61c8); }\n.ds-button:focus-visible { outline: 1px solid var(--hala-focus-ring, #3269d9); outline-offset: 2px; }\n.ds-icon { width: 32px; height: 32px; padding: 0; flex: none; border-radius: var(--hala-radius, 8px); }"
+      "css": ".ds-preview { color: var(--foreground, oklch(0.145 0 0)); font: 15px/1.55 'Figtree Variable', system-ui, sans-serif; }\n.ds-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: calc(var(--radius, 0.625rem) * 2.6); background: transparent; color: var(--foreground, oklch(0.145 0 0)); font: 500 14px/20px 'Figtree Variable', system-ui, sans-serif; cursor: pointer; }\n.ds-button:hover:enabled { background: var(--muted, oklch(0.97 0 0)); }\n.ds-button:disabled { opacity: 0.5; cursor: default; }\n.ds-button:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, oklch(0.708 0 0)) 50%, transparent); outline-offset: 0; }\n.ds-icon, .ds-send { width: 36px; padding: 0; }\n.ds-primary { background: var(--primary, oklch(0.205 0 0)); color: var(--primary-foreground, oklch(0.985 0 0)); }\n.ds-primary:hover:enabled { background: color-mix(in oklab, var(--primary, oklch(0.205 0 0)) 80%, transparent); }"
     },
     {
       "name": "轻量按钮",
       "kind": "button",
       "refersTo": "button-ghost",
-      "description": "回答上方的轨迹入口，展开后用强调色浅底标识。",
+      "description": "回答上方提供轨迹入口。",
       "html": "<div class=\"ds-preview\"><button type=\"button\" class=\"ds-button ds-ghost ds-inspect\" aria-expanded=\"false\"><svg aria-hidden=\"true\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"6\" cy=\"18\" r=\"2\"/><path d=\"M9 18h6.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H15\"/><circle cx=\"18\" cy=\"4\" r=\"2\"/></svg>查看执行轨迹<svg aria-hidden=\"true\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m9 18 6-6-6-6\"/></svg></button></div>",
-      "css": ".ds-preview { color: var(--hala-text, #202631); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 32px; padding: 0 10px; color: var(--hala-text, #202631); background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-border, #e5e8ee); border-radius: var(--hala-radius, 8px); font: 550 13px/1.4 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); cursor: pointer; }\n.ds-button:hover:enabled { background: var(--hala-inset, #f1f2f6); }\n.ds-button:disabled { opacity: 0.55; cursor: default; }\n.ds-ghost { background: transparent; border-color: transparent; }\n.ds-button:focus-visible { outline: 1px solid var(--hala-focus-ring, #3269d9); outline-offset: 2px; }\n.ds-inspect { min-height: 38px; gap: 6px; padding: 4px 8px; margin-top: 9px; color: var(--hala-muted, #596373); font-size: 12px; }\n.ds-inspect[aria-expanded='true'] { color: var(--hala-action-text, #2459bf); background: var(--hala-action-tint, #e6edfa); }\n.ds-inspect { background: var(--hala-sheet, #f8f9fb); border-color: var(--hala-border, #e5e8ee); }"
+      "css": ".ds-preview { color: var(--foreground, oklch(0.145 0 0)); font: 15px/1.55 'Figtree Variable', system-ui, sans-serif; }\n.ds-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: calc(var(--radius, 0.625rem) * 2.6); background: transparent; color: var(--foreground, oklch(0.145 0 0)); font: 500 14px/20px 'Figtree Variable', system-ui, sans-serif; cursor: pointer; }\n.ds-button:hover:enabled { background: var(--muted, oklch(0.97 0 0)); }\n.ds-button:disabled { opacity: 0.5; cursor: default; }\n.ds-button:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, oklch(0.708 0 0)) 50%, transparent); outline-offset: 0; }\n.ds-icon, .ds-send { width: 36px; padding: 0; }\n.ds-inspect { min-height: 38px; background: var(--muted, oklch(0.97 0 0)); color: var(--muted-foreground, oklch(0.556 0 0)); font-size: 12px; }"
     },
     {
       "name": "文本输入框",
       "kind": "input",
       "refersTo": "input",
-      "description": "字段使用中性控件底色，获得键盘焦点时显示细描边。",
+      "description": "Maia 单行字段使用 Neutral 输入变量与焦点环。",
       "html": "<div class=\"ds-preview\"><input type=\"search\" class=\"ds-input\" aria-label=\"搜索会话\" placeholder=\"搜索会话\"></div>",
-      "css": ".ds-preview { color: var(--hala-text, #202631); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-input, .ds-textarea { font: inherit; font-size: 13px; line-height: 20px; color: var(--hala-text, #202631); background: var(--hala-inset, #f1f2f6); border: 1px solid transparent; border-radius: var(--hala-radius, 8px); padding: 8px 10px; min-width: 0; }\n.ds-input:focus-visible { outline: 1px solid var(--hala-focus-ring, #3269d9); outline-offset: 2px; }\n.ds-input::placeholder { color: var(--hala-muted, #596373); opacity: 1; }"
+      "css": ".ds-preview { color: var(--foreground, oklch(0.145 0 0)); font: 15px/1.55 'Figtree Variable', system-ui, sans-serif; }\n.ds-input, .ds-textarea { box-sizing: border-box; min-height: 36px; min-width: 0; padding: 4px 12px; border: 1px solid var(--input, oklch(0.922 0 0)); border-radius: calc(var(--radius, 0.625rem) * 2.6); background: color-mix(in oklab, var(--input, oklch(0.922 0 0)) 30%, transparent); color: inherit; font: 14px/20px 'Figtree Variable', system-ui, sans-serif; }\n.ds-input:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, oklch(0.708 0 0)) 50%, transparent); outline-offset: 0; }\n.ds-input::placeholder, .ds-textarea::placeholder { color: var(--muted-foreground, oklch(0.556 0 0)); }"
     },
     {
       "name": "基础卡片",
       "kind": "card",
       "refersTo": "card",
-      "description": "通用内容容器使用主工作面、细线和 14 px 内距。",
+      "description": "Maia 默认卡片使用圆角与浅色边环。",
       "html": "<div class=\"ds-preview\"><div class=\"ds-card\">查看工具参数和返回值。</div></div>",
-      "css": ".ds-preview { color: var(--hala-text, #202631); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-card { background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-border, #e5e8ee); border-radius: var(--hala-card-radius, 12px); padding: 14px; }"
+      "css": ".ds-preview { color: var(--foreground, oklch(0.145 0 0)); font: 15px/1.55 'Figtree Variable', system-ui, sans-serif; }\n.ds-card { background: var(--card, oklch(1 0 0)); border-radius: calc(var(--radius, 0.625rem) * 1.8); padding: 24px; box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground, oklch(0.145 0 0)) 10%, transparent); }"
     },
     {
       "name": "会话导航行",
       "kind": "nav",
       "refersTo": "session-current",
-      "description": "会话标题按工作区和日期分组。当前会话使用浅色底，运行状态用圆点和可访问文字标明。",
+      "description": "当前会话使用导航选中底色，运行中显示状态点。",
       "html": "<div class=\"ds-preview\"><nav class=\"ds-rail\" aria-label=\"会话记录\"><div class=\"ds-workspace\"><span>工作区</span><strong>notes</strong></div><button type=\"button\" class=\"ds-button ds-ghost ds-session\" aria-current=\"page\"><svg aria-hidden=\"true\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22 17a2 2 0 0 1-2 2H6l-4 3V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\"/></svg><span>这个项目怎么启动？</span><i class=\"ds-dot\" aria-hidden=\"true\"></i><span class=\"ds-sr-only\">运行中</span></button><button type=\"button\" class=\"ds-button ds-ghost ds-session\"><svg aria-hidden=\"true\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22 17a2 2 0 0 1-2 2H6l-4 3V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\"/></svg><span>列出工作区目录</span></button></nav></div>",
-      "css": ".ds-preview { color: var(--hala-text, #202631); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 32px; padding: 0 10px; color: var(--hala-text, #202631); background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-border, #e5e8ee); border-radius: var(--hala-radius, 8px); font: 550 13px/1.4 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); cursor: pointer; }\n.ds-button:hover:enabled { background: var(--hala-inset, #f1f2f6); }\n.ds-button:disabled { opacity: 0.55; cursor: default; }\n.ds-ghost { background: transparent; border-color: transparent; }\n.ds-button:focus-visible { outline: 1px solid var(--hala-focus-ring, #3269d9); outline-offset: 2px; }\n.ds-session { width: 100%; min-height: 32px; font-weight: 500; }\n.ds-session span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.ds-session:hover:enabled { background: var(--hala-control-hover, #e8ebf1); }\n.ds-session[aria-current='page'] { background: var(--hala-action-tint, #e6edfa); color: var(--hala-action-text, #2459bf); font-weight: 640; }\n.ds-dot { display: inline-block; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--hala-ok, #13724e); }\n.ds-session .ds-dot { margin-left: auto; background: var(--hala-action-text, #2459bf); }\n.ds-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }\n.ds-rail { padding: 8px 12px 12px; background: var(--hala-rail, #f1f2f6); } .ds-session { justify-content: flex-start; text-align: left; }\n.ds-workspace { display: grid; padding: 8px 9px; font-size: 14px; } .ds-workspace span { font-size: 11px; color: var(--hala-muted, #596373); }"
+      "css": ".ds-preview { color: var(--foreground, oklch(0.145 0 0)); font: 15px/1.55 'Figtree Variable', system-ui, sans-serif; }\n.ds-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: calc(var(--radius, 0.625rem) * 2.6); background: transparent; color: var(--foreground, oklch(0.145 0 0)); font: 500 14px/20px 'Figtree Variable', system-ui, sans-serif; cursor: pointer; }\n.ds-button:hover:enabled { background: var(--muted, oklch(0.97 0 0)); }\n.ds-button:disabled { opacity: 0.5; cursor: default; }\n.ds-button:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, oklch(0.708 0 0)) 50%, transparent); outline-offset: 0; }\n.ds-icon, .ds-send { width: 36px; padding: 0; }\n.ds-rail { padding: 8px 12px 12px; background: var(--sidebar, oklch(0.985 0 0)); }\n.ds-workspace { display: grid; padding: 8px 9px; font-size: 14px; }\n.ds-workspace span { font-size: 11px; color: var(--muted-foreground, oklch(0.556 0 0)); }\n.ds-session { justify-content: flex-start; width: 100%; text-align: start; }\n.ds-session span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.ds-session[aria-current='page'] { background: var(--sidebar-accent, oklch(0.97 0 0)); font-weight: 650; }\n.ds-dot { width: 7px; height: 7px; margin-inline-start: auto; border-radius: 50%; background: var(--primary, oklch(0.205 0 0)); }\n.ds-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }"
     },
     {
       "name": "任务输入框",
       "kind": "custom",
       "refersTo": "composer",
-      "description": "输入区与模型操作共用表面，工作区入口位于同一外框的浅底栏。",
+      "description": "Maia 输入组承载任务文本、模型操作与工作区入口。",
       "html": "<div class=\"ds-preview ds-composer-container\"><div class=\"ds-composer\"><textarea class=\"ds-textarea\" aria-label=\"任务内容\" rows=\"1\" placeholder=\"描述一个任务，或继续追问…\"></textarea><div class=\"ds-composer-foot\"><span class=\"ds-mode\"><svg aria-hidden=\"true\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m4 17 6-6-6-6\"/><path d=\"M12 19h8\"/></svg><span>本地测试模式</span></span><div class=\"ds-composer-actions\"><button type=\"button\" class=\"ds-button ds-primary ds-send\" aria-label=\"发送任务\" disabled><svg aria-hidden=\"true\" width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m5 12 7-7 7 7\"/><path d=\"M12 19V5\"/></svg></button></div></div></div><div class=\"ds-composer-workspace\"><button type=\"button\" class=\"ds-button\">默认工作区</button></div></div>",
-      "css": ".ds-preview { color: var(--hala-text, #202631); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 32px; padding: 0 10px; color: var(--hala-text, #202631); background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-border, #e5e8ee); border-radius: var(--hala-radius, 8px); font: 550 13px/1.4 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); cursor: pointer; }\n.ds-button:hover:enabled { background: var(--hala-inset, #f1f2f6); }\n.ds-button:disabled { opacity: 0.55; cursor: default; }\n.ds-primary { background: var(--hala-action-bg, #3269d9); border-color: transparent; color: var(--hala-action-fg, #fff); }\n.ds-primary:hover:enabled { background: var(--hala-action-hover, #2e61c8); }\n.ds-button:focus-visible { outline: 1px solid var(--hala-focus-ring, #3269d9); outline-offset: 2px; }\n.ds-icon { width: 32px; height: 32px; padding: 0; flex: none; }\n.ds-input, .ds-textarea { font: inherit; color: var(--hala-text, #202631); background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-outline, #d8dde7); border-radius: var(--hala-radius, 8px); padding: 8px 10px; min-width: 0; }\n.ds-composer { padding: 0; background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-outline, #d8dde7); border-radius: var(--hala-card-radius, 12px); }\n.ds-composer:focus-within { border-color: var(--hala-focus-ring, #3269d9); }\n.ds-composer .ds-textarea { display: block; width: 100%; min-height: 66px; max-height: min(11rem, 28dvh); padding: 14px 14px 9px; resize: none; field-sizing: content; border: 0; border-radius: 0; background: transparent; font-size: 15px; line-height: 1.6; }\n.ds-composer .ds-textarea:focus-visible { outline: none; }\n.ds-composer .ds-textarea::placeholder { color: var(--hala-muted, #596373); opacity: 1; }\n.ds-composer-foot, .ds-mode, .ds-composer-actions { display: flex; align-items: center; gap: 8px; }\n.ds-composer-foot { padding: 0 8px 8px; color: var(--hala-muted, #596373); font-size: 12px; }\n.ds-mode { min-width: 0; padding-inline: 4px; }\n.ds-composer-actions { flex-shrink: 0; gap: 4px; margin-left: auto; }\n.ds-send { width: 32px; height: 32px; padding: 0; border-radius: var(--hala-radius, 8px); }\n.ds-send:disabled { opacity: 1; color: var(--hala-muted, #596373); background: var(--hala-inset, #f1f2f6); }\n.ds-textarea { box-sizing: border-box; } @media (max-width: 719px) { .ds-composer .ds-textarea { font-size: 16px; } .ds-send { width: 42px; height: 42px; padding: 0; } }\n.ds-composer-container { border-radius: var(--hala-card-radius, 12px); background: var(--hala-inset, #f1f2f6); }\n.ds-composer-workspace { display: flex; padding: 2px 5px; }\n.ds-composer-workspace .ds-button { min-height: 32px; padding-inline: 7px; border: 0; background: transparent; color: var(--hala-muted, #596373); }\n.ds-composer-container { border: 1px solid var(--hala-outline, #d8dde7); }\n.ds-composer-container:focus-within { border-color: var(--hala-focus-ring, #3269d9); }\n.ds-composer-container .ds-composer { border: 0; border-bottom: 1px solid var(--hala-border, #e5e8ee); border-end-start-radius: 0; border-end-end-radius: 0; }"
+      "css": ".ds-preview { color: var(--foreground, oklch(0.145 0 0)); font: 15px/1.55 'Figtree Variable', system-ui, sans-serif; }\n.ds-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: calc(var(--radius, 0.625rem) * 2.6); background: transparent; color: var(--foreground, oklch(0.145 0 0)); font: 500 14px/20px 'Figtree Variable', system-ui, sans-serif; cursor: pointer; }\n.ds-button:hover:enabled { background: var(--muted, oklch(0.97 0 0)); }\n.ds-button:disabled { opacity: 0.5; cursor: default; }\n.ds-button:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, oklch(0.708 0 0)) 50%, transparent); outline-offset: 0; }\n.ds-icon, .ds-send { width: 36px; padding: 0; }\n.ds-primary { background: var(--primary, oklch(0.205 0 0)); color: var(--primary-foreground, oklch(0.985 0 0)); }\n.ds-primary:hover:enabled { background: color-mix(in oklab, var(--primary, oklch(0.205 0 0)) 80%, transparent); }\n.ds-input, .ds-textarea { box-sizing: border-box; min-height: 36px; min-width: 0; padding: 4px 12px; border: 1px solid var(--input, oklch(0.922 0 0)); border-radius: calc(var(--radius, 0.625rem) * 2.6); background: color-mix(in oklab, var(--input, oklch(0.922 0 0)) 30%, transparent); color: inherit; font: 14px/20px 'Figtree Variable', system-ui, sans-serif; }\n.ds-input:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, oklch(0.708 0 0)) 50%, transparent); outline-offset: 0; }\n.ds-input::placeholder, .ds-textarea::placeholder { color: var(--muted-foreground, oklch(0.556 0 0)); }\n.ds-composer-container { border: 1px solid var(--input, oklch(0.922 0 0)); border-radius: calc(var(--radius, 0.625rem) * 1.8); background: color-mix(in oklab, var(--input, oklch(0.922 0 0)) 30%, transparent); }\n.ds-composer-container:has(textarea:focus-visible) { outline: 3px solid color-mix(in oklab, var(--ring, oklch(0.708 0 0)) 50%, transparent); outline-offset: 0; }\n.ds-composer .ds-textarea { display: block; width: 100%; min-height: 68px; padding: 15px 15px 8px; resize: none; border: 0; border-radius: 0; background: transparent; outline: none; }\n.ds-composer-foot, .ds-mode, .ds-composer-actions, .ds-composer-workspace { display: flex; align-items: center; gap: 8px; }\n.ds-composer-foot { padding: 8px 12px 12px; color: var(--muted-foreground, oklch(0.556 0 0)); font-size: 12px; }\n.ds-composer-actions { margin-inline-start: auto; }\n.ds-composer-workspace { padding: 4px 8px; border-top: 1px solid var(--border, oklch(0.922 0 0)); }"
     },
     {
       "name": "工具调用与原始返回值",
       "kind": "custom",
       "refersTo": "tool-result",
-      "description": "折叠行显示工具名与运行状态，展开可查看参数和返回值。",
+      "description": "折叠行显示工具名与状态，展开后显示参数和返回值。",
       "html": "<div class=\"ds-preview\"><details class=\"ds-tool\" open><summary class=\"ds-tool-trigger\"><svg aria-hidden=\"true\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m4 17 6-6-6-6\"/><path d=\"M12 19h8\"/></svg><code>read_file</code><span>完成</span><svg aria-hidden=\"true\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg></summary><div class=\"ds-tool-body\"><b>参数</b><pre>{\n  \"path\": \"README.md\"\n}</pre><b>返回值</b><pre># Hala\n\n本地智能体工作台</pre></div></details></div>",
-      "css": ".ds-preview { color: var(--hala-text, #202631); font: 15px/1.55 var(--hala-font, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif); }\n.ds-tool { background: var(--hala-surface, #ffffff); border: 1px solid var(--hala-border, #e5e8ee); border-radius: var(--hala-radius, 8px); }\n.ds-tool-trigger { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 38px; padding: 7px 9px; border: 0; border-radius: var(--hala-radius, 8px); background: transparent; color: var(--hala-text, #202631); text-align: left; }\n.ds-tool-trigger:hover { background: var(--hala-inset, #f1f2f6); }\n.ds-tool-trigger:focus-visible, .ds-tool-body pre:focus-visible { outline: 1px solid var(--hala-focus-ring, #3269d9); outline-offset: 2px; }\n.ds-tool-trigger code { font: 600 12px/1.35 var(--hala-mono, 'SFMono-Regular', Consolas, ui-monospace, monospace); }\n.ds-tool-trigger code { overflow: hidden; text-overflow: ellipsis; }\n.ds-tool-trigger > span { flex-shrink: 0; margin-left: auto; font-size: 11px; }\n.ds-tool-trigger > :last-child { color: var(--hala-muted, #596373); }\n.ds-tool[open] .ds-tool-trigger > :last-child { transform: rotate(180deg); }\n.ds-tool[open] .ds-tool-trigger { background: var(--hala-sheet, #f8f9fb); }\n.ds-tool-body { padding: 8px 9px 10px; border-top: 1px solid var(--hala-border, #e5e8ee); }\n.ds-tool-body b { color: var(--hala-muted, #596373); font-size: 12px; font-weight: 600; }\n.ds-tool-body pre { max-height: 300px; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; margin: 3px 0 7px; padding: 9px; border-radius: 6px; background: var(--hala-sheet, #f8f9fb); font: 12px/1.55 var(--hala-mono, 'SFMono-Regular', Consolas, ui-monospace, monospace); }\n.ds-tool-trigger { box-sizing: border-box; list-style: none; cursor: pointer; } .ds-tool-trigger::-webkit-details-marker { display: none; } .ds-tool-trigger > svg { flex-shrink: 0; }"
+      "css": ".ds-preview { color: var(--foreground, oklch(0.145 0 0)); font: 15px/1.55 'Figtree Variable', system-ui, sans-serif; }\n.ds-tool { background: var(--card, oklch(1 0 0)); border: 1px solid var(--border, oklch(0.922 0 0)); border-radius: calc(var(--radius, 0.625rem) * 1.4); }\n.ds-tool-trigger { box-sizing: border-box; display: flex; align-items: center; gap: 7px; min-height: 38px; padding: 7px 9px; border-radius: calc(var(--radius, 0.625rem) * 1.4); list-style: none; cursor: pointer; }\n.ds-tool-trigger::-webkit-details-marker { display: none; }\n.ds-tool-trigger > svg { flex-shrink: 0; }\n.ds-tool-trigger:hover, .ds-tool[open] .ds-tool-trigger { background: var(--muted, oklch(0.97 0 0)); }\n.ds-tool-trigger:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, oklch(0.708 0 0)) 50%, transparent); outline-offset: 0; }\n.ds-tool-trigger code { overflow: hidden; text-overflow: ellipsis; font: 600 12px/1.35 ui-monospace, monospace; }\n.ds-tool-trigger > span { flex-shrink: 0; margin-inline-start: auto; font-size: 11px; }\n.ds-tool[open] .ds-tool-trigger > :last-child { transform: rotate(180deg); }\n.ds-tool-body { padding: 8px 9px 10px; border-top: 1px solid var(--border, oklch(0.922 0 0)); }\n.ds-tool-body b { color: var(--muted-foreground, oklch(0.556 0 0)); font-size: 12px; }\n.ds-tool-body pre { max-height: 300px; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; margin: 3px 0 7px; padding: 9px; border-radius: 6px; background: var(--muted, oklch(0.97 0 0)); font: 12px/1.55 ui-monospace, monospace; }"
     }
   ],
   "narrative": {
     "northStar": "Hala 本地工作台",
-    "overview": "工作台参考 i-calendar「清爽白」的组件语言。浅灰底承载对话和运行详情面板，首页让标题、输入框、工作区和快捷任务沿同一阅读列对齐。",
+    "overview": "Hala 使用 shadcn/ui 的 Base UI Maia 预设、Neutral 配色和 Figtree 字体。首页沿同一阅读列放置任务输入、工作区和快捷任务。",
     "keyCharacteristics": [
-      "灰底和独立面板形成区域层次，强调色标识主要操作与当前选择。",
+      "Maia 的圆角控件与 Neutral 表面应用于会话、设置和运行详情。",
       "回答前显示工具摘要，原始执行记录按需展开。",
       "同一套组件可在独立的浅色或深色主题作用域内使用。"
     ],
     "rules": [
       {
         "name": "The Theme Scope Rule",
-        "body": "组件、对话框与提示浮层继承所属 ThemeScope 的主题变量。发送和停止按钮在深色主题使用亮底深字。",
+        "body": "组件与浮层继承所属 ThemeScope 的 Neutral 浅色或深色变量和用户选定的主题色。",
         "section": "colors"
       },
       {

@@ -119,7 +119,7 @@ function SettingsSections({
         if (value === 'connections') setShowConnections(true)
       }}
     >
-      <TabsList className="ha-settings-nav" variant="line" aria-label={t('settingsSections')} activateOnFocus>
+      <TabsList className="ha-settings-nav" aria-label={t('settingsSections')} activateOnFocus>
         {onLocaleChange && (
           <TabsTrigger value="general">
             <SlidersHorizontal data-icon="inline-start" aria-hidden="true" />

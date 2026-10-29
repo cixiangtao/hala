@@ -4,7 +4,8 @@ import { cn } from 'cn'
 import { ArrowUp, ChevronRight, FileText, FolderOpen, Route, Search, Square, Terminal } from 'lucide-react'
 import { defaultLocale, eventText, type Locale, type Mode, type Profile, type Run } from '@hala/protocol'
 import { Markdown } from './markdown.js'
-import { Button, Textarea } from './primitives.js'
+import { InputGroup, InputGroupAddon, InputGroupTextarea } from './components/input-group.js'
+import { Button } from './primitives.js'
 import { ToolApprovalCard } from './tool-approval.js'
 
 const defaultCopy = copyFor(defaultLocale)
@@ -82,15 +83,14 @@ export function Composer({
     if (!running && !disabled && value.trim()) onSend(value.trim())
   }
   return (
-    <div className="ha-composer-container" data-workspace={Boolean(workspaceControl) || undefined}>
-      <form
-        className="ha-composer"
-        onSubmit={(e) => {
-          e.preventDefault()
-          send()
-        }}
-      >
-        <Textarea
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        send()
+      }}
+    >
+      <InputGroup className="ha-composer">
+        <InputGroupTextarea
           ref={inputRef}
           aria-label={t('taskContent')}
           value={value}
@@ -104,7 +104,7 @@ export function Composer({
             }
           }}
         />
-        <div className="ha-composer-foot">
+        <InputGroupAddon align="block-end">
           {leadingControl ??
             (mode && (
               <span className="ha-mode" title={mode}>
@@ -138,10 +138,14 @@ export function Composer({
               </Button>
             )}
           </div>
-        </div>
-      </form>
-      {workspaceControl && <div className="ha-composer-workspace">{workspaceControl}</div>}
-    </div>
+        </InputGroupAddon>
+        {workspaceControl && (
+          <InputGroupAddon align="block-end" className="ha-composer-workspace">
+            {workspaceControl}
+          </InputGroupAddon>
+        )}
+      </InputGroup>
+    </form>
   )
 }
 
@@ -291,7 +295,7 @@ export function PromptSuggestions({
       <legend>{t('examples')}</legend>
       <div className="ha-example-list">
         {prompts.map(({ icon: Icon, title, prompt }) => (
-          <Button variant="ghost" disabled={disabled} key={title} onClick={() => onSend(t(prompt))}>
+          <Button variant="outline" disabled={disabled} key={title} onClick={() => onSend(t(prompt))}>
             <Icon data-icon="inline-start" aria-hidden="true" />
             <span>{t(title)}</span>
           </Button>

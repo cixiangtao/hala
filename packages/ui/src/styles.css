@@ -2,37 +2,132 @@
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import '@fontsource-variable/figtree';
 
 @source '.';
 @custom-variant dark (&:where([data-hala-theme='dark'], [data-hala-theme='dark'] *));
-@custom-variant data-horizontal (&:where([data-orientation='horizontal']));
-@custom-variant data-vertical (&:where([data-orientation='vertical']));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-hover: var(--hala-action-hover);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-border: var(--border);
-  --color-input: var(--input);
+  --font-heading: var(--font-sans);
+  --font-sans:
+    'Figtree Variable', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: var(--hala-card-radius);
-  --radius-2xl: var(--hala-dialog-radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer theme {
+  :root,
+  [data-hala-theme='light'] {
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --hala-color-scheme: light;
+    --hala-ok: oklch(0.46 0.1 158);
+    --hala-default-primary: oklch(0.205 0 0);
+    --primary: var(--hala-default-primary);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.708 0 0);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --radius: 0.625rem;
+    --sidebar: oklch(0.985 0 0);
+    --sidebar-foreground: oklch(0.145 0 0);
+    --sidebar-primary: oklch(0.205 0 0);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.97 0 0);
+    --sidebar-accent-foreground: oklch(0.205 0 0);
+    --sidebar-border: oklch(0.922 0 0);
+    --sidebar-ring: oklch(0.708 0 0);
+  }
+
+  [data-hala-theme='dark'] {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --hala-color-scheme: dark;
+    --hala-ok: oklch(0.79 0.12 158);
+    --hala-default-primary: oklch(0.922 0 0);
+    --primary: var(--hala-default-primary);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.556 0 0);
+  }
 }
 
 /* Keep the reset inside Hala so other interfaces can host the component package. */
@@ -65,80 +160,15 @@
   }
 
   :where(.ha-root) :where(a, button, input, textarea, summary, pre):focus-visible {
-    outline: 2px solid var(--ring);
+    outline: 2px solid color-mix(in oklab, var(--ring) 50%, transparent);
     outline-offset: 2px;
   }
 }
 
 @layer hala {
-  :root,
-  [data-hala-theme='light'] {
-    --hala-color-scheme: light;
-    --hala-canvas: #ffffff;
-    --hala-surface: #ffffff;
-    --hala-sheet: #f8f9fb;
-    --hala-inset: #f1f2f6;
-    --hala-control-hover: #e8ebf1;
-    --hala-control-active: #dce1ea;
-    --hala-rail: #f1f2f6;
-    --hala-text: #202631;
-    --hala-muted: #596373;
-    --hala-border: #e5e8ee;
-    --hala-outline: #d8dde7;
-    --hala-default-accent: #3269d9;
-    --hala-action-bg: var(--hala-default-accent);
-    --hala-action-fg: #ffffff;
-    --hala-action-text: #2459bf;
-    --hala-action-shade: #000000;
-    --hala-focus-ring: #3269d9;
-    --hala-error: #b12440;
-    --hala-ok: #13724e;
-    --hala-overlay: #18223555;
-    --hala-scroll: #a5afbf;
-    --hala-font:
-      -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC',
-      sans-serif;
-    --hala-mono: 'SFMono-Regular', Consolas, ui-monospace, monospace;
-    --hala-radius: 8px;
-    --hala-inset-radius: 6px;
-    --hala-popup-radius: 10px;
-    --hala-card-radius: 12px;
-    --hala-panel-radius: 18px;
-    --hala-dialog-radius: 16px;
-    --hala-control-size: 32px;
-    --hala-feedback: 140ms cubic-bezier(0.16, 1, 0.3, 1);
-    --hala-popup-shadow: 0 8px 26px #1e2c4826, 0 1px 4px #1e2c4814;
-  }
-
-  [data-hala-theme='dark'] {
-    --hala-color-scheme: dark;
-    --hala-canvas: #222630;
-    --hala-surface: #222630;
-    --hala-sheet: #1d212a;
-    --hala-inset: #2b313c;
-    --hala-control-hover: #333b48;
-    --hala-control-active: #3e4858;
-    --hala-rail: #171b23;
-    --hala-text: #eef1f6;
-    --hala-muted: #abb6c7;
-    --hala-border: #363e4d;
-    --hala-outline: #485365;
-    --hala-default-accent: #91b3fc;
-    --hala-action-bg: var(--hala-default-accent);
-    --hala-action-fg: #171717;
-    --hala-action-text: var(--hala-default-accent);
-    --hala-action-shade: #ffffff;
-    --hala-focus-ring: #91b3fc;
-    --hala-error: #ff9eae;
-    --hala-ok: #81d5ab;
-    --hala-overlay: #000000a8;
-    --hala-scroll: #69778c;
-    --hala-popup-shadow: 0 8px 26px #0008, 0 1px 4px #0004;
-  }
-
   [data-hala-accent='default'] {
-    --hala-palette-light: var(--hala-default-accent);
-    --hala-palette-dark: var(--hala-default-accent);
+    --hala-palette-light: var(--hala-default-primary);
+    --hala-palette-dark: var(--hala-default-primary);
   }
 
   [data-hala-accent='blue'] {
@@ -167,117 +197,31 @@
   }
 
   [data-hala-theme][data-hala-accent] {
-    --hala-action-bg: var(--hala-palette-light);
-    --hala-action-text: var(--hala-action-bg);
-    --hala-focus-ring: var(--hala-action-bg);
+    --primary: var(--hala-palette-light);
+    --primary-foreground: #fff;
+    --ring: var(--primary);
   }
 
   [data-hala-theme='dark'][data-hala-accent] {
-    --hala-action-bg: var(--hala-palette-dark);
-  }
-
-  :root,
-  [data-hala-theme] {
-    --hala-action-tint: color-mix(in srgb, var(--hala-action-bg) 12%, var(--hala-surface));
-    --hala-action-hover: color-mix(in srgb, var(--hala-action-bg) 92%, var(--hala-action-shade));
-    --hala-action-active: color-mix(in srgb, var(--hala-action-bg) 84%, var(--hala-action-shade));
-    --background: var(--hala-surface);
-    --foreground: var(--hala-text);
-    --card: var(--hala-surface);
-    --card-foreground: var(--hala-text);
-    --popover: var(--hala-surface);
-    --popover-foreground: var(--hala-text);
-    --primary: var(--hala-action-bg);
-    --primary-foreground: var(--hala-action-fg);
-    --secondary: var(--hala-inset);
-    --secondary-foreground: var(--hala-text);
-    --muted: var(--hala-inset);
-    --muted-foreground: var(--hala-muted);
-    --accent: var(--hala-inset);
-    --accent-foreground: var(--hala-text);
-    --destructive: var(--hala-error);
-    --border: var(--hala-border);
-    --input: var(--hala-outline);
-    --ring: var(--hala-focus-ring);
-    --radius: var(--hala-radius);
+    --primary: var(--hala-palette-dark);
+    --primary-foreground: #171717;
   }
 
   .ha-root {
+    --hala-mono: 'SFMono-Regular', Consolas, ui-monospace, monospace;
+    @apply font-sans;
     isolation: isolate;
-    color: var(--hala-text);
+    color: var(--foreground);
     color-scheme: var(--hala-color-scheme);
-    font: 15px/1.55 var(--hala-font);
-    accent-color: var(--hala-action-bg);
-    caret-color: var(--hala-action-bg);
-  }
-
-  .ha-root :is([data-slot='select-trigger'], [data-slot='input'], [data-slot='textarea']) {
-    border-color: transparent;
-    background: var(--hala-inset);
-    font-size: 13px;
-  }
-
-  .ha-root
-    :is([data-slot='button'], [data-slot='select-trigger'], [data-slot='input'], [data-slot='textarea']) {
-    transition:
-      background-color var(--hala-feedback),
-      color var(--hala-feedback),
-      border-color var(--hala-feedback);
-  }
-
-  .ha-root :is([data-slot='select-trigger'], [data-slot='input'], [data-slot='textarea']):focus-visible,
-  .ha-root :is([data-slot='button'], [data-slot='tabs-trigger']):focus-visible {
-    outline: 1px solid var(--hala-focus-ring);
-    outline-offset: 2px;
-    border-color: transparent;
-    box-shadow: none;
-  }
-
-  .ha-root
-    :is([data-slot='select-trigger'], [data-slot='input'], [data-slot='textarea'])[aria-invalid='true'] {
-    border-color: var(--hala-error);
-  }
-
-  .ha-root [data-slot='select-trigger']:enabled:is(:hover, [data-popup-open]) {
-    background: var(--hala-control-hover);
-  }
-
-  .ha-root [data-slot='select-item'] {
-    min-height: 32px;
-    padding-block: 6px;
-    font-size: 13px;
-  }
-
-  @media (pointer: coarse) {
-    .ha-root [data-slot='select-item'] {
-      min-height: 44px;
-    }
-  }
-
-  .ha-root [data-slot='select-item'][data-selected] {
-    background: transparent;
-    color: var(--hala-text);
-  }
-
-  .ha-root [data-slot='select-item'][data-highlighted] {
-    background: var(--hala-inset);
-  }
-
-  .ha-root :is([data-slot='popover-content'], [data-slot='select-content']) {
-    border-radius: var(--hala-popup-radius);
-    box-shadow: var(--hala-popup-shadow);
-    outline: 1px solid var(--hala-border);
-  }
-
-  .ha-root [data-slot='select-content'] {
-    max-height: min(240px, var(--available-height));
-    scrollbar-color: var(--hala-scroll) transparent;
-    scrollbar-width: thin;
+    font-size: 15px;
+    line-height: 1.55;
+    accent-color: var(--primary);
+    caret-color: var(--primary);
   }
 
   :where(.ha-root) ::selection {
-    background: var(--hala-action-tint);
-    color: var(--hala-text);
+    background: var(--accent);
+    color: var(--foreground);
   }
 
   .ha-mark,
@@ -299,7 +243,7 @@
     grid-template-rows: var(--ha-header-height) minmax(0, 1fr);
     column-gap: var(--ha-panel-gap);
     padding: 0 var(--ha-panel-gap) var(--ha-panel-gap);
-    background: var(--hala-rail);
+    background: var(--sidebar);
     overflow: hidden;
   }
 
@@ -337,9 +281,9 @@
   .ha-bar-nav > .ha-icon,
   .ha-bar-content > .ha-settings-trigger,
   .ha-bar-content > .ha-detail-toggle {
-    color: var(--hala-muted);
-    width: var(--hala-control-size);
-    height: var(--hala-control-size);
+    color: var(--muted-foreground);
+    width: 36px;
+    height: 36px;
   }
 
   .ha-bar-content {
@@ -353,7 +297,7 @@
   .ha-home-link {
     gap: 7px;
     padding-inline: 6px;
-    color: var(--hala-text);
+    color: var(--foreground);
     font-size: 16px;
     font-weight: 650;
   }
@@ -371,44 +315,6 @@
     display: none;
   }
 
-  .ha-mode-switch {
-    display: flex;
-    flex: none;
-    gap: 2px;
-    padding: 2px;
-    border-radius: var(--hala-radius);
-    background: var(--hala-control-hover);
-  }
-
-  .ha-mode-switch button {
-    min-width: 48px;
-    height: 24px;
-    padding-inline: 8px;
-    color: var(--hala-muted);
-    border-radius: var(--hala-inset-radius);
-  }
-
-  .ha-mode-switch button[aria-pressed='true'] {
-    color: var(--hala-text);
-    background: var(--hala-surface);
-    box-shadow: 0 1px 2px color-mix(in srgb, var(--hala-text) 12%, transparent);
-  }
-
-  @media (pointer: coarse) {
-    .ha-mode-switch button {
-      position: relative;
-    }
-
-    .ha-mode-switch button::before {
-      position: absolute;
-      inset: auto 0;
-      inset-block-start: 50%;
-      height: 44px;
-      transform: translateY(-50%);
-      content: '';
-    }
-  }
-
   .ha-bar-context {
     @apply flex items-center gap-2;
     flex: 1;
@@ -418,7 +324,7 @@
 
   .ha-bar-title {
     overflow: hidden;
-    color: var(--hala-text);
+    color: var(--foreground);
     font-size: 14px;
     font-weight: 660;
     text-overflow: ellipsis;
@@ -435,7 +341,7 @@
     gap: 5px;
     width: fit-content;
     max-width: 45%;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 12px;
   }
 
@@ -449,13 +355,13 @@
 
   .ha-detail-toggle,
   .ha-settings-trigger {
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     flex-shrink: 0;
   }
 
   .ha-detail-toggle[aria-expanded='true'] {
-    color: var(--hala-action-text);
-    background: var(--hala-action-tint);
+    color: var(--primary);
+    background: var(--accent);
   }
 
   .ha-nav {
@@ -463,8 +369,8 @@
     flex-direction: column;
     height: 100%;
     min-height: 0;
-    background: var(--hala-rail);
-    color: var(--hala-text);
+    background: var(--sidebar);
+    color: var(--foreground);
   }
 
   .ha-brand {
@@ -492,17 +398,7 @@
   }
 
   .ha-new {
-    min-height: var(--hala-control-size);
     margin-bottom: 10px;
-    padding-inline: 10px;
-    background: var(--hala-action-tint);
-    color: var(--hala-action-text);
-    font-weight: 600;
-  }
-
-  .ha-new:hover:enabled {
-    background: color-mix(in srgb, var(--hala-action-bg) 16%, var(--hala-surface));
-    color: var(--hala-action-text);
   }
 
   .ha-nav-workspace {
@@ -510,7 +406,7 @@
     min-width: 0;
     margin-top: 12px;
     padding: 0 9px;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
   }
 
   .ha-nav-workspace div {
@@ -524,7 +420,7 @@
 
   .ha-nav-workspace strong {
     overflow: hidden;
-    color: var(--hala-text);
+    color: var(--foreground);
     font-size: 14px;
     font-weight: 650;
     text-overflow: ellipsis;
@@ -544,44 +440,13 @@
   }
 
   .ha-search {
-    display: flex;
-    align-items: center;
-    gap: 8px;
     margin-block: 3px 14px;
-    padding: 0 9px;
-    color: var(--hala-muted);
-    border: 1px solid transparent;
-    border-radius: var(--hala-radius);
-    background: var(--hala-surface);
-  }
-
-  .ha-search:focus-within {
-    border-color: var(--hala-focus-ring);
-  }
-
-  .ha-search [data-slot='input'] {
-    width: 100%;
-    padding: 7px 0;
-    border: 0;
-    background: transparent;
-    font-size: 13px;
-  }
-
-  .ha-search [data-slot='input']:focus-visible {
-    outline: none;
-    box-shadow: none;
-  }
-
-  .ha-search [data-slot='input']::placeholder,
-  .ha-composer textarea::placeholder {
-    color: var(--hala-muted);
-    opacity: 1;
   }
 
   .ha-session-list h2 {
     margin: 0 0 5px;
     padding: 0 10px;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 12px;
     font-weight: 600;
   }
@@ -602,7 +467,7 @@
     align-items: center;
     gap: 6px;
     padding: 3px 10px;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 12px;
     font-weight: 550;
   }
@@ -617,12 +482,12 @@
 
   .ha-session {
     width: 100%;
-    min-height: var(--hala-control-size);
+    min-height: 36px;
     font-weight: 500;
   }
 
   .ha-session > svg {
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
   }
 
   .ha-session span {
@@ -633,27 +498,27 @@
   }
 
   .ha-session:where(:hover:enabled) {
-    background: var(--hala-control-hover);
+    background: var(--accent);
   }
 
   .ha-session[aria-current='page'] {
-    background: var(--hala-action-tint);
-    color: var(--hala-action-text);
+    background: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
     font-weight: 640;
   }
 
   .ha-session[aria-current='page'] > svg {
-    color: var(--hala-action-text);
+    color: var(--sidebar-accent-foreground);
   }
 
   .ha-session .ha-dot {
     margin-left: auto;
-    background: var(--hala-action-text);
+    background: var(--primary);
   }
 
   .ha-muted {
     padding: 8px 10px;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 13px;
   }
 
@@ -661,12 +526,12 @@
     flex-shrink: 0;
     margin: 0 6px;
     padding: 9px 0 max(11px, env(safe-area-inset-bottom));
-    border-top: 1px solid var(--hala-border);
+    border-top: 1px solid var(--border);
   }
 
   .ha-nav-foot button {
     width: 100%;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
   }
 
   .ha-session-list[data-presentation='queue'] {
@@ -678,7 +543,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    border-bottom: 1px solid var(--hala-border);
+    border-bottom: 1px solid var(--border);
   }
 
   .ha-session-list[data-presentation='queue'] h2 {
@@ -687,19 +552,14 @@
     align-items: center;
     margin: 0 0 -1px;
     padding: 0 8px;
-    border-bottom: 1px solid var(--hala-text);
-    color: var(--hala-text);
+    border-bottom: 1px solid var(--foreground);
+    color: var(--foreground);
     font-size: 14px;
   }
 
   .ha-session-list[data-presentation='queue'] .ha-search {
     width: min(190px, 52%);
     margin-block: 4px;
-    border-color: transparent;
-  }
-
-  .ha-session-list[data-presentation='queue'] .ha-search:focus-within {
-    border-color: var(--hala-focus-ring);
   }
 
   .ha-session-list[data-presentation='queue'] nav {
@@ -726,8 +586,8 @@
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    border-radius: var(--hala-panel-radius);
-    background: var(--hala-canvas);
+    @apply rounded-3xl;
+    background: var(--background);
   }
 
   .ha-layout[data-navigation='hidden'] .ha-main {
@@ -756,7 +616,7 @@
   .ha-composer textarea,
   .ha-tool-body pre,
   .ha-prose pre {
-    scrollbar-color: var(--hala-scroll) transparent;
+    scrollbar-color: var(--muted-foreground) transparent;
     scrollbar-width: thin;
   }
 
@@ -793,7 +653,7 @@
   .ha-conversation-state {
     display: block;
     padding-top: 34px;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 14px;
   }
 
@@ -811,22 +671,22 @@
 
   .ha-welcome p {
     margin-top: 8px;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 14px;
     overflow-wrap: anywhere;
   }
 
   .ha-welcome strong {
-    color: var(--hala-text);
+    color: var(--foreground);
     font-weight: 600;
   }
 
   .ha-workspace-trigger {
     min-width: 0;
     max-width: 100%;
-    min-height: var(--hala-control-size);
+    min-height: 36px;
     padding-inline: 8px;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
   }
 
   .ha-workspace-trigger > span {
@@ -834,8 +694,8 @@
   }
 
   .ha-workspace-trigger[aria-expanded='true'] {
-    background: var(--hala-control-hover);
-    color: var(--hala-text);
+    background: var(--accent);
+    color: var(--foreground);
   }
 
   .ha-workspace-menu {
@@ -861,8 +721,8 @@
   }
 
   .ha-workspace-option[aria-pressed='true'] {
-    background: var(--hala-action-tint);
-    color: var(--hala-action-text);
+    background: var(--accent);
+    color: var(--primary);
   }
 
   .ha-workspace-option > span {
@@ -876,7 +736,7 @@
   }
 
   .ha-workspace-option small {
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 11px;
     font-weight: 400;
   }
@@ -892,12 +752,12 @@
     gap: 4px;
     margin-top: 4px;
     padding-top: 4px;
-    border-top: 1px solid var(--hala-border);
+    border-top: 1px solid var(--border);
   }
 
   .ha-workspace-pending {
     padding: 0 8px 5px;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 12px;
   }
 
@@ -920,89 +780,27 @@
 
   .ha-examples button {
     justify-content: flex-start;
-    height: auto;
-    min-height: var(--hala-control-size);
     max-width: 100%;
-    padding-inline: 10px;
-    background: var(--hala-inset);
-    color: var(--hala-text);
     text-align: left;
     white-space: normal;
   }
 
-  .ha-examples button:hover:enabled {
-    background: var(--hala-control-hover);
-  }
-
-  .ha-examples button:active:enabled {
-    background: var(--hala-control-active);
-  }
-
-  .ha-composer-container[data-workspace='true'] {
-    border: 1px solid var(--hala-outline);
-    border-radius: var(--hala-card-radius);
-    background: var(--hala-inset);
-  }
-
-  .ha-composer-container[data-workspace='true']:focus-within {
-    border-color: var(--hala-focus-ring);
-  }
-
   .ha-composer-workspace {
-    display: flex;
     min-width: 0;
-    padding: 2px 5px;
+    padding: 4px 8px;
+    border-top: 1px solid var(--border);
   }
 
-  .ha-composer {
-    padding: 0;
-    background: var(--hala-surface);
-    border: 1px solid var(--hala-outline);
-    border-radius: var(--hala-card-radius);
-    transition: border-color var(--hala-feedback);
-  }
-
-  .ha-composer:focus-within {
-    border-color: var(--hala-focus-ring);
-  }
-
-  .ha-composer-container[data-workspace='true'] .ha-composer {
-    border: 0;
-    border-bottom: 1px solid var(--hala-border);
-    border-end-start-radius: 0;
-    border-end-end-radius: 0;
-  }
-
-  .ha-root .ha-composer [data-slot='textarea'] {
-    display: block;
-    width: 100%;
-    min-height: 66px;
+  .ha-composer [data-slot='input-group-control'] {
+    min-height: 68px;
     max-height: min(11rem, 28dvh);
-    padding: 14px 14px 9px;
-    resize: none;
-    field-sizing: content;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    font-size: 15px;
+    padding: 15px 15px 8px;
     line-height: 1.6;
   }
 
-  .ha-root .ha-composer [data-slot='textarea']:focus-visible {
-    outline: none;
-    box-shadow: none;
-  }
-
-  .ha-composer-foot,
   .ha-mode,
   .ha-composer-actions {
     @apply flex items-center gap-2;
-  }
-
-  .ha-composer-foot {
-    padding: 0 8px 8px;
-    color: var(--hala-muted);
-    font-size: 12px;
   }
 
   .ha-mode {
@@ -1012,26 +810,26 @@
 
   .ha-model-trigger {
     min-width: 0;
-    min-height: var(--hala-control-size);
+    min-height: 36px;
     flex-shrink: 1;
     justify-content: flex-start;
     padding-inline: 8px;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 12px;
     gap: 6px;
   }
 
   .ha-model-trigger:hover,
   .ha-model-trigger[aria-expanded='true'] {
-    background: var(--hala-inset);
-    color: var(--hala-text);
+    background: var(--muted);
+    color: var(--foreground);
   }
 
   .ha-model-effort {
     flex-shrink: 0;
     padding-inline-start: 6px;
-    border-inline-start: 1px solid var(--hala-outline);
-    color: var(--hala-action-text);
+    border-inline-start: 1px solid var(--input);
+    color: var(--primary);
   }
 
   .ha-popover {
@@ -1059,7 +857,7 @@
     flex-shrink: 0;
     min-height: 32px;
     padding-inline: 8px 2px;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 12px;
     font-weight: 600;
   }
@@ -1069,42 +867,13 @@
     min-height: 32px;
   }
 
-  .ha-model-search {
-    @apply flex items-center gap-2;
-    padding-inline: 8px;
-    border: 1px solid var(--hala-border);
-    border-radius: var(--hala-radius);
-    color: var(--hala-muted);
-  }
-
-  .ha-model-search:focus-within {
-    border-color: var(--hala-focus-ring);
-  }
-
-  .ha-model-search [data-slot='input'] {
-    width: 100%;
-    padding: 7px 0;
-    border: 0;
-    background: transparent;
-  }
-
-  .ha-model-search [data-slot='input']:focus-visible {
-    outline: none;
-    box-shadow: none;
-  }
-
-  .ha-model-search [data-slot='input']::placeholder {
-    color: var(--hala-muted);
-    opacity: 1;
-  }
-
   .ha-model-results {
     min-height: 0;
     max-height: 320px;
     overflow: auto;
     padding: 3px;
     margin: 0 -3px;
-    scrollbar-color: var(--hala-scroll) transparent;
+    scrollbar-color: var(--muted-foreground) transparent;
     scrollbar-width: thin;
   }
 
@@ -1121,13 +890,13 @@
   .ha-reasoning {
     flex-shrink: 0;
     padding: 7px 6px 4px;
-    border-radius: var(--hala-radius);
-    background: var(--hala-sheet);
+    @apply rounded-xl;
+    background: var(--muted);
   }
 
   .ha-reasoning-title {
     margin-inline: 5px;
-    color: var(--hala-text);
+    color: var(--foreground);
     font-size: 12px;
     font-weight: 600;
   }
@@ -1142,12 +911,12 @@
     min-width: 0;
     padding-inline: 0;
     font-size: 11px;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
   }
 
   .ha-reasoning-label[aria-pressed='true'] {
-    color: var(--hala-action-text);
-    background: var(--hala-action-tint);
+    color: var(--primary);
+    background: var(--accent);
   }
 
   .ha-model-option {
@@ -1157,8 +926,8 @@
   }
 
   .ha-model-option[aria-pressed='true'] {
-    background: var(--hala-action-tint);
-    color: var(--hala-action-text);
+    background: var(--accent);
+    color: var(--primary);
   }
 
   .ha-model-option > span {
@@ -1170,7 +939,7 @@
   .ha-model-message {
     display: block;
     padding: 8px 7px;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 12px;
   }
 
@@ -1181,13 +950,13 @@
     flex-shrink: 0;
     gap: 4px;
     padding-top: 5px;
-    border-top: 1px solid var(--hala-border);
+    border-top: 1px solid var(--border);
   }
 
   .ha-model-extra {
     align-self: flex-start;
     min-height: 32px;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 12px;
   }
 
@@ -1211,17 +980,17 @@
   }
 
   .ha-context-trigger {
-    min-height: var(--hala-control-size);
+    min-height: 36px;
     gap: 5px;
     padding-inline: 7px;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 12px;
     font-variant-numeric: tabular-nums;
   }
 
   .ha-context-trigger[aria-expanded='true'] {
-    background: var(--hala-action-tint);
-    color: var(--hala-action-text);
+    background: var(--accent);
+    color: var(--primary);
   }
 
   .ha-context-panel {
@@ -1251,12 +1020,12 @@
   }
 
   .ha-context-total {
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 12px;
   }
 
   .ha-context-total strong {
-    color: var(--hala-text);
+    color: var(--foreground);
     font-size: 20px;
     font-weight: 650;
   }
@@ -1267,22 +1036,22 @@
     height: 6px;
     appearance: none;
     border: 0;
-    border-radius: var(--hala-radius);
-    background: var(--hala-inset);
+    @apply rounded-xl;
+    background: var(--muted);
   }
 
   .ha-context-meter::-webkit-meter-bar {
     border: 0;
-    border-radius: var(--hala-radius);
-    background: var(--hala-inset);
+    @apply rounded-xl;
+    background: var(--muted);
   }
 
   .ha-context-meter::-webkit-meter-optimum-value {
-    background: var(--hala-action-bg);
+    background: var(--primary);
   }
 
   .ha-context-meter::-moz-meter-bar {
-    background: var(--hala-action-bg);
+    background: var(--primary);
   }
 
   .ha-context-breakdown {
@@ -1290,32 +1059,24 @@
     gap: 6px;
     margin: 3px 0 0;
     padding-block-start: 9px;
-    border-top: 1px solid var(--hala-border);
-    color: var(--hala-muted);
+    border-top: 1px solid var(--border);
+    color: var(--muted-foreground);
     font-size: 12px;
   }
 
   .ha-context-breakdown dd {
     margin: 0;
-    color: var(--hala-text);
+    color: var(--foreground);
   }
 
   .ha-context-note {
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 11px;
     line-height: 1.5;
   }
 
   .ha-send {
-    width: var(--hala-control-size);
-    height: var(--hala-control-size);
-    border-radius: var(--hala-radius);
-  }
-
-  .ha-send:disabled {
-    opacity: 1;
-    color: var(--hala-muted);
-    background: var(--hala-inset);
+    flex: none;
   }
 
   .ha-messages {
@@ -1331,7 +1092,7 @@
     display: grid;
     gap: 18px;
     padding: 25px 0 19px;
-    border-bottom: 1px solid var(--hala-border);
+    border-bottom: 1px solid var(--border);
   }
 
   .ha-work-header a {
@@ -1339,7 +1100,7 @@
     align-items: center;
     gap: 5px;
     min-height: 32px;
-    color: var(--hala-action-text);
+    color: var(--primary);
     font-size: 13px;
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -1359,11 +1120,11 @@
 
   .ha-deliveries {
     display: grid;
-    border-block: 1px solid var(--hala-border);
+    border-block: 1px solid var(--border);
   }
 
   .ha-deliveries li + li {
-    border-top: 1px solid var(--hala-border);
+    border-top: 1px solid var(--border);
   }
 
   .ha-delivery {
@@ -1386,7 +1147,7 @@
 
   .ha-delivery span,
   .ha-delivery svg {
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
   }
 
   .ha-dialog.ha-file-review {
@@ -1414,8 +1175,8 @@
   }
 
   .ha-file-revisions [aria-pressed='true'] {
-    background: var(--hala-action-tint);
-    color: var(--hala-action-text);
+    background: var(--accent);
+    color: var(--primary);
   }
 
   .ha-file-revision {
@@ -1429,7 +1190,7 @@
 
   .ha-file-revision p {
     padding-block: 12px;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
   }
 
   .ha-file-code {
@@ -1437,7 +1198,7 @@
     margin-top: 4px;
     padding: 12px;
     border-radius: var(--radius-sm);
-    background: var(--hala-sheet);
+    background: var(--muted);
     font: 12px/1.65 var(--hala-mono);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -1455,13 +1216,13 @@
   }
 
   .ha-file-patch [data-line='-'] {
-    color: var(--hala-error);
-    background: color-mix(in srgb, var(--hala-error) 9%, transparent);
+    color: var(--destructive);
+    background: color-mix(in srgb, var(--destructive) 9%, transparent);
   }
 
   .ha-file-patch [data-line='@'] {
-    color: var(--hala-action-text);
-    background: var(--hala-action-tint);
+    color: var(--primary);
+    background: var(--accent);
   }
 
   .ha-usage-total {
@@ -1470,13 +1231,13 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 4px 12px;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 12px;
   }
 
   .ha-usage-total strong,
   .ha-usage-counts dd {
-    color: var(--hala-text);
+    color: var(--foreground);
     font-variant-numeric: tabular-nums;
   }
 
@@ -1485,14 +1246,14 @@
     gap: 6px;
     padding: 8px 10px;
     border-radius: var(--radius-sm);
-    background: var(--hala-inset);
+    background: var(--muted);
   }
 
   .ha-usage-counts {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px 12px;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 11px;
   }
 
@@ -1505,25 +1266,25 @@
   .ha-context-step {
     padding: 8px 10px;
     border-radius: var(--radius-sm);
-    background: var(--hala-inset);
+    background: var(--muted);
   }
 
   .ha-context-budget {
     display: grid;
     gap: 4px;
     min-width: 0;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 12px;
     font-variant-numeric: tabular-nums;
   }
 
   .ha-context-panel .ha-context-budget {
     padding-top: 8px;
-    border-top: 1px solid var(--hala-border);
+    border-top: 1px solid var(--border);
   }
 
   .ha-context-budget strong {
-    color: var(--hala-text);
+    color: var(--foreground);
   }
 
   .ha-context-budget > ul {
@@ -1542,7 +1303,7 @@
 
   .ha-context-excerpts dd {
     margin-bottom: 4px;
-    color: var(--hala-text);
+    color: var(--foreground);
     overflow-wrap: anywhere;
     white-space: pre-wrap;
   }
@@ -1564,8 +1325,8 @@
     max-width: 85%;
     margin-left: auto;
     padding: 9px 14px;
-    background: var(--hala-inset);
-    border-radius: var(--hala-card-radius);
+    background: var(--muted);
+    @apply rounded-2xl;
   }
 
   .ha-question p,
@@ -1591,9 +1352,9 @@
     justify-content: flex-start;
     gap: 8px;
     padding: 6px 10px;
-    border: 1px solid var(--hala-border);
-    background: var(--hala-sheet);
-    color: var(--hala-muted);
+    border: 1px solid var(--border);
+    background: var(--muted);
+    color: var(--muted-foreground);
     font-size: 12px;
     text-align: left;
   }
@@ -1608,7 +1369,7 @@
 
   .ha-inspect-summary strong {
     flex: none;
-    color: var(--hala-text);
+    color: var(--foreground);
     font-weight: 620;
   }
 
@@ -1628,25 +1389,25 @@
   }
 
   .ha-run-state[data-status='running'] .ha-dot {
-    background: var(--hala-action-bg);
+    background: var(--primary);
   }
 
   .ha-run-state[data-status='error'] .ha-dot {
-    background: var(--hala-error);
+    background: var(--destructive);
   }
 
   .ha-run-state[data-status='cancelled'] .ha-dot {
-    background: var(--hala-muted);
+    background: var(--muted-foreground);
   }
 
   .ha-inspect[aria-expanded='true'] {
-    border-color: color-mix(in srgb, var(--hala-action-bg) 28%, var(--hala-surface));
-    color: var(--hala-action-text);
-    background: var(--hala-action-tint);
+    border-color: color-mix(in srgb, var(--primary) 28%, var(--card));
+    color: var(--primary);
+    background: var(--accent);
   }
 
   .ha-failure {
-    color: var(--hala-error);
+    color: var(--destructive);
   }
 
   .ha-alert {
@@ -1658,57 +1419,18 @@
     grid-area: 2 / 3 / -1 / 4;
     width: min(344px, 31vw);
     overflow: auto;
-    border-radius: var(--hala-panel-radius);
-    background: var(--hala-surface);
+    @apply rounded-3xl;
+    background: var(--card);
   }
 
   .ha-inspector {
     min-height: 100%;
     padding: 10px 15px 23px;
-    color: var(--hala-text);
+    color: var(--foreground);
   }
 
   .ha-tabs {
-    width: 100%;
-    height: auto;
-    justify-content: flex-start;
-    gap: 8px;
-    padding: 0;
-    border-bottom: 1px solid var(--hala-border);
-    border-radius: 0;
-    background: transparent;
-  }
-
-  .ha-tabs [data-slot='tabs-trigger'],
-  .ha-settings[data-orientation='horizontal'] .ha-settings-nav [data-slot='tabs-trigger'] {
-    flex: none;
-    min-height: 34px;
-    padding-inline: 8px;
-    font-size: 13px;
-    color: var(--hala-muted);
-  }
-
-  .ha-tabs [data-slot='tabs-trigger'][data-active],
-  .ha-settings[data-orientation='horizontal'] .ha-settings-nav [data-slot='tabs-trigger'][data-active] {
-    background: transparent;
-    border-color: transparent;
-    box-shadow: none;
-    color: var(--hala-action-text);
-    font-weight: 650;
-  }
-
-  .ha-tabs [data-slot='tabs-trigger'][data-active]::after,
-  .ha-settings[data-orientation='horizontal']
-    .ha-settings-nav
-    [data-slot='tabs-trigger'][data-active]::after {
-    display: block;
-    inset: auto 0 -1px;
-    width: 20px;
-    height: 2px;
-    margin-inline: auto;
-    background: var(--hala-action-text);
-    opacity: 1;
-    transition: none;
+    max-width: 100%;
   }
 
   .ha-trace-empty {
@@ -1717,7 +1439,7 @@
 
   .ha-trace-empty svg {
     margin-bottom: 7px;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
   }
 
   .ha-trace-empty h3 {
@@ -1727,7 +1449,7 @@
 
   .ha-trace-empty p,
   .ha-tools p {
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 13px;
     line-height: 1.65;
   }
@@ -1739,7 +1461,7 @@
 
   .ha-tools li {
     padding: 12px 2px;
-    border-bottom: 1px solid var(--hala-border);
+    border-bottom: 1px solid var(--border);
   }
 
   .ha-tools li > div {
@@ -1781,20 +1503,20 @@
   }
 
   .ha-trace-status[data-status='running'] .ha-dot {
-    background: var(--hala-action-bg);
+    background: var(--primary);
   }
 
   .ha-trace-status[data-status='cancelled'] .ha-dot {
-    background: var(--hala-muted);
+    background: var(--muted-foreground);
   }
 
   .ha-trace-status[data-status='error'] .ha-dot {
-    background: var(--hala-error);
+    background: var(--destructive);
   }
 
   .ha-trace-status span {
     margin-left: auto;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-weight: 450;
   }
 
@@ -1802,7 +1524,7 @@
     list-style: none;
     margin: 14px 0 0 3px;
     padding: 0 0 0 12px;
-    border-inline-start: 1px solid var(--hala-border);
+    border-inline-start: 1px solid var(--border);
   }
 
   .ha-timeline li {
@@ -1818,7 +1540,7 @@
     width: 5px;
     height: 5px;
     border-radius: 50%;
-    background: var(--hala-scroll);
+    background: var(--muted-foreground);
   }
 
   .ha-timeline li:has(.ha-tool)::before {
@@ -1831,13 +1553,13 @@
     gap: 6px;
     overflow-wrap: anywhere;
     font-size: 13px;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
   }
 
   .ha-tool {
-    background: var(--hala-surface);
-    border: 1px solid var(--hala-border);
-    border-radius: var(--hala-radius);
+    background: var(--card);
+    border: 1px solid var(--border);
+    @apply rounded-xl;
   }
 
   .ha-tool-trigger {
@@ -1848,18 +1570,18 @@
     min-height: 38px;
     padding: 7px 9px;
     border: 0;
-    border-radius: var(--hala-radius);
+    @apply rounded-xl;
     background: transparent;
-    color: var(--hala-text);
+    color: var(--foreground);
     text-align: left;
   }
 
   .ha-tool-trigger:hover {
-    background: var(--hala-inset);
+    background: var(--muted);
   }
 
   .ha-tool-trigger[aria-expanded='true'] {
-    background: var(--hala-sheet);
+    background: var(--muted);
   }
 
   .ha-tool-trigger code {
@@ -1874,7 +1596,7 @@
   }
 
   .ha-tool-trigger > :last-child {
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
   }
 
   .ha-tool-trigger[aria-expanded='true'] > :last-child {
@@ -1883,11 +1605,11 @@
 
   .ha-tool-body {
     padding: 8px 9px 10px;
-    border-top: 1px solid var(--hala-border);
+    border-top: 1px solid var(--border);
   }
 
   .ha-tool-body b {
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 12px;
     font-weight: 600;
   }
@@ -1900,13 +1622,8 @@
     margin: 3px 0 7px;
     padding: 9px;
     border-radius: 6px;
-    background: var(--hala-sheet);
+    background: var(--muted);
     font: 12px/1.55 var(--hala-mono);
-  }
-
-  .ha-root :is([data-slot='dialog-overlay'], [data-slot='sheet-overlay']) {
-    background: var(--hala-overlay);
-    backdrop-filter: none;
   }
 
   .ha-dialog {
@@ -1922,14 +1639,6 @@
     width: min(350px, 89vw);
   }
 
-  .ha-dialog[data-side='left'] {
-    background: var(--hala-rail);
-  }
-
-  .ha-dialog[data-side='right'] {
-    background: var(--hala-surface);
-  }
-
   .ha-dialog-head {
     position: sticky;
     z-index: 1;
@@ -1940,7 +1649,7 @@
     align-items: center;
     justify-content: space-between;
     padding: max(8px, env(safe-area-inset-top)) 13px 8px 18px;
-    border-bottom: 1px solid var(--hala-border);
+    border-bottom: 1px solid var(--border);
     background: inherit;
   }
 
@@ -1964,7 +1673,7 @@
     grid-template-rows: minmax(0, 1fr);
     min-height: 0;
     gap: 0;
-    color: var(--hala-text);
+    color: var(--foreground);
   }
 
   .ha-settings-nav {
@@ -1975,8 +1684,8 @@
     gap: 4px;
     padding: 12px;
     overflow: auto;
-    border-inline-end: 1px solid var(--hala-border);
-    background: var(--hala-sheet);
+    border-inline-end: 1px solid var(--border);
+    border-radius: 0;
   }
 
   .ha-settings-nav [data-slot='tabs-trigger'] {
@@ -1984,30 +1693,9 @@
     justify-content: flex-start;
     min-width: 0;
     height: auto;
-    min-height: var(--hala-control-size);
-    gap: 7px;
-    padding: 6px 9px;
-    border-radius: var(--hala-radius);
-    color: var(--hala-muted);
-    font-size: 13px;
     white-space: normal;
     text-align: start;
-  }
-
-  .ha-settings-nav [data-slot='tabs-trigger']::after {
-    display: none;
-  }
-
-  .ha-settings-nav [data-slot='tabs-trigger']:hover {
-    background: var(--hala-inset);
-    color: var(--hala-text);
-  }
-
-  .ha-settings-nav [data-slot='tabs-trigger'][data-active] {
-    border-color: transparent;
-    background: var(--hala-action-tint);
-    color: var(--hala-action-text);
-    font-weight: 650;
+    min-height: 36px;
   }
 
   .ha-settings-panel {
@@ -2015,12 +1703,12 @@
     padding: 22px 24px;
     overflow: auto;
     overscroll-behavior: contain;
-    scrollbar-color: var(--hala-scroll) transparent;
+    scrollbar-color: var(--muted-foreground) transparent;
     scrollbar-width: thin;
   }
 
   .ha-settings-panel:focus-visible {
-    outline: 2px solid var(--hala-focus-ring);
+    outline: 2px solid var(--ring);
     outline-offset: -2px;
   }
 
@@ -2037,7 +1725,7 @@
   }
 
   .ha-settings-heading p {
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 13px;
   }
 
@@ -2063,7 +1751,7 @@
 
   .ha-skill-group + .ha-skill-group {
     padding-top: 10px;
-    border-top: 1px solid var(--hala-border);
+    border-top: 1px solid var(--border);
   }
 
   .ha-extension-toolbar,
@@ -2077,8 +1765,8 @@
 
   .ha-extension-form {
     padding: 12px;
-    border: 1px solid var(--hala-border);
-    border-radius: var(--hala-card-radius);
+    border: 1px solid var(--border);
+    @apply rounded-2xl;
   }
 
   .ha-extension-form [data-slot='field-label'] {
@@ -2089,7 +1777,7 @@
 
   .ha-extension-modes legend {
     margin-bottom: 4px;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
   }
 
   .ha-extension-row + .ha-extension-actions,
@@ -2101,7 +1789,7 @@
   }
 
   .ha-extension-catalog {
-    border-top: 1px solid var(--hala-border);
+    border-top: 1px solid var(--border);
   }
 
   .ha-extension-catalog ul {
@@ -2117,7 +1805,7 @@
   }
 
   .ha-tool-subject {
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: inherit;
   }
 
@@ -2126,9 +1814,9 @@
     gap: 10px;
     margin-block-start: 12px;
     padding: 14px;
-    border: 1px solid var(--hala-outline);
-    border-radius: var(--hala-card-radius);
-    background: var(--hala-sheet);
+    border: 1px solid var(--input);
+    @apply rounded-2xl;
+    background: var(--muted);
   }
 
   .ha-tool-approval h3 {
@@ -2148,7 +1836,7 @@
     padding: 10px;
     overflow: auto;
     border-radius: var(--radius-sm);
-    background: var(--hala-inset);
+    background: var(--muted);
   }
 
   @media (pointer: coarse) {
@@ -2168,12 +1856,11 @@
   }
 
   .ha-settings-preference + .ha-settings-preference {
-    border-top: 1px solid var(--hala-border);
+    border-top: 1px solid var(--border);
   }
 
   .ha-settings-select {
     width: min(168px, 54%);
-    height: var(--hala-control-size);
     flex: none;
   }
 
@@ -2189,7 +1876,7 @@
     height: 12px;
     border-radius: 50%;
     background-color: var(--hala-palette-light);
-    outline: 1px solid color-mix(in srgb, var(--hala-text) 16%, transparent);
+    outline: 1px solid color-mix(in srgb, var(--foreground) 16%, transparent);
     outline-offset: -1px;
   }
 
@@ -2216,7 +1903,7 @@
   .ha-color-picker-area,
   .ha-color-picker-track {
     position: relative;
-    border-radius: var(--hala-radius);
+    @apply rounded-xl;
     cursor: crosshair;
     touch-action: none;
   }
@@ -2240,7 +1927,7 @@
     height: 18px;
     border: 2px solid white;
     border-radius: 50%;
-    box-shadow: 0 1px 4px var(--hala-overlay);
+    box-shadow: var(--shadow-sm);
   }
 
   .ha-color-picker-track .ha-color-picker-thumb {
@@ -2248,7 +1935,7 @@
   }
 
   .ha-color-picker-thumb[data-focus-visible] {
-    outline: 2px solid var(--hala-focus-ring);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 
@@ -2281,10 +1968,9 @@
 
   .ha-settings[data-orientation='horizontal'] .ha-settings-nav {
     height: auto;
-    padding: 3px 12px 0;
+    padding: 6px 12px;
     border-inline-end: 0;
-    border-bottom: 1px solid var(--hala-border);
-    background: var(--hala-surface);
+    border-bottom: 1px solid var(--border);
     flex-wrap: wrap;
   }
 
@@ -2339,8 +2025,8 @@
 
   .ha-connection {
     min-width: 0;
-    border: 1px solid var(--hala-border);
-    border-radius: var(--hala-radius);
+    border: 1px solid var(--border);
+    @apply rounded-xl;
   }
 
   .ha-connection-row {
@@ -2355,9 +2041,9 @@
     place-items: center;
     width: 36px;
     height: 36px;
-    border-radius: var(--hala-radius);
-    background: var(--hala-inset);
-    color: var(--hala-muted);
+    @apply rounded-xl;
+    background: var(--muted);
+    color: var(--muted-foreground);
   }
 
   .ha-connection-info {
@@ -2370,7 +2056,7 @@
   }
 
   .ha-connection-status {
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 12px;
   }
 
@@ -2380,7 +2066,7 @@
 
   .ha-connection-toggle {
     flex: none;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
   }
 
   .ha-connection-toggle[aria-expanded='true'] svg {
@@ -2389,7 +2075,7 @@
 
   .ha-connection-content {
     padding: 12px;
-    border-top: 1px solid var(--hala-border);
+    border-top: 1px solid var(--border);
   }
 
   .ha-connection-form {
@@ -2416,20 +2102,20 @@
   }
 
   .ha-settings-field [data-slot='input'] {
-    min-height: var(--hala-control-size);
+    min-height: 36px;
   }
 
   .ha-settings-link {
     @apply inline-flex items-center gap-1;
     width: fit-content;
-    color: var(--hala-action-text);
+    color: var(--primary);
     font-size: 12px;
     text-underline-offset: 2px;
   }
 
   .ha-settings-hint {
     margin: 0;
-    color: var(--hala-muted);
+    color: var(--muted-foreground);
     font-size: 12px;
   }
 
@@ -2479,7 +2165,7 @@
   .ha-prose code {
     padding: 0.1em 0.32em;
     border-radius: 4px;
-    background: var(--hala-inset);
+    background: var(--muted);
     font-family: var(--hala-mono);
     font-size: 0.9em;
   }
@@ -2487,9 +2173,9 @@
   .ha-prose pre {
     overflow-x: auto;
     padding: 12px;
-    border: 1px solid var(--hala-border);
-    border-radius: var(--hala-radius);
-    background: var(--hala-sheet);
+    border: 1px solid var(--border);
+    @apply rounded-xl;
+    background: var(--muted);
     white-space: pre;
   }
 
@@ -2499,7 +2185,7 @@
   }
 
   .ha-prose a {
-    color: var(--hala-action-text);
+    color: var(--primary);
     text-underline-offset: 3px;
   }
 
@@ -2543,10 +2229,6 @@
       min-height: 44px;
     }
 
-    .ha-bar .ha-mode-switch button {
-      min-height: 30px;
-    }
-
     .ha-bar .ha-icon,
     .ha-dialog-head .ha-icon {
       width: 44px;
@@ -2563,7 +2245,7 @@
     }
 
     .ha-root .ha-settings-field [data-slot='input'],
-    .ha-model-search [data-slot='input'],
+    .ha-model-search [data-slot='input-group-control'],
     .ha-model-custom [data-slot='input'] {
       font-size: 16px;
     }
@@ -2609,7 +2291,7 @@
       padding-inline: 9px;
     }
 
-    .ha-root .ha-composer [data-slot='textarea'] {
+    .ha-composer [data-slot='input-group-control'] {
       font-size: 16px;
     }
 
@@ -2630,10 +2312,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ha-root {
-      --hala-feedback: 0ms;
-    }
-
     .ha-root [data-slot] {
       animation: none;
       transition: none;
