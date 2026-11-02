@@ -189,7 +189,7 @@ Work 任务页顶部保留原任务说明和历次交付路径，底部使用同
 
 ### 基础组件与主题
 
-组件配置为 `base-maia`，共享样式由 `shadcn/tailwind.css` 提供。Neutral 变量定义在 `packages/ui/src/styles.css`，对话框、抽屉和锚定浮层继承其所属的主题作用域。
+组件配置为 `base-maia`，共享样式由 `shadcn/tailwind.css` 提供。shadcn 的全局变量入口是 [styles.css](packages/ui/src/styles.css)，主题的配色、字体和基础圆角在此集中配置。工作台布局由 [workbench.css](packages/ui/src/workbench.css) 提供，对话框、抽屉和锚定浮层继承所属的主题作用域。
 
 ## Do's and Don'ts
 

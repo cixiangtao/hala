@@ -219,6 +219,12 @@ try {
 
 在 `packages/ui` 下运行 `corepack pnpm dlx shadcn@4.24.1 add <组件名>` 添加基础组件。CLI 读取 [components.json](packages/ui/components.json)，并将源码写入 [src/components](packages/ui/src/components)。会话输入区、模型接入和运行详情在组件包内复用这些基础组件。
 
+### 修改和分享主题
+
+在 shadcn 配置指向的 [styles.css](packages/ui/src/styles.css) 里修改全局变量。浅色和深色分别使用 `:root` 与 `.dark` 变量块，`--primary` 和 `--primary-foreground` 控制主按钮底色和文字，`--radius` 控制 Maia 的基础圆角。字体在同一个文件的 `@theme` 块中配置。
+
+分享配色和圆角时，可以把浅色、深色变量块复制到其他 shadcn 项目。Hala 的「主题色」选为「默认」时使用文件中的主色，选用其他主题色时，主按钮和焦点会使用该设置。
+
 <details>
 <summary>本地 HTTP API</summary>
 

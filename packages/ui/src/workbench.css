@@ -1,0 +1,2173 @@
+/* Keep the reset inside Hala so other interfaces can host the component package. */
+@layer base {
+  :where(.ha-root, .ha-root *, [data-slot='button'], [data-slot='input'], [data-slot='textarea']) {
+    box-sizing: border-box;
+  }
+
+  :where(.ha-root) :where(h1, h2, h3, p, ol, ul) {
+    margin: 0;
+  }
+
+  :where(
+    .ha-root button,
+    .ha-root input,
+    .ha-root textarea,
+    [data-slot='button'],
+    [data-slot='input'],
+    [data-slot='textarea']
+  ) {
+    padding: 0;
+    border: 0 solid var(--border);
+    background: transparent;
+    font: inherit;
+    color: inherit;
+  }
+
+  :where(.ha-root button, [data-slot='button']):enabled {
+    cursor: pointer;
+  }
+
+  :where(.ha-root) :where(a, button, input, textarea, summary, pre):focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--hala-ring) 50%, transparent);
+    outline-offset: 2px;
+  }
+}
+
+@layer hala {
+  /* An embedded theme scope can start with its own accent preference. */
+  [data-hala-theme] {
+    --hala-accent-primary: initial;
+    --hala-accent-foreground: initial;
+  }
+
+  [data-hala-accent='default'] {
+    --hala-palette-light: var(--primary);
+    --hala-palette-dark: var(--primary);
+  }
+
+  [data-hala-theme][data-hala-accent] {
+    --hala-accent-primary: var(--hala-palette-light);
+    --hala-accent-foreground: #fff;
+  }
+
+  [data-hala-theme='dark'][data-hala-accent] {
+    --hala-accent-primary: var(--hala-palette-dark);
+    --hala-accent-foreground: #171717;
+  }
+
+  .ha-root {
+    --hala-primary: var(--hala-accent-primary, var(--primary));
+    --hala-ring: var(--hala-accent-primary, var(--ring));
+    @apply font-sans;
+    isolation: isolate;
+    color: var(--foreground);
+    color-scheme: light;
+    font-size: 15px;
+    line-height: 1.55;
+    accent-color: var(--hala-primary);
+    caret-color: var(--hala-primary);
+  }
+
+  .ha-root[data-hala-theme='dark'] {
+    color-scheme: dark;
+  }
+
+  :where(.ha-root) ::selection {
+    background: var(--accent);
+    color: var(--foreground);
+  }
+
+  .ha-mark,
+  .ha-root svg {
+    flex-shrink: 0;
+  }
+
+  .ha-sr-only {
+    @apply sr-only;
+  }
+
+  .ha-layout {
+    --ha-sidebar-width: 232px;
+    --ha-header-height: 48px;
+    --ha-panel-gap: 12px;
+    height: 100dvh;
+    display: grid;
+    grid-template-columns: var(--ha-sidebar-width) minmax(0, 1fr);
+    grid-template-rows: var(--ha-header-height) minmax(0, 1fr);
+    column-gap: var(--ha-panel-gap);
+    padding: 0 var(--ha-panel-gap) var(--ha-panel-gap);
+    background: var(--sidebar);
+    overflow: hidden;
+  }
+
+  .ha-layout[data-navigation='hidden'] {
+    --ha-sidebar-width: 0px;
+  }
+
+  .ha-layout:has(> .ha-desktop-trace) {
+    grid-template-columns: var(--ha-sidebar-width) minmax(0, 1fr) auto;
+  }
+
+  .ha-desktop-nav {
+    grid-area: 2 / 1 / -1 / 2;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .ha-bar {
+    grid-area: 1 / 1 / 2 / -1;
+    display: grid;
+    grid-template-columns: var(--ha-sidebar-width) minmax(0, 1fr);
+    column-gap: var(--ha-panel-gap);
+    min-width: 0;
+  }
+
+  .ha-bar-nav,
+  .ha-bar-content {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding-inline: 4px;
+  }
+
+  .ha-bar-nav > .ha-icon,
+  .ha-bar-content > .ha-settings-trigger,
+  .ha-bar-content > .ha-detail-toggle {
+    color: var(--muted-foreground);
+    width: 36px;
+    height: 36px;
+  }
+
+  .ha-bar-content {
+    padding-inline-start: 14px;
+  }
+
+  .ha-layout[data-navigation='hidden'] .ha-bar {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .ha-home-link {
+    gap: 7px;
+    padding-inline: 6px;
+    color: var(--foreground);
+    font-size: 16px;
+    font-weight: 650;
+  }
+
+  .ha-bar-content > .ha-settings-trigger,
+  .ha-bar-content > .ha-detail-toggle {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .ha-bar-content > .ha-settings-trigger > span,
+  .ha-bar-content > .ha-detail-toggle > span,
+  .ha-desktop-nav .ha-brand,
+  .ha-layout:not([data-navigation='hidden']) .ha-bar-content > .ha-settings-trigger {
+    display: none;
+  }
+
+  .ha-bar-context {
+    @apply flex items-center gap-2;
+    flex: 1;
+    min-width: 0;
+    line-height: 1.3;
+  }
+
+  .ha-bar-title {
+    overflow: hidden;
+    color: var(--foreground);
+    font-size: 14px;
+    font-weight: 660;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ha-layout[data-home='true'] .ha-bar-title {
+    display: none;
+  }
+
+  .ha-workspace {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: fit-content;
+    max-width: 45%;
+    color: var(--muted-foreground);
+    font-size: 12px;
+  }
+
+  .ha-workspace > span,
+  .ha-mode > span,
+  .ha-model-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ha-detail-toggle,
+  .ha-settings-trigger {
+    color: var(--muted-foreground);
+    flex-shrink: 0;
+  }
+
+  .ha-detail-toggle[aria-expanded='true'] {
+    color: var(--hala-primary);
+    background: var(--accent);
+  }
+
+  .ha-nav {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: var(--sidebar);
+    color: var(--foreground);
+  }
+
+  .ha-brand {
+    @apply flex items-center gap-2;
+    min-height: var(--ha-header-height, 54px);
+    padding: 0 18px;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+
+  .ha-nav-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    padding: 6px 6px 12px;
+  }
+
+  .ha-new,
+  .ha-nav-foot button,
+  .ha-session {
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  .ha-new {
+    margin-bottom: 10px;
+  }
+
+  .ha-nav-workspace {
+    @apply flex items-center gap-2;
+    min-width: 0;
+    margin-top: 12px;
+    padding: 0 9px;
+    color: var(--muted-foreground);
+  }
+
+  .ha-nav-workspace div {
+    display: grid;
+    min-width: 0;
+  }
+
+  .ha-nav-workspace span {
+    font-size: 11px;
+  }
+
+  .ha-nav-workspace strong {
+    overflow: hidden;
+    color: var(--foreground);
+    font-size: 14px;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ha-session-list {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .ha-session-header {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+
+  .ha-search {
+    margin-block: 3px 14px;
+  }
+
+  .ha-session-list h2 {
+    margin: 0 0 5px;
+    padding: 0 10px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .ha-session-list nav {
+    min-height: 0;
+    overflow: auto;
+    padding: 3px;
+    margin: 0 -3px;
+  }
+
+  .ha-history-group + .ha-history-group {
+    margin-top: 11px;
+  }
+
+  .ha-history-group h3 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-weight: 550;
+  }
+
+  .ha-history-group h3 span {
+    @apply truncate;
+  }
+
+  .ha-history-group h3 svg {
+    flex: none;
+  }
+
+  .ha-session {
+    width: 100%;
+    min-height: 36px;
+    font-weight: 500;
+  }
+
+  .ha-session > svg {
+    color: var(--muted-foreground);
+  }
+
+  .ha-session span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ha-session:where(:hover:enabled) {
+    background: var(--accent);
+  }
+
+  .ha-session[aria-current='page'] {
+    background: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
+    font-weight: 640;
+  }
+
+  .ha-session[aria-current='page'] > svg {
+    color: var(--sidebar-accent-foreground);
+  }
+
+  .ha-session .ha-dot {
+    margin-left: auto;
+    background: var(--hala-primary);
+  }
+
+  .ha-muted {
+    padding: 8px 10px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+  }
+
+  .ha-nav-foot {
+    flex-shrink: 0;
+    margin: 0 6px;
+    padding: 9px 0 max(11px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+  }
+
+  .ha-nav-foot button {
+    width: 100%;
+    color: var(--muted-foreground);
+  }
+
+  .ha-session-list[data-presentation='queue'] {
+    margin-top: 34px;
+  }
+
+  .ha-session-list[data-presentation='queue'] .ha-session-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ha-session-list[data-presentation='queue'] h2 {
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    margin: 0 0 -1px;
+    padding: 0 8px;
+    border-bottom: 1px solid var(--foreground);
+    color: var(--foreground);
+    font-size: 14px;
+  }
+
+  .ha-session-list[data-presentation='queue'] .ha-search {
+    width: min(190px, 52%);
+    margin-block: 4px;
+  }
+
+  .ha-session-list[data-presentation='queue'] nav {
+    padding: 8px 0 0;
+    margin: 0;
+    overflow: visible;
+  }
+
+  .ha-session-list[data-presentation='queue'] .ha-history-group h3 {
+    padding-inline: 8px;
+  }
+
+  .ha-session-list[data-presentation='queue'] .ha-session {
+    height: auto;
+    min-height: 42px;
+    padding: 8px;
+    font-size: 14px;
+  }
+
+  .ha-main {
+    grid-area: 2 / 2 / -1 / 3;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    @apply rounded-3xl;
+    background: var(--background);
+  }
+
+  .ha-layout[data-navigation='hidden'] .ha-main {
+    grid-column-start: 1;
+  }
+
+  .ha-conversation {
+    --ha-column-width: 48rem;
+    --ha-gutter: clamp(16px, 5%, 40px);
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .ha-content {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .ha-content,
+  .ha-desktop-trace,
+  .ha-dialog,
+  .ha-session-list nav,
+  .ha-composer textarea,
+  .ha-tool-body pre,
+  .ha-prose pre {
+    scrollbar-color: var(--muted-foreground) transparent;
+    scrollbar-width: thin;
+  }
+
+  .ha-compose-region,
+  .ha-conversation-state,
+  .ha-work-task,
+  .ha-messages {
+    width: min(var(--ha-column-width), 100% - var(--ha-gutter) * 2);
+    margin-inline: auto;
+  }
+
+  .ha-compose-region {
+    flex: none;
+    padding: 13px 0 max(21px, env(safe-area-inset-bottom));
+  }
+
+  .ha-conversation[data-empty='true'] {
+    overflow: auto;
+  }
+
+  .ha-layout[data-home='true'] .ha-conversation {
+    --ha-column-width: 43rem;
+  }
+
+  .ha-conversation[data-empty='true'] .ha-compose-region {
+    margin-block: auto;
+    padding-block: 24px max(68px, env(safe-area-inset-bottom));
+  }
+
+  .ha-home-history {
+    display: none;
+  }
+
+  .ha-conversation-state {
+    display: block;
+    padding-top: 34px;
+    color: var(--muted-foreground);
+    font-size: 14px;
+  }
+
+  .ha-welcome {
+    margin-bottom: 16px;
+    padding-inline: 2px;
+  }
+
+  .ha-welcome h1 {
+    font-size: 30px;
+    line-height: 1.24;
+    letter-spacing: -0.028em;
+    font-weight: 650;
+  }
+
+  .ha-welcome p {
+    margin-top: 8px;
+    color: var(--muted-foreground);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  .ha-welcome strong {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+
+  .ha-workspace-trigger {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 36px;
+    padding-inline: 8px;
+    color: var(--muted-foreground);
+  }
+
+  .ha-workspace-trigger > span {
+    @apply truncate;
+  }
+
+  .ha-workspace-trigger[aria-expanded='true'] {
+    background: var(--accent);
+    color: var(--foreground);
+  }
+
+  .ha-workspace-menu {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex-direction: column;
+    padding: 6px;
+    overflow: auto;
+  }
+
+  .ha-workspace-options {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .ha-workspace-option {
+    justify-content: space-between;
+    width: 100%;
+    min-height: 46px;
+    text-align: left;
+  }
+
+  .ha-workspace-option[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--hala-primary);
+  }
+
+  .ha-workspace-option > span {
+    display: grid;
+    min-width: 0;
+  }
+
+  .ha-workspace-option strong,
+  .ha-workspace-option small {
+    @apply truncate;
+  }
+
+  .ha-workspace-option small {
+    color: var(--muted-foreground);
+    font-size: 11px;
+    font-weight: 400;
+  }
+
+  .ha-workspace-add-trigger {
+    justify-content: flex-start;
+    min-height: 38px;
+    width: 100%;
+  }
+
+  .ha-workspace-add {
+    display: grid;
+    gap: 4px;
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid var(--border);
+  }
+
+  .ha-workspace-pending {
+    padding: 0 8px 5px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+  }
+
+  .ha-examples {
+    min-width: 0;
+    margin: 12px 0 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .ha-examples legend {
+    @apply sr-only;
+  }
+
+  .ha-example-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .ha-examples button {
+    justify-content: flex-start;
+    max-width: 100%;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .ha-composer-workspace {
+    min-width: 0;
+    padding: 4px 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .ha-composer [data-slot='input-group-control'] {
+    min-height: 68px;
+    max-height: min(11rem, 28dvh);
+    padding: 15px 15px 8px;
+    line-height: 1.6;
+  }
+
+  .ha-mode,
+  .ha-composer-actions {
+    @apply flex items-center gap-2;
+  }
+
+  .ha-mode {
+    min-width: 0;
+    padding-inline: 4px;
+  }
+
+  .ha-model-trigger {
+    min-width: 0;
+    min-height: 36px;
+    flex-shrink: 1;
+    justify-content: flex-start;
+    padding-inline: 8px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    gap: 6px;
+  }
+
+  .ha-model-trigger:hover,
+  .ha-model-trigger[aria-expanded='true'] {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+
+  .ha-model-effort {
+    flex-shrink: 0;
+    padding-inline-start: 6px;
+    border-inline-start: 1px solid var(--input);
+    color: var(--hala-primary);
+  }
+
+  .ha-popover {
+    flex-direction: row;
+    gap: 0;
+    width: min(310px, 100vw - 24px);
+    max-height: var(--available-height);
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .ha-model-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    padding: 7px;
+    overflow: auto;
+    font-size: 13px;
+  }
+
+  .ha-model-menu-head {
+    @apply flex items-center justify-between;
+    flex-shrink: 0;
+    min-height: 32px;
+    padding-inline: 8px 2px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .ha-model-search-toggle {
+    width: 32px;
+    min-height: 32px;
+  }
+
+  .ha-model-results {
+    min-height: 0;
+    max-height: 320px;
+    overflow: auto;
+    padding: 3px;
+    margin: 0 -3px;
+    scrollbar-color: var(--muted-foreground) transparent;
+    scrollbar-width: thin;
+  }
+
+  .ha-model-options {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ha-model-results:has(li:nth-child(3)) {
+    min-height: min(6rem, var(--available-height));
+  }
+
+  .ha-reasoning {
+    flex-shrink: 0;
+    padding: 7px 6px 4px;
+    @apply rounded-xl;
+    background: var(--muted);
+  }
+
+  .ha-reasoning-title {
+    margin-inline: 5px;
+    color: var(--foreground);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .ha-reasoning-labels {
+    display: flex;
+    margin-block-start: -3px;
+  }
+
+  .ha-reasoning-label {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 0;
+    font-size: 11px;
+    color: var(--muted-foreground);
+  }
+
+  .ha-reasoning-label[aria-pressed='true'] {
+    color: var(--hala-primary);
+    background: var(--accent);
+  }
+
+  .ha-model-option {
+    justify-content: flex-start;
+    width: 100%;
+    text-align: left;
+  }
+
+  .ha-model-option[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--hala-primary);
+  }
+
+  .ha-model-option > span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .ha-model-message {
+    display: block;
+    padding: 8px 7px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+  }
+
+  .ha-model-footer {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    flex-shrink: 0;
+    gap: 4px;
+    padding-top: 5px;
+    border-top: 1px solid var(--border);
+  }
+
+  .ha-model-extra {
+    align-self: flex-start;
+    min-height: 32px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+  }
+
+  .ha-model-custom {
+    gap: 8px;
+    padding: 9px;
+  }
+
+  .ha-model-custom label {
+    font-weight: 600;
+  }
+
+  .ha-model-confirm {
+    align-self: flex-end;
+  }
+
+  .ha-composer-actions {
+    flex-shrink: 0;
+    gap: 4px;
+    margin-left: auto;
+  }
+
+  .ha-context-trigger {
+    min-height: 36px;
+    gap: 5px;
+    padding-inline: 7px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ha-context-trigger[aria-expanded='true'] {
+    background: var(--accent);
+    color: var(--hala-primary);
+  }
+
+  .ha-context-panel {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    padding: 14px;
+    overflow: auto;
+  }
+
+  .ha-context-panel h2 {
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  .ha-context-panel button {
+    justify-self: start;
+  }
+
+  .ha-context-total,
+  .ha-context-breakdown > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ha-context-total {
+    color: var(--muted-foreground);
+    font-size: 12px;
+  }
+
+  .ha-context-total strong {
+    color: var(--foreground);
+    font-size: 20px;
+    font-weight: 650;
+  }
+
+  .ha-context-meter {
+    display: block;
+    width: 100%;
+    height: 6px;
+    appearance: none;
+    border: 0;
+    @apply rounded-xl;
+    background: var(--muted);
+  }
+
+  .ha-context-meter::-webkit-meter-bar {
+    border: 0;
+    @apply rounded-xl;
+    background: var(--muted);
+  }
+
+  .ha-context-meter::-webkit-meter-optimum-value {
+    background: var(--hala-primary);
+  }
+
+  .ha-context-meter::-moz-meter-bar {
+    background: var(--hala-primary);
+  }
+
+  .ha-context-breakdown {
+    display: grid;
+    gap: 6px;
+    margin: 3px 0 0;
+    padding-block-start: 9px;
+    border-top: 1px solid var(--border);
+    color: var(--muted-foreground);
+    font-size: 12px;
+  }
+
+  .ha-context-breakdown dd {
+    margin: 0;
+    color: var(--foreground);
+  }
+
+  .ha-context-note {
+    color: var(--muted-foreground);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .ha-send {
+    flex: none;
+  }
+
+  .ha-messages {
+    padding-block: 28px 15px;
+  }
+
+  .ha-work-action {
+    margin-top: 14px;
+    min-height: 36px;
+  }
+
+  .ha-work-task {
+    display: grid;
+    gap: 18px;
+    padding: 25px 0 19px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ha-work-header a {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 32px;
+    color: var(--hala-primary);
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .ha-work-header h1 {
+    font-size: 28px;
+    font-weight: 690;
+    line-height: 1.25;
+  }
+
+  .ha-work-task h2 {
+    margin-bottom: 6px;
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  .ha-deliveries {
+    display: grid;
+    border-block: 1px solid var(--border);
+  }
+
+  .ha-deliveries li + li {
+    border-top: 1px solid var(--border);
+  }
+
+  .ha-delivery {
+    width: 100%;
+    height: auto;
+    min-height: 44px;
+    justify-content: flex-start;
+    padding: 8px 10px;
+    text-align: start;
+  }
+
+  .ha-delivery code {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .ha-delivery span,
+  .ha-delivery svg {
+    color: var(--muted-foreground);
+  }
+
+  .ha-dialog.ha-file-review {
+    display: flex;
+    max-width: min(720px, calc(100% - 24px));
+    max-height: min(760px, calc(100dvh - 24px));
+    flex-direction: column;
+    gap: 0;
+    overflow: hidden;
+  }
+
+  .ha-file-review h2 {
+    overflow-wrap: anywhere;
+  }
+
+  .ha-file-revisions {
+    display: flex;
+    flex: none;
+    min-width: 0;
+    gap: 4px;
+    margin: 0;
+    padding: 6px 14px;
+    border: 0;
+    overflow-x: auto;
+  }
+
+  .ha-file-revisions [aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--hala-primary);
+  }
+
+  .ha-file-revision {
+    display: grid;
+    min-height: 0;
+    align-content: start;
+    gap: 12px;
+    padding: 4px 14px 14px;
+    overflow: auto;
+  }
+
+  .ha-file-revision p {
+    padding-block: 12px;
+    color: var(--muted-foreground);
+  }
+
+  .ha-file-code {
+    max-width: 100%;
+    margin-top: 4px;
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    background: var(--muted);
+    font: 12px/1.65 var(--font-mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    tab-size: 4;
+  }
+
+  .ha-file-patch span {
+    display: block;
+    white-space: pre-wrap;
+  }
+
+  .ha-file-patch [data-line='+'] {
+    color: var(--success);
+    background: color-mix(in srgb, var(--success) 9%, transparent);
+  }
+
+  .ha-file-patch [data-line='-'] {
+    color: var(--destructive);
+    background: color-mix(in srgb, var(--destructive) 9%, transparent);
+  }
+
+  .ha-file-patch [data-line='@'] {
+    color: var(--hala-primary);
+    background: var(--accent);
+  }
+
+  .ha-usage-total {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+  }
+
+  .ha-usage-total strong,
+  .ha-usage-counts dd {
+    color: var(--foreground);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ha-usage-request {
+    display: grid;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--muted);
+  }
+
+  .ha-usage-counts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 12px;
+    color: var(--muted-foreground);
+    font-size: 11px;
+  }
+
+  .ha-usage-counts > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 5px;
+  }
+
+  .ha-context-step {
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--muted);
+  }
+
+  .ha-context-budget {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ha-context-panel .ha-context-budget {
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .ha-context-budget strong {
+    color: var(--foreground);
+  }
+
+  .ha-context-budget > ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+  }
+
+  .ha-context-excerpts {
+    display: grid;
+    gap: 8px;
+    max-height: 180px;
+    padding: 6px;
+    overflow: auto;
+  }
+
+  .ha-context-excerpts dd {
+    margin-bottom: 4px;
+    color: var(--foreground);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  .ha-work-task + .ha-messages article:first-child > .ha-response {
+    margin-top: 0;
+  }
+
+  .ha-messages article {
+    padding-bottom: 25px;
+  }
+
+  .ha-messages article + article {
+    padding-top: 24px;
+  }
+
+  .ha-question {
+    width: fit-content;
+    max-width: 85%;
+    margin-left: auto;
+    padding: 9px 14px;
+    background: var(--muted);
+    @apply rounded-2xl;
+  }
+
+  .ha-question p,
+  .ha-answer {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .ha-response {
+    min-width: 0;
+    margin-top: 18px;
+  }
+
+  .ha-answer {
+    margin-top: 9px;
+    font-size: 15px;
+    line-height: 1.75;
+  }
+
+  .ha-inspect {
+    width: 100%;
+    min-height: 38px;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    background: var(--muted);
+    color: var(--muted-foreground);
+    font-size: 12px;
+    text-align: left;
+  }
+
+  .ha-inspect-summary {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .ha-inspect-summary strong {
+    flex: none;
+    color: var(--foreground);
+    font-weight: 620;
+  }
+
+  .ha-inspect-summary small {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 11px/1.4 var(--font-mono);
+  }
+
+  .ha-run-state {
+    @apply inline-flex items-center;
+    flex: none;
+    gap: 5px;
+    font-size: 11px;
+  }
+
+  .ha-run-state[data-status='running'] .ha-dot {
+    background: var(--hala-primary);
+  }
+
+  .ha-run-state[data-status='error'] .ha-dot {
+    background: var(--destructive);
+  }
+
+  .ha-run-state[data-status='cancelled'] .ha-dot {
+    background: var(--muted-foreground);
+  }
+
+  .ha-inspect[aria-expanded='true'] {
+    border-color: color-mix(in srgb, var(--hala-primary) 28%, var(--card));
+    color: var(--hala-primary);
+    background: var(--accent);
+  }
+
+  .ha-failure {
+    color: var(--destructive);
+  }
+
+  .ha-alert {
+    width: auto;
+    margin: 10px clamp(15px, 4vw, 32px) 0;
+  }
+
+  .ha-desktop-trace {
+    grid-area: 2 / 3 / -1 / 4;
+    width: min(344px, 31vw);
+    overflow: auto;
+    @apply rounded-3xl;
+    background: var(--card);
+  }
+
+  .ha-inspector {
+    min-height: 100%;
+    padding: 10px 15px 23px;
+    color: var(--foreground);
+  }
+
+  .ha-tabs {
+    max-width: 100%;
+  }
+
+  .ha-trace-empty {
+    padding: 28px 2px;
+  }
+
+  .ha-trace-empty svg {
+    margin-bottom: 7px;
+    color: var(--muted-foreground);
+  }
+
+  .ha-trace-empty h3 {
+    margin-bottom: 4px;
+    font-size: 14px;
+  }
+
+  .ha-trace-empty p,
+  .ha-tools p {
+    color: var(--muted-foreground);
+    font-size: 13px;
+    line-height: 1.65;
+  }
+
+  .ha-tools {
+    padding: 3px 0 0;
+    list-style: none;
+  }
+
+  .ha-tools li {
+    padding: 12px 2px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ha-tools li > div {
+    @apply flex items-center gap-2;
+  }
+
+  .ha-tools code,
+  .ha-timeline code {
+    font: 600 12px/1.35 var(--font-mono);
+  }
+
+  .ha-tools code {
+    overflow-wrap: anywhere;
+  }
+
+  .ha-tools p {
+    margin-top: 3px;
+  }
+
+  .ha-timeline {
+    padding-top: 15px;
+  }
+
+  .ha-trace-status {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 565;
+  }
+
+  .ha-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--success);
+  }
+
+  .ha-trace-status[data-status='running'] .ha-dot {
+    background: var(--hala-primary);
+  }
+
+  .ha-trace-status[data-status='cancelled'] .ha-dot {
+    background: var(--muted-foreground);
+  }
+
+  .ha-trace-status[data-status='error'] .ha-dot {
+    background: var(--destructive);
+  }
+
+  .ha-trace-status span {
+    margin-left: auto;
+    color: var(--muted-foreground);
+    font-weight: 450;
+  }
+
+  .ha-timeline ol {
+    list-style: none;
+    margin: 14px 0 0 3px;
+    padding: 0 0 0 12px;
+    border-inline-start: 1px solid var(--border);
+  }
+
+  .ha-timeline li {
+    position: relative;
+    margin-bottom: 8px;
+  }
+
+  .ha-timeline li::before {
+    content: '';
+    position: absolute;
+    left: -15px;
+    top: 8px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--muted-foreground);
+  }
+
+  .ha-timeline li:has(.ha-tool)::before {
+    top: 15px;
+  }
+
+  .ha-step {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    color: var(--muted-foreground);
+  }
+
+  .ha-tool {
+    background: var(--card);
+    border: 1px solid var(--border);
+    @apply rounded-xl;
+  }
+
+  .ha-tool-trigger {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 9px;
+    border: 0;
+    @apply rounded-xl;
+    background: transparent;
+    color: var(--foreground);
+    text-align: left;
+  }
+
+  .ha-tool-trigger:hover {
+    background: var(--muted);
+  }
+
+  .ha-tool-trigger[aria-expanded='true'] {
+    background: var(--muted);
+  }
+
+  .ha-tool-trigger code {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ha-tool-trigger > span {
+    flex-shrink: 0;
+    margin-left: auto;
+    font-size: 11px;
+  }
+
+  .ha-tool-trigger > :last-child {
+    color: var(--muted-foreground);
+  }
+
+  .ha-tool-trigger[aria-expanded='true'] > :last-child {
+    transform: rotate(180deg);
+  }
+
+  .ha-tool-body {
+    padding: 8px 9px 10px;
+    border-top: 1px solid var(--border);
+  }
+
+  .ha-tool-body b {
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .ha-tool-body pre {
+    max-height: 300px;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    margin: 3px 0 7px;
+    padding: 9px;
+    border-radius: 6px;
+    background: var(--muted);
+    font: 12px/1.55 var(--font-mono);
+  }
+
+  .ha-dialog {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    max-height: 100dvh;
+    padding: 0;
+    overflow: auto;
+  }
+
+  .ha-dialog[data-side] {
+    width: min(350px, 89vw);
+  }
+
+  .ha-dialog-head {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    display: flex;
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    padding: max(8px, env(safe-area-inset-top)) 13px 8px 18px;
+    border-bottom: 1px solid var(--border);
+    background: inherit;
+  }
+
+  .ha-dialog-head h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 660;
+  }
+
+  .ha-settings-dialog {
+    width: min(760px, 100vw - 28px);
+    max-width: none;
+    height: min(502px, 100dvh - 28px);
+    overflow: hidden;
+  }
+
+  .ha-settings {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 168px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+    gap: 0;
+    color: var(--foreground);
+  }
+
+  .ha-settings-nav {
+    align-items: stretch;
+    justify-content: flex-start;
+    width: auto;
+    height: 100%;
+    gap: 4px;
+    padding: 12px;
+    overflow: auto;
+    border-inline-end: 1px solid var(--border);
+    border-radius: 0;
+  }
+
+  .ha-settings-nav [data-slot='tabs-trigger'] {
+    flex: none;
+    justify-content: flex-start;
+    min-width: 0;
+    height: auto;
+    white-space: normal;
+    text-align: start;
+    min-height: 36px;
+  }
+
+  .ha-settings-panel {
+    min-width: 0;
+    padding: 22px 24px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--muted-foreground) transparent;
+    scrollbar-width: thin;
+  }
+
+  .ha-settings-panel:focus-visible {
+    outline: 2px solid var(--hala-ring);
+    outline-offset: -2px;
+  }
+
+  .ha-settings-heading {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+
+  .ha-settings-heading h3 {
+    font-size: 17px;
+    font-weight: 660;
+    line-height: 1.3;
+  }
+
+  .ha-settings-heading p {
+    color: var(--muted-foreground);
+    font-size: 13px;
+  }
+
+  .ha-extension-list,
+  .ha-extension-form,
+  .ha-extension-catalog,
+  .ha-extension-confirm {
+    display: grid;
+    min-width: 0;
+    gap: 10px;
+  }
+
+  .ha-skill-group {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .ha-skill-group h4 {
+    font-size: 13px;
+    font-weight: 650;
+  }
+
+  .ha-skill-group + .ha-skill-group {
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+
+  .ha-extension-toolbar,
+  .ha-extension-actions,
+  .ha-extension-modes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ha-extension-form {
+    padding: 12px;
+    border: 1px solid var(--border);
+    @apply rounded-2xl;
+  }
+
+  .ha-extension-form [data-slot='field-label'] {
+    width: 100%;
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .ha-extension-modes legend {
+    margin-bottom: 4px;
+    color: var(--muted-foreground);
+  }
+
+  .ha-extension-row + .ha-extension-actions,
+  .ha-plugin-actions,
+  .ha-mcp-scope,
+  .ha-extension-catalog,
+  .ha-extension-confirm {
+    padding: 6px 12px 12px;
+  }
+
+  .ha-extension-catalog {
+    border-top: 1px solid var(--border);
+  }
+
+  .ha-extension-catalog ul {
+    display: grid;
+    max-height: 240px;
+    gap: 8px;
+    overflow: auto;
+  }
+
+  .ha-extension-catalog li,
+  .ha-extension-row .ha-connection-info {
+    overflow-wrap: anywhere;
+  }
+
+  .ha-tool-subject {
+    color: var(--muted-foreground);
+    font-size: inherit;
+  }
+
+  .ha-tool-approval {
+    display: grid;
+    gap: 10px;
+    margin-block-start: 12px;
+    padding: 14px;
+    border: 1px solid var(--input);
+    @apply rounded-2xl;
+    background: var(--muted);
+  }
+
+  .ha-tool-approval h3 {
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  .ha-tool-approval code,
+  .ha-tool-approval pre {
+    font: 12px/1.55 var(--font-mono);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  .ha-tool-approval pre {
+    max-height: 160px;
+    padding: 10px;
+    overflow: auto;
+    border-radius: var(--radius-sm);
+    background: var(--muted);
+  }
+
+  @media (pointer: coarse) {
+    .ha-tool-approval .ha-extension-actions button {
+      min-height: 44px;
+    }
+  }
+
+  .ha-settings-preferences {
+    gap: 0;
+  }
+
+  .ha-settings-preference {
+    min-height: 50px;
+    gap: 12px;
+    padding-block: 8px;
+  }
+
+  .ha-settings-preference + .ha-settings-preference {
+    border-top: 1px solid var(--border);
+  }
+
+  .ha-settings-select {
+    width: min(168px, 54%);
+    flex: none;
+  }
+
+  .ha-accent-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .ha-accent-swatch {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background-color: var(--hala-palette-light);
+    outline: 1px solid color-mix(in srgb, var(--foreground) 16%, transparent);
+    outline-offset: -1px;
+  }
+
+  @supports (color: light-dark(white, black)) {
+    .ha-accent-swatch {
+      background-color: light-dark(var(--hala-palette-light), var(--hala-palette-dark));
+    }
+  }
+
+  .ha-custom-accent {
+    width: min(100%, 280px);
+    margin-inline-start: auto;
+    padding: 8px 2px 4px;
+  }
+
+  .ha-color-picker {
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .ha-color-picker-area,
+  .ha-color-picker-track {
+    position: relative;
+    @apply rounded-xl;
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  .ha-color-picker-area {
+    height: clamp(90px, 16dvh, 112px);
+  }
+
+  .ha-color-picker-hue {
+    display: grid;
+    align-items: center;
+    min-height: 30px;
+  }
+
+  .ha-color-picker-track {
+    height: 16px;
+  }
+
+  .ha-color-picker-thumb {
+    width: 18px;
+    height: 18px;
+    border: 2px solid white;
+    border-radius: 50%;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .ha-color-picker-track .ha-color-picker-thumb {
+    top: 50%;
+  }
+
+  .ha-color-picker-thumb[data-focus-visible] {
+    outline: 2px solid var(--hala-ring);
+    outline-offset: 2px;
+  }
+
+  .ha-color-picker-field {
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .ha-color-picker-hex {
+    width: min(128px, 60%);
+    height: 36px;
+    font-family: var(--font-mono);
+  }
+
+  @media (pointer: coarse) {
+    .ha-color-picker-track {
+      height: 28px;
+    }
+
+    .ha-color-picker-hue,
+    .ha-color-picker-hex {
+      min-height: 44px;
+    }
+  }
+
+  .ha-settings[data-orientation='horizontal'] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .ha-settings[data-orientation='horizontal'] .ha-settings-nav {
+    height: auto;
+    padding: 6px 12px;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .ha-settings[data-orientation='horizontal'] .ha-settings-nav [data-slot='tabs-trigger'] {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 44px;
+    padding-inline: 6px;
+    text-align: center;
+  }
+
+  @media (max-width: 380px) {
+    .ha-settings[data-orientation='horizontal'] .ha-settings-nav svg {
+      display: none;
+    }
+  }
+
+  .ha-settings[data-orientation='horizontal'] .ha-settings-panel {
+    padding: 18px 16px;
+  }
+
+  .ha-settings[data-orientation='horizontal'] .ha-settings-select {
+    min-height: 44px;
+  }
+
+  @media (max-height: 640px) {
+    .ha-settings[data-orientation='horizontal'] .ha-settings-panel:has(.ha-custom-accent) {
+      padding-block: 12px;
+    }
+
+    .ha-settings[data-orientation='horizontal']
+      .ha-settings-panel:has(.ha-custom-accent)
+      .ha-settings-heading {
+      display: none;
+    }
+
+    .ha-settings[data-orientation='horizontal']
+      .ha-settings-panel:has(.ha-custom-accent)
+      .ha-settings-preference {
+      min-height: 52px;
+      padding-block: 4px;
+    }
+  }
+
+  .ha-connections {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ha-connection {
+    min-width: 0;
+    border: 1px solid var(--border);
+    @apply rounded-xl;
+  }
+
+  .ha-connection-row {
+    @apply flex items-center;
+    gap: 11px;
+    padding: 11px;
+  }
+
+  .ha-connection-symbol {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    @apply rounded-xl;
+    background: var(--muted);
+    color: var(--muted-foreground);
+  }
+
+  .ha-connection-info {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 2px;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+  }
+
+  .ha-connection-status {
+    color: var(--muted-foreground);
+    font-size: 12px;
+  }
+
+  .ha-connection-status[data-configured='true'] {
+    color: var(--success);
+  }
+
+  .ha-connection-toggle {
+    flex: none;
+    color: var(--muted-foreground);
+  }
+
+  .ha-connection-toggle[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+
+  .ha-connection-content {
+    padding: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .ha-connection-form {
+    display: grid;
+    gap: 11px;
+  }
+
+  .ha-connection-form > button {
+    justify-self: start;
+  }
+
+  .ha-connection-help {
+    @apply flex flex-wrap items-center justify-between gap-2;
+  }
+
+  .ha-connection-feedback {
+    display: block;
+    padding: 0 12px 10px;
+    font-size: 12px;
+  }
+
+  .ha-settings-field {
+    gap: 7px;
+  }
+
+  .ha-settings-field [data-slot='input'] {
+    min-height: 36px;
+  }
+
+  .ha-settings-link {
+    @apply inline-flex items-center gap-1;
+    width: fit-content;
+    color: var(--hala-primary);
+    font-size: 12px;
+    text-underline-offset: 2px;
+  }
+
+  .ha-settings-hint {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 12px;
+  }
+
+  .ha-settings .ha-alert {
+    margin: 0;
+  }
+
+  .ha-settings-success {
+    color: var(--success);
+  }
+
+  .ha-settings-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .ha-dialog[data-side='left'] .ha-brand {
+    display: none;
+  }
+
+  .ha-dialog .ha-nav,
+  .ha-dialog .ha-inspector {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .ha-prose {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .ha-prose > * + * {
+    margin-top: 0.75em;
+  }
+
+  .ha-prose :is(ul, ol) {
+    padding-inline-start: 1.5em;
+  }
+
+  .ha-prose :is(h1, h2, h3) {
+    font-size: 1.12em;
+    font-weight: 650;
+  }
+
+  .ha-prose code {
+    padding: 0.1em 0.32em;
+    border-radius: 4px;
+    background: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+
+  .ha-prose pre {
+    overflow-x: auto;
+    padding: 12px;
+    border: 1px solid var(--border);
+    @apply rounded-xl;
+    background: var(--muted);
+    white-space: pre;
+  }
+
+  .ha-prose pre code {
+    padding: 0;
+    background: transparent;
+  }
+
+  .ha-prose a {
+    color: var(--hala-primary);
+    text-underline-offset: 3px;
+  }
+
+  @media (max-width: 1079px) {
+    .ha-layout {
+      --ha-sidebar-width: 200px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .ha-settings-dialog {
+      height: min(464px, 100dvh - 28px);
+    }
+  }
+
+  @media (max-width: 719px) {
+    .ha-layout {
+      --ha-header-height: calc(52px + env(safe-area-inset-top));
+      --ha-sidebar-width: 0px;
+      --ha-panel-gap: 8px;
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+
+    .ha-bar {
+      padding-top: env(safe-area-inset-top);
+    }
+
+    .ha-bar-nav,
+    .ha-bar-content {
+      gap: 4px;
+      padding-inline: 0;
+    }
+
+    .ha-bar-context .ha-workspace,
+    .ha-bar-content > .ha-settings-trigger {
+      display: none;
+    }
+
+    .ha-bar button,
+    .ha-dialog-head .ha-icon {
+      min-height: 44px;
+    }
+
+    .ha-bar .ha-icon,
+    .ha-dialog-head .ha-icon {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+    }
+
+    .ha-bar-content > .ha-detail-toggle {
+      width: 44px;
+    }
+
+    .ha-nav-foot button {
+      min-height: 44px;
+    }
+
+    .ha-root .ha-settings-field [data-slot='input'],
+    .ha-model-search [data-slot='input-group-control'],
+    .ha-model-custom [data-slot='input'] {
+      font-size: 16px;
+    }
+
+    .ha-model-trigger,
+    .ha-context-trigger {
+      min-height: 40px;
+    }
+
+    .ha-context-trigger > span {
+      display: none;
+    }
+
+    .ha-model-search-toggle,
+    .ha-connection-toggle {
+      min-height: 40px;
+    }
+
+    .ha-conversation[data-empty='true'] .ha-compose-region {
+      margin-block: 0;
+      padding-block: clamp(28px, 9dvh, 68px) max(28px, env(safe-area-inset-bottom));
+    }
+
+    .ha-home-history {
+      display: block;
+    }
+
+    .ha-welcome {
+      margin-bottom: 21px;
+    }
+
+    .ha-welcome h1 {
+      font-size: 28px;
+    }
+
+    .ha-workspace-trigger,
+    .ha-workspace-add-trigger {
+      min-height: 44px;
+    }
+
+    .ha-examples button {
+      min-height: 44px;
+      padding-inline: 9px;
+    }
+
+    .ha-composer [data-slot='input-group-control'] {
+      font-size: 16px;
+    }
+
+    .ha-send {
+      width: 42px;
+      height: 42px;
+      padding: 0;
+    }
+
+    .ha-messages {
+      padding-top: 23px;
+    }
+
+    .ha-inspect-summary {
+      display: grid;
+      gap: 2px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ha-root [data-slot] {
+      animation: none;
+      transition: none;
+    }
+  }
+}
