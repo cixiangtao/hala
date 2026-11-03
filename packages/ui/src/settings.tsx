@@ -1,7 +1,7 @@
-import { lazy, Suspense, useId, useState, type ComponentProps, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useId, useState, type ComponentProps, type ReactNode } from 'react'
 import { BookOpen, Network, Package, Palette, Plug, Settings, SlidersHorizontal } from 'lucide-react'
-import type { Locale } from '@hala/protocol'
-import { Field, FieldGroup, FieldLabel } from './components/field.js'
+import type { ComputerAccess, Locale } from '@hala/protocol'
+import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from './components/field.js'
 import {
   Select,
   SelectContent,
@@ -12,6 +12,7 @@ import {
 } from './components/select.js'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/tabs.js'
 import { useMediaQuery } from './hooks/use-media-query.js'
+import { Alert } from './layout.js'
 import { useLocale } from './locale.js'
 import { ModelConnections, type ModelConnection } from './model-settings.js'
 import { Button, Dialog } from './primitives.js'
@@ -26,10 +27,16 @@ import {
 type Appearance = 'light' | 'dark'
 const ColorPicker = lazy(() => import('./components/color-picker.js'))
 
+interface ComputerAccessPreference {
+  load: (signal: AbortSignal) => Promise<ComputerAccess>
+  save: (access: ComputerAccess) => Promise<ComputerAccess>
+}
+
 interface SettingsSectionsProps {
   connections: readonly ModelConnection[]
   initialConnection?: string
   onLocaleChange?: (locale: Locale) => void
+  computerAccess?: ComputerAccessPreference
   appearance?: {
     value: Appearance
     onChange: (appearance: Appearance) => void
@@ -100,12 +107,14 @@ function SettingsSections({
   connections,
   initialConnection,
   onLocaleChange,
+  computerAccess,
   appearance,
   extensionPanels,
 }: SettingsSectionsProps) {
   const { locale, t } = useLocale()
   const compact = useMediaQuery('(max-width: 639px)')
-  const defaultSection = onLocaleChange ? 'general' : appearance ? 'theme' : 'connections'
+  const general = Boolean(onLocaleChange || computerAccess)
+  const defaultSection = general ? 'general' : appearance ? 'theme' : 'connections'
   const initialSection = initialConnection ? 'connections' : defaultSection
   const [showConnections, setShowConnections] = useState(initialSection === 'connections')
   const extensionTabs = extensionSections.filter(({ id }) => extensionPanels?.[id])
@@ -120,7 +129,7 @@ function SettingsSections({
       }}
     >
       <TabsList className="ha-settings-nav" aria-label={t('settingsSections')} activateOnFocus>
-        {onLocaleChange && (
+        {general && (
           <TabsTrigger value="general">
             <SlidersHorizontal data-icon="inline-start" aria-hidden="true" />
             {t('generalSettings')}
@@ -143,18 +152,21 @@ function SettingsSections({
           </TabsTrigger>
         ))}
       </TabsList>
-      {onLocaleChange && (
+      {general && (
         <TabsContent className="ha-settings-panel" value="general">
           <header className="ha-settings-heading">
             <h3>{t('generalSettings')}</h3>
           </header>
           <FieldGroup className="ha-settings-preferences">
-            <PreferenceSelect
-              label={t('language')}
-              value={locale}
-              onChange={onLocaleChange}
-              options={languageOptions}
-            />
+            {onLocaleChange && (
+              <PreferenceSelect
+                label={t('language')}
+                value={locale}
+                onChange={onLocaleChange}
+                options={languageOptions}
+              />
+            )}
+            {computerAccess && <ComputerAccessField {...computerAccess} />}
           </FieldGroup>
         </TabsContent>
       )}
@@ -228,6 +240,60 @@ function SettingsSections({
   )
 }
 
+function ComputerAccessField({ load, save }: ComputerAccessPreference) {
+  const { t, errorText } = useLocale()
+  const [access, setAccess] = useState<ComputerAccess>()
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<unknown>()
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void load(controller.signal).then(
+      (value) => {
+        if (!controller.signal.aborted) setAccess(value)
+      },
+      (reason: unknown) => {
+        if (!controller.signal.aborted) setError(reason)
+      },
+    )
+    return () => controller.abort()
+  }, [load])
+
+  async function change(next: ComputerAccess) {
+    if (saving || next === access) return
+    setSaving(true)
+    setError(undefined)
+    try {
+      setAccess(await save(next))
+    } catch (reason) {
+      setError(reason)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <>
+      {access ? (
+        <PreferenceSelect<ComputerAccess>
+          label={t('computerAccess')}
+          description={t('computerAccessHelp')}
+          value={access}
+          onChange={(next) => void change(next)}
+          disabled={saving}
+          options={[
+            { value: 'ask', label: t('computerAccessAsk') },
+            { value: 'full', label: t('computerAccessFull') },
+          ]}
+        />
+      ) : error === undefined ? (
+        <output>{t('computerAccessLoading')}</output>
+      ) : null}
+      {error !== undefined && <Alert>{errorText(error)}</Alert>}
+    </>
+  )
+}
+
 interface PreferenceOption<Value extends string> {
   value: Value
   label: string
@@ -255,31 +321,53 @@ function AccentSwatch({ accent }: { accent: ThemeAccent }) {
 /** The settings dialog owns the modal boundary for these fields. */
 function PreferenceSelect<Value extends string>({
   label,
+  description,
   value,
   options,
   onChange,
+  disabled,
 }: {
   label: string
+  description?: string
   value: Value
   options: readonly PreferenceOption<Value>[]
   onChange: (value: Value) => void
+  disabled?: boolean
 }) {
   const id = useId()
+  const labelId = id + '-label'
+  const descriptionId = description ? id + '-description' : undefined
   const selected = options.find((option) => option.value === value)
+  const heading = (
+    <FieldLabel id={labelId} htmlFor={id}>
+      {label}
+    </FieldLabel>
+  )
   return (
-    <Field className="ha-settings-preference" orientation="horizontal">
-      <FieldLabel id={id + '-label'} htmlFor={id}>
-        {label}
-      </FieldLabel>
+    <Field className="ha-settings-preference" orientation="horizontal" data-disabled={disabled || undefined}>
+      {description ? (
+        <FieldContent>
+          {heading}
+          <FieldDescription id={descriptionId}>{description}</FieldDescription>
+        </FieldContent>
+      ) : (
+        heading
+      )}
       <Select
         items={options}
         modal={false}
         value={value}
+        disabled={disabled}
         onValueChange={(next) => {
           if (next !== null) onChange(next)
         }}
       >
-        <SelectTrigger id={id} aria-labelledby={id + '-label'} className="ha-settings-select">
+        <SelectTrigger
+          id={id}
+          aria-labelledby={labelId}
+          aria-describedby={descriptionId}
+          className="ha-settings-select"
+        >
           {selected?.swatch && <AccentSwatch accent={selected.swatch} />}
           <SelectValue lang={selected?.lang} />
         </SelectTrigger>

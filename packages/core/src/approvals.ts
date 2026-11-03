@@ -1,10 +1,39 @@
-import { messageText, type MessageReference, type ToolApproval } from '@hala/protocol'
+import { messageText, type ComputerAccess, type MessageReference, type ToolApproval } from '@hala/protocol'
 import type { SessionStore, ToolRequest } from './contracts.ts'
 
-/** Resolves one-time decisions in the process that owns the suspended tool call. */
-export function createToolApprovals(sessions: SessionStore) {
-  const pending = new Map<string, { session: string; deciding?: boolean; decide: (allow: boolean) => void }>()
+/** The host's persisted grant for built-in desktop tools. */
+export interface ComputerAccessStore {
+  read(): ComputerAccess
+  write(access: ComputerAccess): Promise<void>
+}
+
+interface PendingApproval {
+  session: string
+  target: ToolApproval['target']
+  deciding?: boolean
+  decide(allow: boolean, code?: MessageReference['code']): void
+}
+
+/** Resolves decisions in the process that owns the suspended tool call. */
+export function createToolApprovals(sessions: SessionStore, computerAccess?: ComputerAccessStore) {
+  const pending = new Map<string, PendingApproval>()
+
+  async function setComputerAccess(access: ComputerAccess) {
+    if (!computerAccess) return false
+    await computerAccess.write(access)
+    if (computerAccess.read() === 'full') {
+      for (const approval of pending.values()) {
+        if (approval.target.kind === 'computer') approval.decide(true, 'COMPUTER_USE_APPROVED')
+      }
+    }
+    return true
+  }
+
   return {
+    get computerAccess() {
+      return computerAccess?.read()
+    },
+    setComputerAccess,
     request(
       session: string,
       run: string,
@@ -13,7 +42,14 @@ export function createToolApprovals(sessions: SessionStore) {
       signal: AbortSignal,
     ) {
       signal.throwIfAborted()
-      const approval: ToolApproval = { id: crypto.randomUUID(), callId: call.id, target }
+      const canAlwaysAllow = target.kind === 'computer' && computerAccess !== undefined
+      if (canAlwaysAllow && computerAccess.read() === 'full') return Promise.resolve(true)
+      const approval: ToolApproval = {
+        id: crypto.randomUUID(),
+        callId: call.id,
+        target,
+        ...(canAlwaysAllow && { canAlwaysAllow: true }),
+      }
       return new Promise<boolean>((resolve, reject) => {
         function clear() {
           pending.delete(approval.id)
@@ -25,17 +61,23 @@ export function createToolApprovals(sessions: SessionStore) {
         }
         pending.set(approval.id, {
           session,
-          decide(allow) {
-            const notice: MessageReference = { code: allow ? 'TOOL_APPROVED' : 'TOOL_DECLINED' }
-            sessions.append(run, {
-              kind: 'approval-decision',
-              approvalId: approval.id,
-              allow,
-              text: messageText(notice),
-              notice,
-            })
-            clear()
-            resolve(allow)
+          target,
+          decide(allow, code = allow ? 'TOOL_APPROVED' : 'TOOL_DECLINED') {
+            const notice: MessageReference = { code }
+            try {
+              sessions.append(run, {
+                kind: 'approval-decision',
+                approvalId: approval.id,
+                allow,
+                text: messageText(notice),
+                notice,
+              })
+              resolve(allow)
+            } catch (error) {
+              reject(error)
+            } finally {
+              clear()
+            }
           },
         })
         signal.addEventListener('abort', abort, { once: true })
@@ -55,6 +97,22 @@ export function createToolApprovals(sessions: SessionStore) {
       try {
         approval.decide(allow)
         return true
+      } finally {
+        approval.deciding = false
+      }
+    },
+    async allowAlways(session: string, id: string) {
+      const approval = pending.get(id)
+      if (
+        !approval ||
+        approval.session !== session ||
+        approval.deciding ||
+        approval.target.kind !== 'computer'
+      )
+        return false
+      approval.deciding = true
+      try {
+        return await setComputerAccess('full')
       } finally {
         approval.deciding = false
       }

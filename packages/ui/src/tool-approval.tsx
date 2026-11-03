@@ -5,7 +5,7 @@ import { ChevronDown } from 'lucide-react'
 import { useLocale } from './locale.js'
 import { Button } from './primitives.js'
 
-/** Displays a pending tool call and submits a one-time operator decision. */
+/** Displays a pending tool call and its available operator decisions. */
 export function ToolApprovalCard({
   approval,
   call,
@@ -13,7 +13,7 @@ export function ToolApprovalCard({
 }: {
   approval: ToolApproval
   call?: ToolRequest
-  decide: (allow: boolean) => Promise<void>
+  decide: (allow: boolean, always?: boolean) => Promise<void>
 }) {
   const { t, errorText } = useLocale()
   const title = useId()
@@ -30,12 +30,12 @@ export function ToolApprovalCard({
       : target.kind === 'computer'
         ? target.tool
         : `${target.server} / ${target.tool}`
-  async function submit(allow: boolean) {
+  async function submit(allow: boolean, always?: boolean) {
     if (busy) return
     setBusy(true)
     setError(undefined)
     try {
-      await decide(allow)
+      await decide(allow, always)
     } catch (failure) {
       setError(failure)
       setBusy(false)
@@ -71,10 +71,22 @@ export function ToolApprovalCard({
           {errorText(error)}
         </p>
       )}
+      {approval.canAlwaysAllow && <p id={title + '-desktop-access'}>{t('approvalAlwaysHelp')}</p>}
       <div className="ha-extension-actions">
         <Button size="sm" disabled={busy} onClick={() => void submit(true)}>
           {t('approvalAllowOnce')}
         </Button>
+        {approval.canAlwaysAllow && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            aria-describedby={title + '-desktop-access'}
+            onClick={() => void submit(true, true)}
+          >
+            {t('approvalAllowAlways')}
+          </Button>
+        )}
         <Button size="sm" variant="outline" disabled={busy} onClick={() => void submit(false)}>
           {t('approvalDecline')}
         </Button>

@@ -15,7 +15,20 @@ const copy = {
   approvalCallMcp: ['调用 MCP 工具', 'Call MCP tool'],
   approvalComputerUse: ['使用本机桌面', 'Use the local desktop'],
   approvalAllowOnce: ['允许一次', 'Allow once'],
+  approvalAllowAlways: ['始终允许桌面操作', 'Always allow desktop tools'],
+  approvalAlwaysHelp: [
+    '完全访问适用于所有 Work 任务的内置桌面工具，可随时在设置中撤销。',
+    'Full access applies to built-in desktop tools in all Work tasks. You can revoke it in Settings.',
+  ],
   approvalDecline: ['拒绝', 'Decline'],
+  computerAccess: ['桌面操作权限', 'Desktop access'],
+  computerAccessAsk: ['每次询问', 'Ask each time'],
+  computerAccessFull: ['完全访问', 'Full access'],
+  computerAccessHelp: [
+    '完全访问允许 Work 使用内置桌面工具，无需逐次确认。',
+    'Full access lets Work use built-in desktop tools without asking each time.',
+  ],
+  computerAccessLoading: ['正在读取桌面操作权限…', 'Loading desktop access…'],
   mcpSettings: ['MCP 连接', 'MCP connections'],
   skillSettings: ['Skills', 'Skills'],
   skillScope: [

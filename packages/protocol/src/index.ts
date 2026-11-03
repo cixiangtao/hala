@@ -33,10 +33,14 @@ export type ToolApprovalTarget =
   | { kind: 'mcp'; server: string; tool: string }
   | { kind: 'computer'; tool: string }
 
+/** The local policy for built-in desktop tools in Work. */
+export type ComputerAccess = 'ask' | 'full'
+
 export interface ToolApproval {
   id: string
   callId: string
   target: ToolApprovalTarget
+  canAlwaysAllow?: boolean
 }
 /** Tool request batches keep the exact pairing needed to reconstruct model history. */
 export type AgentEvent = (
@@ -126,6 +130,7 @@ export interface RuntimeInfo {
   profile: Profile
   model?: string
   modelSettings?: ModelSettings
+  computerAccess?: ComputerAccess
   workspace: string
   defaultWorkspaceId?: string
   managedWorkspaces?: boolean

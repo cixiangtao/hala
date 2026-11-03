@@ -11,6 +11,7 @@ import { openMcpSettings } from './mcp-settings.ts'
 import { openSkillSettings } from './skill-settings.ts'
 import { openPluginSettings } from './plugin-settings.ts'
 import { openComputerUse } from './computer-use.ts'
+import { openComputerAccess } from './computer-access.ts'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 const data = resolve(root, process.env.HALA_DATA_DIR || '.data')
@@ -34,6 +35,7 @@ const skills = await openSkillSettings(
 const runtime = await createRuntime({
   profile: 'scripted',
   toolApprovals: true,
+  computerAccess: await openComputerAccess(join(data, 'computer-access.json')),
   database: join(data, 'sessions.sqlite'),
   directory: resolve(root, configuredWorkspace || 'examples/notes'),
   managedWorkspaceRoot: configuredWorkspace ? undefined : join(root, '.hala'),

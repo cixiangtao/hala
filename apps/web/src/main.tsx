@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import type {
   AgentPluginSummary,
   Change,
+  ComputerAccess,
   DirectWorkRequest,
   McpCatalogTool,
   McpConnection,
@@ -63,6 +64,12 @@ const defaultCustomAccent = '#6d28d9'
 const loadMcpConnections = (signal: AbortSignal) => api<McpConnection[]>('extensions/mcp', undefined, signal)
 const loadPlugins = (signal: AbortSignal) =>
   api<AgentPluginSummary[]>('extensions/plugins', undefined, signal)
+const computerAccess = {
+  load: async (signal: AbortSignal) =>
+    (await api<{ access: ComputerAccess }>('computer-access', undefined, signal)).access,
+  save: async (access: ComputerAccess) =>
+    (await api<{ access: ComputerAccess }>('computer-access', { access })).access,
+}
 
 interface Route {
   mode: Mode
@@ -566,8 +573,8 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
               selected={detailOpen && detailView === 'trace' ? current?.id : undefined}
               onInspect={inspect}
               work={inWorkTask}
-              onApproval={async (approval, allow) => {
-                await api('sessions/' + session.id + '/approvals/' + approval, { allow })
+              onApproval={async (approval, allow, always) => {
+                await api('sessions/' + session.id + '/approvals/' + approval, { allow, always })
               }}
               afterLast={
                 mode === 'chat' &&
@@ -601,6 +608,7 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
             : navigationToggle.current
         }}
         onLocaleChange={onLocaleChange}
+        computerAccess={info?.computerAccess ? computerAccess : undefined}
         appearance={{
           value: theme,
           onChange: changeTheme,

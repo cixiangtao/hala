@@ -4,6 +4,7 @@ import { Context, type Component } from 'cordis'
 import { LocalizedError } from '@hala/protocol'
 import type {
   ContextPreviewRequest,
+  ComputerAccess,
   DirectWorkRequest,
   Mode,
   ModelRunOptions,
@@ -36,7 +37,7 @@ import { createWorkspaceTools, workspaceTools } from './plugins/tools.ts'
 import { createModelLoop, createScriptedLoop, scriptedLoop } from './plugins/loops.ts'
 import { createWorkLoop, workContinuation, workInstructions, workPrompt, workTools } from './plugins/work.ts'
 import { prepareContext } from './plugins/context.ts'
-import { createToolApprovals } from './approvals.ts'
+import { createToolApprovals, type ComputerAccessStore } from './approvals.ts'
 import { openManagedWorkspaceRoot } from './plugins/managed-workspace.ts'
 
 const isWork = (session: Session) => session.mode === 'work' || Boolean(session.work)
@@ -69,6 +70,7 @@ export interface RuntimeConfig {
   managedWorkspaceRoot?: string
   /** Suspend model-directed writes and external calls until the host's operator decides. */
   toolApprovals?: boolean
+  computerAccess?: ComputerAccessStore
   /** Cordis services for the host. `toolProvider` contributes tools alongside the selected base tool service. */
   plugins?: Partial<
     Record<
@@ -121,7 +123,7 @@ export async function createRuntime(config: RuntimeConfig) {
   }
 
   const sessions = service(ctx, 'sessions')
-  const approvals = config.toolApprovals ? createToolApprovals(sessions) : undefined
+  const approvals = config.toolApprovals ? createToolApprovals(sessions, config.computerAccess) : undefined
   const defaultLoop = service(ctx, 'loop')
   const defaultProfile = plugins.loop ? config.profile : 'scripted'
   const tools = service(ctx, 'tools')
@@ -391,6 +393,15 @@ export async function createRuntime(config: RuntimeConfig) {
     },
     decideApproval(session: string, approval: string, allow: boolean) {
       return approvals?.decide(session, approval, allow) ?? false
+    },
+    allowDesktopAlways(session: string, approval: string) {
+      return approvals?.allowAlways(session, approval) ?? Promise.resolve(false)
+    },
+    get computerAccess() {
+      return approvals?.computerAccess
+    },
+    setComputerAccess(access: ComputerAccess) {
+      return approvals?.setComputerAccess(access) ?? Promise.resolve(false)
     },
     async close() {
       const active = [...jobs.values()]

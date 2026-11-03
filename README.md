@@ -100,6 +100,8 @@ Hala 的依赖包含 Cua Driver SDK。安装依赖并启动 Hala 后，打开 Wo
 
 打开本机计算器，在 Work 中选 GPT-6.2 Astra 或 Sol，输入「使用 Hala 的桌面工具读取计算器窗口截图，告诉我显示区里的数字」，检查调用的目标窗口并确认。截图作为工具结果发给所选的 OpenAI 模型。Hala 在当前一轮中保留最近的截图，执行轨迹保存文字和图片数量。使用 Chat Completions 的模型可以读取工具的文字结果。
 
+桌面操作默认每次询问。需要连续操作时，可以在确认卡片里点「始终允许桌面操作」，或在「设置 → 通用 → 桌面操作权限」选择「完全访问」。授权保存在本机，重启后仍适用于所有 Work 任务的内置桌面工具。切回「每次询问」即可撤销。文件写入和外部 MCP 调用仍各自确认。
+
 ### 加载 Agent Skills
 
 将通用 Skill 放在 `~/.agents/skills/<名称>/SKILL.md`，或将项目专用 Skill 放在当前工作区的 `.agents/skills/<名称>/SKILL.md`。目录名与 YAML 头部的 `name` 一致，`description` 描述适用情况。项目内同名 Skill 优先，新增或修改后下一轮生效。[Agent Skills 客户端发现指南](https://agentskills.io/client-implementation/adding-skills-support#where-to-scan)

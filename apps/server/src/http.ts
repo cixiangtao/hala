@@ -149,6 +149,7 @@ export function webServer(
     profile: runtime.profile,
     model: runtime.modelName,
     modelSettings: settings?.public(),
+    computerAccess: runtime.computerAccess,
     workspace: runtime.workspace,
     defaultWorkspaceId: runtime.workspaces?.defaultId,
     managedWorkspaces: runtime.managedWorkspaces,
@@ -188,6 +189,8 @@ export function webServer(
     const method = req.method
     try {
       if (method === 'GET' && path === '/api/config') return send(res, 200, config(locale))
+      if (method === 'GET' && path === '/api/computer-access' && runtime.computerAccess)
+        return send(res, 200, { access: runtime.computerAccess })
       if (method === 'GET' && path === '/api/extensions/mcp' && extensions.mcp)
         return send(res, 200, extensions.mcp.list())
       if (method === 'GET' && path === '/api/extensions/plugins' && extensions.plugins)
@@ -238,6 +241,18 @@ export function webServer(
         return fail(415, 'JSON_REQUIRED')
       if (method === 'POST' && path === '/api/context')
         return send(res, 200, await runtime.analyzeContext(await contextFrom(req)))
+      if (method === 'POST' && path === '/api/computer-access' && runtime.computerAccess) {
+        const input = await readJson(req).catch(() => undefined)
+        if (
+          !input ||
+          typeof input !== 'object' ||
+          !('access' in input) ||
+          (input.access !== 'ask' && input.access !== 'full')
+        )
+          return fail(400, 'COMPUTER_ACCESS_INVALID')
+        await runtime.setComputerAccess(input.access)
+        return send(res, 200, { access: runtime.computerAccess })
+      }
       if (method === 'POST' && path === '/api/extensions/plugins' && extensions.plugins) {
         const input = await readJson(req).catch(() => undefined)
         const updated = await extensions.plugins.change(input)
@@ -361,9 +376,12 @@ export function webServer(
         const input = await readJson(req).catch(() => undefined)
         if (!input || typeof input !== 'object' || !('allow' in input) || typeof input.allow !== 'boolean')
           return fail(400, 'TOOL_APPROVAL_INVALID')
-        return runtime.decideApproval(approval[1], approval[2], input.allow)
-          ? send(res, 200, { ok: true })
-          : fail(409, 'TOOL_APPROVAL_STALE')
+        const always = 'always' in input ? input.always : false
+        if (typeof always !== 'boolean' || (always && !input.allow)) return fail(400, 'TOOL_APPROVAL_INVALID')
+        const decided = always
+          ? await runtime.allowDesktopAlways(approval[1], approval[2])
+          : runtime.decideApproval(approval[1], approval[2], input.allow)
+        return decided ? send(res, 200, { ok: true }) : fail(409, 'TOOL_APPROVAL_STALE')
       }
       if (match) {
         const [, id, action, cancelId] = match

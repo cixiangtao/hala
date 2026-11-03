@@ -24,6 +24,8 @@ const messages = {
   SKILL_SELECTED: ['已读取 Skill {name}', 'Loaded Skill {name}'],
   TOOL_APPROVAL_REQUESTED: ['等待确认工具操作', 'Waiting for tool approval'],
   TOOL_APPROVED: ['已允许本次工具操作', 'Approved this tool call'],
+  COMPUTER_USE_APPROVED: ['已按完全访问设置允许桌面操作', 'Desktop operation approved by full access'],
+  COMPUTER_ACCESS_INVALID: ['桌面操作权限设置无效。', 'Invalid desktop access setting.'],
   TOOL_DECLINED: ['用户拒绝了本次工具操作。', 'The user declined this tool call.'],
   TOOL_APPROVAL_STALE: [
     '这条工具确认已处理或任务已结束。',
