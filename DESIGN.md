@@ -16,6 +16,7 @@ colors:
   accent-foreground: 'oklch(0 0 0)'
   border: 'oklch(0 0 0)'
   input: 'oklch(0.5555 0 0)'
+  input-fill: 'oklch(1 0 0)'
   ring: 'oklch(0.8201 0.1408 320.5224)'
   sidebar: 'oklch(0.9765 0.0082 157.0928)'
   sidebar-accent: 'oklch(0.8555 0.2655 138.5816)'
@@ -94,7 +95,7 @@ components:
     rounded: '{rounded.radius-4xl}'
     height: '36px'
   input:
-    backgroundColor: '{colors.input}'
+    backgroundColor: '{colors.input-fill}'
     textColor: '{colors.foreground}'
     typography: '{typography.button}'
     rounded: '{rounded.radius-4xl}'
@@ -110,7 +111,7 @@ components:
     rounded: '{rounded.radius-4xl}'
     height: '36px'
   composer:
-    backgroundColor: '{colors.input}'
+    backgroundColor: '{colors.input-fill}'
     textColor: '{colors.foreground}'
     rounded: '{rounded.radius-2xl}'
   composer-send:
@@ -178,7 +179,7 @@ Hala 果标由六块紫色果瓣构成，出现在顶栏与会话导航抽屉。
 
 ### 基础控件
 
-按钮、字段、卡片、弹层、标签页和滑块使用 Maia 组件。会话搜索和模型搜索使用 `InputGroup`，Chat 与 Work 使用单选 `ToggleGroup`。快捷任务使用描边按钮，按可用宽度排列。
+按钮、字段、卡片、弹层、标签页和滑块使用 Maia 组件。表单底色由 `--input-fill` 控制，浅色主题使用白底。会话搜索和模型搜索使用 `InputGroup`，Chat 与 Work 使用单选 `ToggleGroup`。快捷任务使用描边按钮，按可用宽度排列。
 
 ### Composer
 

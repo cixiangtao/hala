@@ -45,6 +45,7 @@
   --color-chart-1: var(--chart-1);
   --color-ring: var(--hala-accent-primary, var(--ring));
   --color-input: var(--input);
+  --color-input-fill: var(--input-fill);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
@@ -94,6 +95,7 @@
     --destructive-foreground: oklch(1 0 0);
     --border: oklch(0 0 0);
     --input: oklch(0.5555 0 0);
+    --input-fill: oklch(1 0 0);
     --ring: oklch(0.8201 0.1408 320.5224);
     --chart-1: oklch(0.6728 0.25 330.373);
     --chart-2: oklch(0.3889 0.2213 266.5637);
@@ -132,6 +134,7 @@
     --destructive-foreground: oklch(0 0 0);
     --border: oklch(0.4459 0 0);
     --input: oklch(1 0 0);
+    --input-fill: color-mix(in oklab, var(--input) 30%, transparent);
     --ring: oklch(0.7639 0.1963 323.7672);
     --chart-1: oklch(0.7639 0.1963 323.7672);
     --chart-2: oklch(0.4693 0.2219 268.8324);
