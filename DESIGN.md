@@ -2,24 +2,25 @@
 name: Hala
 description: 可逐步查看智能体工具调用的本地工作台
 colors:
-  background: 'oklch(1 0 0)'
-  foreground: 'oklch(0.145 0 0)'
+  background: 'oklch(0.9765 0.0082 157.0928)'
+  foreground: 'oklch(0 0 0)'
   card: 'oklch(1 0 0)'
   popover: 'oklch(1 0 0)'
-  primary: 'oklch(0.205 0 0)'
-  primary-foreground: 'oklch(0.985 0 0)'
-  secondary: 'oklch(0.97 0 0)'
-  secondary-foreground: 'oklch(0.205 0 0)'
-  muted: 'oklch(0.97 0 0)'
-  muted-foreground: 'oklch(0.556 0 0)'
-  accent: 'oklch(0.97 0 0)'
-  accent-foreground: 'oklch(0.205 0 0)'
-  border: 'oklch(0.922 0 0)'
-  input: 'oklch(0.922 0 0)'
-  ring: 'oklch(0.708 0 0)'
-  sidebar: 'oklch(0.985 0 0)'
-  sidebar-accent: 'oklch(0.97 0 0)'
-  destructive: 'oklch(0.577 0.245 27.325)'
+  primary: 'oklch(0.65 0.2127 347.7964)'
+  primary-foreground: 'oklch(1 0 0)'
+  secondary: 'oklch(0.6014 0.2813 312.1977)'
+  secondary-foreground: 'oklch(1 0 0)'
+  muted: 'oklch(0.9551 0 0)'
+  muted-foreground: 'oklch(0.3211 0 0)'
+  accent: 'oklch(0.8555 0.2655 138.5816)'
+  accent-foreground: 'oklch(0 0 0)'
+  border: 'oklch(0 0 0)'
+  input: 'oklch(0.5555 0 0)'
+  ring: 'oklch(0.8201 0.1408 320.5224)'
+  sidebar: 'oklch(0.9765 0.0082 157.0928)'
+  sidebar-accent: 'oklch(0.8555 0.2655 138.5816)'
+  destructive: 'oklch(0.9237 0.1811 109.477)'
+  destructive-foreground: 'oklch(1 0 0)'
   success: 'oklch(0.46 0.1 158)'
 typography:
   heading:
@@ -33,10 +34,12 @@ typography:
     fontSize: '17px'
   brand:
     fontSize: '16px'
+  expanded-brand:
+    fontSize: '20px'
   input-mobile:
     fontSize: '16px'
   body:
-    fontFamily: "'Figtree Variable', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif"
+    fontFamily: "'DM Sans Variable', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif"
     fontSize: '15px'
     lineHeight: 1.55
   answer:
@@ -47,22 +50,24 @@ typography:
   button:
     fontSize: '14px'
     fontWeight: 500
+  small-control:
+    fontSize: '13px'
   label:
     fontSize: '12px'
   caption:
     fontSize: '11px'
   evidence:
-    fontFamily: "'SFMono-Regular', Consolas, ui-monospace, monospace"
+    fontFamily: "'Space Mono', 'SFMono-Regular', Consolas, ui-monospace, monospace"
     fontSize: '12px'
     lineHeight: 1.55
 rounded:
-  radius-sm: '6px'
-  radius-md: '8px'
-  radius-lg: '10px'
-  radius-xl: '14px'
-  radius-2xl: '18px'
-  radius-3xl: '22px'
-  radius-4xl: '26px'
+  radius-sm: '12px'
+  radius-md: '14px'
+  radius-lg: '16px'
+  radius-xl: '20px'
+  radius-2xl: '28.8px'
+  radius-3xl: '35.2px'
+  radius-4xl: '41.6px'
   circle: '50%'
   inline-code: '4px'
 spacing:
@@ -128,13 +133,13 @@ components:
 
 **Creative North Star: "Hala 本地工作台"**
 
-工作台使用 shadcn/ui Base UI Maia 预设、Neutral 配色和 Figtree 字体。左侧导航显示项目与会话，运行详情按需在右侧展开。首页把标题、输入框、工作区和快捷任务放在同一条左对齐的阅读列。进入会话后，记录独立滚动，后续输入固定在底部。
+工作台使用 shadcn/ui Base UI Maia 组件、粉色主操作色和参考主题的浅深配色。左侧导航显示项目与会话，运行详情按需在右侧展开。首页把标题、输入框、工作区和快捷任务放在同一条左对齐的阅读列。进入会话后，记录独立滚动，后续输入固定在底部。
 
 Hala 果标由六块紫色果瓣构成，出现在顶栏与会话导航抽屉。界面使用线形图标和中性配色。
 
 **Key Characteristics:**
 
-- 按钮和单行输入沿用 Maia 的圆角，面板使用 Neutral 的表面色。
+- 按钮和单行输入使用 Maia 的圆角档位，面板与浮层使用对应的主题表面色。
 - 回答前显示工具摘要，原始执行记录按需展开。
 - 同一套组件可在独立的浅色或深色主题作用域内使用。
 
@@ -142,13 +147,13 @@ Hala 果标由六块紫色果瓣构成，出现在顶栏与会话导航抽屉。
 
 `background`、`sidebar`、`card` 和 `popover` 对应对话、导航、详情与浮层。正文与说明分别用 `foreground` 和 `muted-foreground`，次级表面及悬停使用 `muted` 或 `accent`。
 
-`primary` 标识主要操作，`ring` 提供键盘焦点。用户选用预设或自定义主题色时，主要按钮与焦点采用该选择。运行状态配合文字显示，完成色和错误色也用于文件差异。
+`primary` 标识主要操作，`ring` 提供键盘焦点。选中背景与 `accent-foreground` 配对。用户选用预设或自定义主题色时，主要按钮与焦点采用该选择。错误文字结合正文色与错误色，完成色和错误色也用于文件差异。
 
-**The Theme Scope Rule.** 组件与浮层从所属 `ThemeScope` 获取 Neutral 浅色或深色变量，以及用户选定的主题色。
+**The Theme Scope Rule.** 组件与浮层从所属 `ThemeScope` 获取浅色或深色变量，以及用户选定的主题色。
 
 ## Typography
 
-界面使用 Figtree Variable，中文使用系统字体回退。正文为 15 px，回答行高为 1.75。标准控件用 14 px，手机输入框用 16 px。工具名、参数、返回值和代码使用等宽字体。
+界面使用 DM Sans Variable，中文使用系统字体回退。正文为 15 px，回答行高为 1.75。标准控件用 14 px，手机输入框用 16 px。工具名、参数、返回值和代码使用等宽字体 Space Mono。
 
 起始页标题为 30 px，719 px 及以下为 28 px。顶栏字标为 16 px，设置分区标题为 17 px。
 
@@ -163,11 +168,11 @@ Hala 果标由六块紫色果瓣构成，出现在顶栏与会话导航抽屉。
 
 ## Elevation & Depth
 
-采用 Maia 的浮层阴影、遮罩和焦点环。长内容抽屉的关闭栏保持可见，减少动态偏好下停用界面动画。
+浮层使用参考主题的阴影档位，以及 Maia 的遮罩和焦点环。长内容抽屉的关闭栏保持可见，减少动态偏好下停用界面动画。
 
 ## Shapes
 
-以 Maia 的 `--radius: 0.625rem` 为基准。按钮、单行字段和居中对话框采用 `rounded-4xl`。组合输入框和选择菜单采用 `rounded-2xl`，工作台面板采用 `rounded-3xl`。两侧抽屉沿视口直边贴合。
+以 `--radius: 1rem` 为基准。按钮、单行字段和居中对话框采用 `rounded-4xl`。组合输入框和选择菜单采用 `rounded-2xl`，工作台面板采用 `rounded-3xl`。两侧抽屉沿视口直边贴合。
 
 ## Components
 

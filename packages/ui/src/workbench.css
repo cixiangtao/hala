@@ -58,6 +58,7 @@
   .ha-root {
     --hala-primary: var(--hala-accent-primary, var(--primary));
     --hala-ring: var(--hala-accent-primary, var(--ring));
+    --hala-destructive-ink: color-mix(in oklab, var(--destructive) 30%, var(--foreground));
     @apply font-sans;
     isolation: isolate;
     color: var(--foreground);
@@ -69,12 +70,13 @@
   }
 
   .ha-root[data-hala-theme='dark'] {
+    --hala-destructive-ink: var(--destructive);
     color-scheme: dark;
   }
 
   :where(.ha-root) ::selection {
     background: var(--accent);
-    color: var(--foreground);
+    color: var(--accent-foreground);
   }
 
   .ha-mark,
@@ -213,7 +215,7 @@
   }
 
   .ha-detail-toggle[aria-expanded='true'] {
-    color: var(--hala-primary);
+    color: var(--accent-foreground);
     background: var(--accent);
   }
 
@@ -352,6 +354,11 @@
 
   .ha-session:where(:hover:enabled) {
     background: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  .ha-session:where(:hover:enabled) > svg {
+    color: inherit;
   }
 
   .ha-session[aria-current='page'] {
@@ -548,7 +555,7 @@
 
   .ha-workspace-trigger[aria-expanded='true'] {
     background: var(--accent);
-    color: var(--foreground);
+    color: var(--accent-foreground);
   }
 
   .ha-workspace-menu {
@@ -575,7 +582,7 @@
 
   .ha-workspace-option[aria-pressed='true'] {
     background: var(--accent);
-    color: var(--hala-primary);
+    color: var(--accent-foreground);
   }
 
   .ha-workspace-option > span {
@@ -586,6 +593,10 @@
   .ha-workspace-option strong,
   .ha-workspace-option small {
     @apply truncate;
+  }
+
+  .ha-workspace-option[aria-pressed='true'] small {
+    color: inherit;
   }
 
   .ha-workspace-option small {
@@ -768,7 +779,7 @@
   }
 
   .ha-reasoning-label[aria-pressed='true'] {
-    color: var(--hala-primary);
+    color: var(--accent-foreground);
     background: var(--accent);
   }
 
@@ -780,7 +791,7 @@
 
   .ha-model-option[aria-pressed='true'] {
     background: var(--accent);
-    color: var(--hala-primary);
+    color: var(--accent-foreground);
   }
 
   .ha-model-option > span {
@@ -843,7 +854,7 @@
 
   .ha-context-trigger[aria-expanded='true'] {
     background: var(--accent);
-    color: var(--hala-primary);
+    color: var(--accent-foreground);
   }
 
   .ha-context-panel {
@@ -1029,7 +1040,7 @@
 
   .ha-file-revisions [aria-pressed='true'] {
     background: var(--accent);
-    color: var(--hala-primary);
+    color: var(--accent-foreground);
   }
 
   .ha-file-revision {
@@ -1069,12 +1080,12 @@
   }
 
   .ha-file-patch [data-line='-'] {
-    color: var(--destructive);
+    color: var(--hala-destructive-ink);
     background: color-mix(in srgb, var(--destructive) 9%, transparent);
   }
 
   .ha-file-patch [data-line='@'] {
-    color: var(--hala-primary);
+    color: var(--accent-foreground);
     background: var(--accent);
   }
 
@@ -1255,12 +1266,22 @@
 
   .ha-inspect[aria-expanded='true'] {
     border-color: color-mix(in srgb, var(--hala-primary) 28%, var(--card));
-    color: var(--hala-primary);
+    color: var(--accent-foreground);
     background: var(--accent);
   }
 
-  .ha-failure {
-    color: var(--destructive);
+  .ha-inspect[aria-expanded='true'] .ha-inspect-summary strong {
+    color: inherit;
+  }
+
+  .ha-inspect[aria-expanded='true'] .ha-dot {
+    background: currentColor;
+  }
+
+  .ha-failure,
+  .ha-root :is([data-slot='alert'], [data-slot='button']).text-destructive,
+  .ha-root [data-slot='alert'].text-destructive [data-slot='alert-description'] {
+    color: var(--hala-destructive-ink);
   }
 
   .ha-alert {
