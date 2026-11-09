@@ -8,23 +8,22 @@ colors:
   popover: '#fff'
   primary: '#874efe'
   primary-foreground: '#fff'
-  secondary: '#e9f0fd'
-  secondary-foreground: '#214e9d'
+  secondary: '#f5f0ff'
+  secondary-foreground: '#6230ce'
   muted: '#f0f2f6'
   muted-foreground: '#526074'
-  accent: '#e8f0ff'
-  accent-foreground: '#17489a'
+  accent: '#f0e9ff'
+  accent-foreground: '#5026aa'
   border: '#dce2eb'
   input: '#8792a3'
   input-fill: 'oklch(1 0 0)'
   ring: '#874efe'
   sidebar: '#f3f5f9'
-  sidebar-accent: '#e8f0ff'
+  sidebar-accent: '#f0e9ff'
   destructive: '#b42336'
   destructive-foreground: '#fff'
   success: '#127046'
   primary-ink: '#6230ce'
-  info: '#2563eb'
   warning: '#91530a'
 typography:
   heading:
@@ -138,7 +137,7 @@ components:
 
 **Creative North Star: "Hala 本地工作台"**
 
-工作台使用 shadcn/ui Base UI Maia 组件、紫色主操作色与蓝绿红黄状态色。左侧导航显示项目与会话，运行详情按需在右侧展开。首页把标题、输入框、工作区和快捷任务放在同一条左对齐的阅读列。进入会话后，记录独立滚动，后续输入固定在底部。
+工作台使用 shadcn/ui Base UI Maia 组件，默认操作和选中状态统一使用紫色。左侧导航显示项目与会话，运行详情按需在右侧展开。首页把标题、输入框、工作区和快捷任务放在同一条左对齐的阅读列。进入会话后，记录独立滚动，后续输入固定在底部。
 
 Hala 果标由六块紫色果瓣构成，出现在顶栏与会话导航抽屉。界面使用线形图标和中性配色。
 
@@ -152,7 +151,7 @@ Hala 果标由六块紫色果瓣构成，出现在顶栏与会话导航抽屉。
 
 `background`、`sidebar`、`card` 和 `popover` 对应对话、导航、详情与浮层。正文与说明分别用 `foreground` 和 `muted-foreground`，次级表面及悬停使用 `muted` 或 `accent`。
 
-`primary` 为 `#874efe`，用于浅色与深色主题的主要操作。链接使用对应主题的 `primary-ink`，键盘焦点使用 `ring`。蓝色表示信息和选中，绿色表示完成，红色表示错误，黄色用于待确认操作。图表色按紫、蓝、绿、红、黄排列。用户选用预设或自定义主题色时，主要按钮与焦点采用该选择。
+`primary` 为 `#874efe`，用于浅色与深色主题的主要操作。选中和展开状态使用 `accent`，次级控件使用更轻的 `secondary`。链接使用对应主题的 `primary-ink`，键盘焦点使用 `ring`。绿色表示完成，红色表示错误，黄色用于待确认操作。图表色按紫、蓝、绿、红、黄排列。用户选用预设或自定义主题色时，主要按钮与焦点采用该选择。
 
 **The Theme Scope Rule.** 组件与浮层从所属 `ThemeScope` 获取浅色或深色变量，以及用户选定的主题色。
 
