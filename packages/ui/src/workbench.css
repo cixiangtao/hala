@@ -57,8 +57,8 @@
 
   .ha-root {
     --hala-primary: var(--hala-accent-primary, var(--primary));
+    --hala-primary-ink: var(--hala-accent-primary, var(--primary-ink));
     --hala-ring: var(--hala-accent-primary, var(--ring));
-    --hala-destructive-ink: color-mix(in oklab, var(--destructive) 30%, var(--foreground));
     @apply font-sans;
     isolation: isolate;
     color: var(--foreground);
@@ -70,7 +70,6 @@
   }
 
   .ha-root[data-hala-theme='dark'] {
-    --hala-destructive-ink: var(--destructive);
     color-scheme: dark;
   }
 
@@ -693,7 +692,7 @@
     flex-shrink: 0;
     padding-inline-start: 6px;
     border-inline-start: 1px solid var(--input);
-    color: var(--hala-primary);
+    color: var(--hala-primary-ink);
   }
 
   .ha-popover {
@@ -964,7 +963,7 @@
     align-items: center;
     gap: 5px;
     min-height: 32px;
-    color: var(--hala-primary);
+    color: var(--hala-primary-ink);
     font-size: 13px;
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -1080,7 +1079,7 @@
   }
 
   .ha-file-patch [data-line='-'] {
-    color: var(--hala-destructive-ink);
+    color: var(--destructive);
     background: color-mix(in srgb, var(--destructive) 9%, transparent);
   }
 
@@ -1278,10 +1277,8 @@
     background: currentColor;
   }
 
-  .ha-failure,
-  .ha-root :is([data-slot='alert'], [data-slot='button']).text-destructive,
-  .ha-root [data-slot='alert'].text-destructive [data-slot='alert-description'] {
-    color: var(--hala-destructive-ink);
+  .ha-failure {
+    color: var(--destructive);
   }
 
   .ha-alert {
@@ -1688,12 +1685,13 @@
     gap: 10px;
     margin-block-start: 12px;
     padding: 14px;
-    border: 1px solid var(--input);
+    border: 1px solid color-mix(in oklab, var(--warning) 40%, var(--border));
     @apply rounded-2xl;
-    background: var(--muted);
+    background: color-mix(in oklab, var(--warning) 7%, var(--card));
   }
 
   .ha-tool-approval h3 {
+    color: var(--warning);
     font-size: 14px;
     font-weight: 650;
   }
@@ -1982,7 +1980,7 @@
   .ha-settings-link {
     @apply inline-flex items-center gap-1;
     width: fit-content;
-    color: var(--hala-primary);
+    color: var(--hala-primary-ink);
     font-size: 12px;
     text-underline-offset: 2px;
   }
@@ -2059,7 +2057,7 @@
   }
 
   .ha-prose a {
-    color: var(--hala-primary);
+    color: var(--hala-primary-ink);
     text-underline-offset: 3px;
   }
 

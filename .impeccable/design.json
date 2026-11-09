@@ -1,92 +1,104 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T03:19:37.615Z",
+  "generatedAt": "2026-12-10T03:28:50.957Z",
   "title": "Hala 设计系统",
   "extensions": {
     "colorMeta": {
       "background": {
         "role": "neutral",
-        "canonical": "oklch(0.9765 0.0082 157.0928)"
+        "canonical": "#f8fafc"
       },
       "foreground": {
         "role": "neutral",
-        "canonical": "oklch(0 0 0)"
+        "canonical": "#161b27"
       },
       "card": {
         "role": "neutral",
-        "canonical": "oklch(1 0 0)"
+        "canonical": "#fff"
       },
       "popover": {
         "role": "neutral",
-        "canonical": "oklch(1 0 0)"
+        "canonical": "#fff"
       },
       "primary": {
         "role": "primary",
-        "canonical": "oklch(0.65 0.2127 347.7964)"
+        "canonical": "#874efe"
       },
       "primary-foreground": {
         "role": "neutral",
-        "canonical": "oklch(1 0 0)"
+        "canonical": "#fff"
       },
       "secondary": {
         "role": "neutral",
-        "canonical": "oklch(0.6014 0.2813 312.1977)"
+        "canonical": "#e9f0fd"
       },
       "secondary-foreground": {
         "role": "neutral",
-        "canonical": "oklch(1 0 0)"
+        "canonical": "#214e9d"
       },
       "muted": {
         "role": "neutral",
-        "canonical": "oklch(0.9551 0 0)"
+        "canonical": "#f0f2f6"
       },
       "muted-foreground": {
         "role": "neutral",
-        "canonical": "oklch(0.3211 0 0)"
+        "canonical": "#526074"
       },
       "accent": {
         "role": "neutral",
-        "canonical": "oklch(0.8555 0.2655 138.5816)"
+        "canonical": "#e8f0ff"
       },
       "accent-foreground": {
         "role": "neutral",
-        "canonical": "oklch(0 0 0)"
+        "canonical": "#17489a"
       },
       "border": {
         "role": "neutral",
-        "canonical": "oklch(0 0 0)"
+        "canonical": "#dce2eb"
       },
       "input": {
         "role": "neutral",
-        "canonical": "oklch(0.5555 0 0)"
+        "canonical": "#8792a3"
       },
       "ring": {
         "role": "primary",
-        "canonical": "oklch(0.8201 0.1408 320.5224)"
+        "canonical": "#874efe"
       },
       "sidebar": {
         "role": "neutral",
-        "canonical": "oklch(0.9765 0.0082 157.0928)"
+        "canonical": "#f3f5f9"
       },
       "sidebar-accent": {
         "role": "neutral",
-        "canonical": "oklch(0.8555 0.2655 138.5816)"
+        "canonical": "#e8f0ff"
       },
       "destructive": {
         "role": "semantic",
-        "canonical": "oklch(0.9237 0.1811 109.477)"
+        "canonical": "#b42336"
       },
       "success": {
         "role": "semantic",
-        "canonical": "oklch(0.46 0.1 158)"
+        "canonical": "#127046"
       },
       "destructive-foreground": {
         "role": "semantic",
-        "canonical": "oklch(1 0 0)"
+        "canonical": "#fff"
       },
       "input-fill": {
         "role": "neutral",
         "canonical": "oklch(1 0 0)"
+      },
+      "primary-ink": {
+        "role": "primary",
+        "canonical": "#6230ce"
+      },
+      "info": {
+        "role": "semantic",
+        "canonical": "#2563eb"
+      },
+      "warning": {
+        "role": "semantic",
+        "canonical": "#91530a"
       }
     },
     "typographyMeta": {
@@ -165,7 +177,7 @@
       "refersTo": "button-outline",
       "description": "会话导航中的 Maia 描边按钮。",
       "html": "<div class=\"ds-preview\"><button type=\"button\" class=\"ds-button ds-new\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M16 5a2 2 0 0 1 3 3l-6 6-4 1 1-4Z\"/></svg>新建会话</button></div>",
-      "css": ".ds-preview { color: var(--foreground, oklch(0 0 0)); font: 15px/1.55 'DM Sans Variable', system-ui, sans-serif; }\n.ds-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: calc(var(--radius, 1rem) * 2.6); background: transparent; color: var(--foreground, oklch(0 0 0)); font: 500 14px/20px 'DM Sans Variable', system-ui, sans-serif; cursor: pointer; }\n.ds-button:hover:enabled { background: var(--muted, oklch(0.9551 0 0)); }\n.ds-button:disabled { opacity: 0.5; cursor: default; }\n.ds-button:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, oklch(0.8201 0.1408 320.5224)) 50%, transparent); outline-offset: 0; }\n.ds-icon, .ds-send { width: 36px; padding: 0; }\n.ds-new { justify-content: flex-start; background: color-mix(in oklab, var(--input, oklch(0.5555 0 0)) 30%, transparent); border-color: var(--border, oklch(0 0 0)); }\n.ds-new:hover:enabled { background: color-mix(in oklab, var(--input, oklch(0.5555 0 0)) 50%, transparent); }"
+      "css": ".ds-preview { color: var(--foreground, #161b27); font: 15px/1.55 'DM Sans Variable', system-ui, sans-serif; }\n.ds-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: calc(var(--radius, 1rem) * 2.6); background: transparent; color: var(--foreground, #161b27); font: 500 14px/20px 'DM Sans Variable', system-ui, sans-serif; cursor: pointer; }\n.ds-button:hover:enabled { background: var(--muted, #f0f2f6); }\n.ds-button:disabled { opacity: 0.5; cursor: default; }\n.ds-button:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, #874efe) 50%, transparent); outline-offset: 0; }\n.ds-icon, .ds-send { width: 36px; padding: 0; }\n.ds-new { justify-content: flex-start; background: color-mix(in oklab, var(--input, #8792a3) 30%, transparent); border-color: var(--border, #dce2eb); }\n.ds-new:hover:enabled { background: color-mix(in oklab, var(--input, #8792a3) 50%, transparent); }"
     },
     {
       "name": "主要按钮",
@@ -173,7 +185,7 @@
       "refersTo": "composer-send",
       "description": "Maia 图标按钮用于发送任务或停止运行。",
       "html": "<div class=\"ds-preview\"><button type=\"button\" class=\"ds-button ds-primary ds-icon\" aria-label=\"发送任务\"><svg aria-hidden=\"true\" width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m5 12 7-7 7 7\"/><path d=\"M12 19V5\"/></svg></button></div>",
-      "css": ".ds-preview { color: var(--foreground, oklch(0 0 0)); font: 15px/1.55 'DM Sans Variable', system-ui, sans-serif; }\n.ds-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: calc(var(--radius, 1rem) * 2.6); background: transparent; color: var(--foreground, oklch(0 0 0)); font: 500 14px/20px 'DM Sans Variable', system-ui, sans-serif; cursor: pointer; }\n.ds-button:hover:enabled { background: var(--muted, oklch(0.9551 0 0)); }\n.ds-button:disabled { opacity: 0.5; cursor: default; }\n.ds-button:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, oklch(0.8201 0.1408 320.5224)) 50%, transparent); outline-offset: 0; }\n.ds-icon, .ds-send { width: 36px; padding: 0; }\n.ds-primary { background: var(--primary, oklch(0.65 0.2127 347.7964)); color: var(--primary-foreground, oklch(1 0 0)); }\n.ds-primary:hover:enabled { background: color-mix(in oklab, var(--primary, oklch(0.65 0.2127 347.7964)) 80%, transparent); }"
+      "css": ".ds-preview { color: var(--foreground, #161b27); font: 15px/1.55 'DM Sans Variable', system-ui, sans-serif; }\n.ds-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: calc(var(--radius, 1rem) * 2.6); background: transparent; color: var(--foreground, #161b27); font: 500 14px/20px 'DM Sans Variable', system-ui, sans-serif; cursor: pointer; }\n.ds-button:hover:enabled { background: var(--muted, #f0f2f6); }\n.ds-button:disabled { opacity: 0.5; cursor: default; }\n.ds-button:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, #874efe) 50%, transparent); outline-offset: 0; }\n.ds-icon, .ds-send { width: 36px; padding: 0; }\n.ds-primary { background: var(--primary, #874efe); color: var(--primary-foreground, #fff); }\n.ds-primary:hover:enabled { background: color-mix(in srgb, var(--primary, #874efe) 90%, black); }"
     },
     {
       "name": "轻量按钮",
@@ -181,7 +193,7 @@
       "refersTo": "button-ghost",
       "description": "回答上方提供轨迹入口。",
       "html": "<div class=\"ds-preview\"><button type=\"button\" class=\"ds-button ds-ghost ds-inspect\" aria-expanded=\"false\"><svg aria-hidden=\"true\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"6\" cy=\"18\" r=\"2\"/><path d=\"M9 18h6.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H15\"/><circle cx=\"18\" cy=\"4\" r=\"2\"/></svg>查看执行轨迹<svg aria-hidden=\"true\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m9 18 6-6-6-6\"/></svg></button></div>",
-      "css": ".ds-preview { color: var(--foreground, oklch(0 0 0)); font: 15px/1.55 'DM Sans Variable', system-ui, sans-serif; }\n.ds-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: calc(var(--radius, 1rem) * 2.6); background: transparent; color: var(--foreground, oklch(0 0 0)); font: 500 14px/20px 'DM Sans Variable', system-ui, sans-serif; cursor: pointer; }\n.ds-button:hover:enabled { background: var(--muted, oklch(0.9551 0 0)); }\n.ds-button:disabled { opacity: 0.5; cursor: default; }\n.ds-button:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, oklch(0.8201 0.1408 320.5224)) 50%, transparent); outline-offset: 0; }\n.ds-icon, .ds-send { width: 36px; padding: 0; }\n.ds-inspect { min-height: 38px; background: var(--muted, oklch(0.9551 0 0)); color: var(--muted-foreground, oklch(0.3211 0 0)); font-size: 12px; }"
+      "css": ".ds-preview { color: var(--foreground, #161b27); font: 15px/1.55 'DM Sans Variable', system-ui, sans-serif; }\n.ds-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: calc(var(--radius, 1rem) * 2.6); background: transparent; color: var(--foreground, #161b27); font: 500 14px/20px 'DM Sans Variable', system-ui, sans-serif; cursor: pointer; }\n.ds-button:hover:enabled { background: var(--muted, #f0f2f6); }\n.ds-button:disabled { opacity: 0.5; cursor: default; }\n.ds-button:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, #874efe) 50%, transparent); outline-offset: 0; }\n.ds-icon, .ds-send { width: 36px; padding: 0; }\n.ds-inspect { min-height: 38px; background: var(--muted, #f0f2f6); color: var(--muted-foreground, #526074); font-size: 12px; }"
     },
     {
       "name": "文本输入框",
@@ -189,7 +201,7 @@
       "refersTo": "input",
       "description": "Maia 单行字段使用 主题输入变量与焦点环。",
       "html": "<div class=\"ds-preview\"><input type=\"search\" class=\"ds-input\" aria-label=\"搜索会话\" placeholder=\"搜索会话\"></div>",
-      "css": ".ds-preview { color: var(--foreground, oklch(0 0 0)); font: 15px/1.55 'DM Sans Variable', system-ui, sans-serif; }\n.ds-input, .ds-textarea { box-sizing: border-box; min-height: 36px; min-width: 0; padding: 4px 12px; border: 1px solid var(--input, oklch(0.5555 0 0)); border-radius: calc(var(--radius, 1rem) * 2.6); background: var(--input-fill, oklch(1 0 0)); color: inherit; font: 14px/20px 'DM Sans Variable', system-ui, sans-serif; }\n.ds-input:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, oklch(0.8201 0.1408 320.5224)) 50%, transparent); outline-offset: 0; }\n.ds-input::placeholder, .ds-textarea::placeholder { color: var(--muted-foreground, oklch(0.3211 0 0)); }"
+      "css": ".ds-preview { color: var(--foreground, #161b27); font: 15px/1.55 'DM Sans Variable', system-ui, sans-serif; }\n.ds-input, .ds-textarea { box-sizing: border-box; min-height: 36px; min-width: 0; padding: 4px 12px; border: 1px solid var(--input, #8792a3); border-radius: calc(var(--radius, 1rem) * 2.6); background: var(--input-fill, oklch(1 0 0)); color: inherit; font: 14px/20px 'DM Sans Variable', system-ui, sans-serif; }\n.ds-input:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, #874efe) 50%, transparent); outline-offset: 0; }\n.ds-input::placeholder, .ds-textarea::placeholder { color: var(--muted-foreground, #526074); }"
     },
     {
       "name": "基础卡片",
@@ -197,7 +209,7 @@
       "refersTo": "card",
       "description": "Maia 默认卡片使用圆角与浅色边环。",
       "html": "<div class=\"ds-preview\"><div class=\"ds-card\">查看工具参数和返回值。</div></div>",
-      "css": ".ds-preview { color: var(--foreground, oklch(0 0 0)); font: 15px/1.55 'DM Sans Variable', system-ui, sans-serif; }\n.ds-card { background: var(--card, oklch(1 0 0)); border-radius: calc(var(--radius, 1rem) * 1.8); padding: 24px; box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground, oklch(0 0 0)) 10%, transparent); }"
+      "css": ".ds-preview { color: var(--foreground, #161b27); font: 15px/1.55 'DM Sans Variable', system-ui, sans-serif; }\n.ds-card { background: var(--card, #fff); border-radius: calc(var(--radius, 1rem) * 1.8); padding: 24px; box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground, #161b27) 10%, transparent); }"
     },
     {
       "name": "会话导航行",
@@ -205,7 +217,7 @@
       "refersTo": "session-current",
       "description": "当前会话使用导航选中底色，运行中显示状态点。",
       "html": "<div class=\"ds-preview\"><nav class=\"ds-rail\" aria-label=\"会话记录\"><div class=\"ds-workspace\"><span>工作区</span><strong>notes</strong></div><button type=\"button\" class=\"ds-button ds-ghost ds-session\" aria-current=\"page\"><svg aria-hidden=\"true\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22 17a2 2 0 0 1-2 2H6l-4 3V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\"/></svg><span>这个项目怎么启动？</span><i class=\"ds-dot\" aria-hidden=\"true\"></i><span class=\"ds-sr-only\">运行中</span></button><button type=\"button\" class=\"ds-button ds-ghost ds-session\"><svg aria-hidden=\"true\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22 17a2 2 0 0 1-2 2H6l-4 3V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\"/></svg><span>列出工作区目录</span></button></nav></div>",
-      "css": ".ds-preview { color: var(--foreground, oklch(0 0 0)); font: 15px/1.55 'DM Sans Variable', system-ui, sans-serif; }\n.ds-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: calc(var(--radius, 1rem) * 2.6); background: transparent; color: var(--foreground, oklch(0 0 0)); font: 500 14px/20px 'DM Sans Variable', system-ui, sans-serif; cursor: pointer; }\n.ds-button:hover:enabled { background: var(--muted, oklch(0.9551 0 0)); }\n.ds-button:disabled { opacity: 0.5; cursor: default; }\n.ds-button:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, oklch(0.8201 0.1408 320.5224)) 50%, transparent); outline-offset: 0; }\n.ds-icon, .ds-send { width: 36px; padding: 0; }\n.ds-rail { padding: 8px 12px 12px; background: var(--sidebar, oklch(0.9765 0.0082 157.0928)); }\n.ds-workspace { display: grid; padding: 8px 9px; font-size: 14px; }\n.ds-workspace span { font-size: 11px; color: var(--muted-foreground, oklch(0.3211 0 0)); }\n.ds-session { justify-content: flex-start; width: 100%; text-align: start; }\n.ds-session span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.ds-session[aria-current='page'] { background: var(--sidebar-accent, oklch(0.8555 0.2655 138.5816)); font-weight: 650; }\n.ds-dot { width: 7px; height: 7px; margin-inline-start: auto; border-radius: 50%; background: var(--primary, oklch(0.65 0.2127 347.7964)); }\n.ds-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }"
+      "css": ".ds-preview { color: var(--foreground, #161b27); font: 15px/1.55 'DM Sans Variable', system-ui, sans-serif; }\n.ds-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: calc(var(--radius, 1rem) * 2.6); background: transparent; color: var(--foreground, #161b27); font: 500 14px/20px 'DM Sans Variable', system-ui, sans-serif; cursor: pointer; }\n.ds-button:hover:enabled { background: var(--muted, #f0f2f6); }\n.ds-button:disabled { opacity: 0.5; cursor: default; }\n.ds-button:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, #874efe) 50%, transparent); outline-offset: 0; }\n.ds-icon, .ds-send { width: 36px; padding: 0; }\n.ds-rail { padding: 8px 12px 12px; background: var(--sidebar, #f3f5f9); }\n.ds-workspace { display: grid; padding: 8px 9px; font-size: 14px; }\n.ds-workspace span { font-size: 11px; color: var(--muted-foreground, #526074); }\n.ds-session { justify-content: flex-start; width: 100%; text-align: start; }\n.ds-session span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.ds-session[aria-current='page'] { background: var(--sidebar-accent, #e8f0ff); font-weight: 650; }\n.ds-dot { width: 7px; height: 7px; margin-inline-start: auto; border-radius: 50%; background: var(--primary, #874efe); }\n.ds-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }"
     },
     {
       "name": "任务输入框",
@@ -213,7 +225,7 @@
       "refersTo": "composer",
       "description": "Maia 输入组承载任务文本、模型操作与工作区入口。",
       "html": "<div class=\"ds-preview ds-composer-container\"><div class=\"ds-composer\"><textarea class=\"ds-textarea\" aria-label=\"任务内容\" rows=\"1\" placeholder=\"描述一个任务，或继续追问…\"></textarea><div class=\"ds-composer-foot\"><span class=\"ds-mode\"><svg aria-hidden=\"true\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m4 17 6-6-6-6\"/><path d=\"M12 19h8\"/></svg><span>本地测试模式</span></span><div class=\"ds-composer-actions\"><button type=\"button\" class=\"ds-button ds-primary ds-send\" aria-label=\"发送任务\" disabled><svg aria-hidden=\"true\" width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m5 12 7-7 7 7\"/><path d=\"M12 19V5\"/></svg></button></div></div></div><div class=\"ds-composer-workspace\"><button type=\"button\" class=\"ds-button\">默认工作区</button></div></div>",
-      "css": ".ds-preview { color: var(--foreground, oklch(0 0 0)); font: 15px/1.55 'DM Sans Variable', system-ui, sans-serif; }\n.ds-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: calc(var(--radius, 1rem) * 2.6); background: transparent; color: var(--foreground, oklch(0 0 0)); font: 500 14px/20px 'DM Sans Variable', system-ui, sans-serif; cursor: pointer; }\n.ds-button:hover:enabled { background: var(--muted, oklch(0.9551 0 0)); }\n.ds-button:disabled { opacity: 0.5; cursor: default; }\n.ds-button:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, oklch(0.8201 0.1408 320.5224)) 50%, transparent); outline-offset: 0; }\n.ds-icon, .ds-send { width: 36px; padding: 0; }\n.ds-primary { background: var(--primary, oklch(0.65 0.2127 347.7964)); color: var(--primary-foreground, oklch(1 0 0)); }\n.ds-primary:hover:enabled { background: color-mix(in oklab, var(--primary, oklch(0.65 0.2127 347.7964)) 80%, transparent); }\n.ds-input, .ds-textarea { box-sizing: border-box; min-height: 36px; min-width: 0; padding: 4px 12px; border: 1px solid var(--input, oklch(0.5555 0 0)); border-radius: calc(var(--radius, 1rem) * 2.6); background: var(--input-fill, oklch(1 0 0)); color: inherit; font: 14px/20px 'DM Sans Variable', system-ui, sans-serif; }\n.ds-input:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, oklch(0.8201 0.1408 320.5224)) 50%, transparent); outline-offset: 0; }\n.ds-input::placeholder, .ds-textarea::placeholder { color: var(--muted-foreground, oklch(0.3211 0 0)); }\n.ds-composer-container { border: 1px solid var(--input, oklch(0.5555 0 0)); border-radius: calc(var(--radius, 1rem) * 1.8); background: var(--input-fill, oklch(1 0 0)); }\n.ds-composer-container:has(textarea:focus-visible) { outline: 3px solid color-mix(in oklab, var(--ring, oklch(0.8201 0.1408 320.5224)) 50%, transparent); outline-offset: 0; }\n.ds-composer .ds-textarea { display: block; width: 100%; min-height: 68px; padding: 15px 15px 8px; resize: none; border: 0; border-radius: 0; background: transparent; outline: none; }\n.ds-composer-foot, .ds-mode, .ds-composer-actions, .ds-composer-workspace { display: flex; align-items: center; gap: 8px; }\n.ds-composer-foot { padding: 8px 12px 12px; color: var(--muted-foreground, oklch(0.3211 0 0)); font-size: 12px; }\n.ds-composer-actions { margin-inline-start: auto; }\n.ds-composer-workspace { padding: 4px 8px; border-top: 1px solid var(--border, oklch(0 0 0)); }"
+      "css": ".ds-preview { color: var(--foreground, #161b27); font: 15px/1.55 'DM Sans Variable', system-ui, sans-serif; }\n.ds-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: calc(var(--radius, 1rem) * 2.6); background: transparent; color: var(--foreground, #161b27); font: 500 14px/20px 'DM Sans Variable', system-ui, sans-serif; cursor: pointer; }\n.ds-button:hover:enabled { background: var(--muted, #f0f2f6); }\n.ds-button:disabled { opacity: 0.5; cursor: default; }\n.ds-button:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, #874efe) 50%, transparent); outline-offset: 0; }\n.ds-icon, .ds-send { width: 36px; padding: 0; }\n.ds-primary { background: var(--primary, #874efe); color: var(--primary-foreground, #fff); }\n.ds-primary:hover:enabled { background: color-mix(in srgb, var(--primary, #874efe) 90%, black); }\n.ds-input, .ds-textarea { box-sizing: border-box; min-height: 36px; min-width: 0; padding: 4px 12px; border: 1px solid var(--input, #8792a3); border-radius: calc(var(--radius, 1rem) * 2.6); background: var(--input-fill, oklch(1 0 0)); color: inherit; font: 14px/20px 'DM Sans Variable', system-ui, sans-serif; }\n.ds-input:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, #874efe) 50%, transparent); outline-offset: 0; }\n.ds-input::placeholder, .ds-textarea::placeholder { color: var(--muted-foreground, #526074); }\n.ds-composer-container { border: 1px solid var(--input, #8792a3); border-radius: calc(var(--radius, 1rem) * 1.8); background: var(--input-fill, oklch(1 0 0)); }\n.ds-composer-container:has(textarea:focus-visible) { outline: 3px solid color-mix(in oklab, var(--ring, #874efe) 50%, transparent); outline-offset: 0; }\n.ds-composer .ds-textarea { display: block; width: 100%; min-height: 68px; padding: 15px 15px 8px; resize: none; border: 0; border-radius: 0; background: transparent; outline: none; }\n.ds-composer-foot, .ds-mode, .ds-composer-actions, .ds-composer-workspace { display: flex; align-items: center; gap: 8px; }\n.ds-composer-foot { padding: 8px 12px 12px; color: var(--muted-foreground, #526074); font-size: 12px; }\n.ds-composer-actions { margin-inline-start: auto; }\n.ds-composer-workspace { padding: 4px 8px; border-top: 1px solid var(--border, #dce2eb); }"
     },
     {
       "name": "工具调用与原始返回值",
@@ -221,12 +233,12 @@
       "refersTo": "tool-result",
       "description": "折叠行显示工具名与状态，展开后显示参数和返回值。",
       "html": "<div class=\"ds-preview\"><details class=\"ds-tool\" open><summary class=\"ds-tool-trigger\"><svg aria-hidden=\"true\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m4 17 6-6-6-6\"/><path d=\"M12 19h8\"/></svg><code>read_file</code><span>完成</span><svg aria-hidden=\"true\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg></summary><div class=\"ds-tool-body\"><b>参数</b><pre>{\n  \"path\": \"README.md\"\n}</pre><b>返回值</b><pre># Hala\n\n本地智能体工作台</pre></div></details></div>",
-      "css": ".ds-preview { color: var(--foreground, oklch(0 0 0)); font: 15px/1.55 'DM Sans Variable', system-ui, sans-serif; }\n.ds-tool { background: var(--card, oklch(1 0 0)); border: 1px solid var(--border, oklch(0 0 0)); border-radius: calc(var(--radius, 1rem) + 4px); }\n.ds-tool-trigger { box-sizing: border-box; display: flex; align-items: center; gap: 7px; min-height: 38px; padding: 7px 9px; border-radius: calc(var(--radius, 1rem) + 4px); list-style: none; cursor: pointer; }\n.ds-tool-trigger::-webkit-details-marker { display: none; }\n.ds-tool-trigger > svg { flex-shrink: 0; }\n.ds-tool-trigger:hover, .ds-tool[open] .ds-tool-trigger { background: var(--muted, oklch(0.9551 0 0)); }\n.ds-tool-trigger:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, oklch(0.8201 0.1408 320.5224)) 50%, transparent); outline-offset: 0; }\n.ds-tool-trigger code { overflow: hidden; text-overflow: ellipsis; font: 600 12px/1.35 'Space Mono', ui-monospace, monospace; }\n.ds-tool-trigger > span { flex-shrink: 0; margin-inline-start: auto; font-size: 11px; }\n.ds-tool[open] .ds-tool-trigger > :last-child { transform: rotate(180deg); }\n.ds-tool-body { padding: 8px 9px 10px; border-top: 1px solid var(--border, oklch(0 0 0)); }\n.ds-tool-body b { color: var(--muted-foreground, oklch(0.3211 0 0)); font-size: 12px; }\n.ds-tool-body pre { max-height: 300px; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; margin: 3px 0 7px; padding: 9px; border-radius: 6px; background: var(--muted, oklch(0.9551 0 0)); font: 12px/1.55 'Space Mono', ui-monospace, monospace; }"
+      "css": ".ds-preview { color: var(--foreground, #161b27); font: 15px/1.55 'DM Sans Variable', system-ui, sans-serif; }\n.ds-tool { background: var(--card, #fff); border: 1px solid var(--border, #dce2eb); border-radius: calc(var(--radius, 1rem) + 4px); }\n.ds-tool-trigger { box-sizing: border-box; display: flex; align-items: center; gap: 7px; min-height: 38px; padding: 7px 9px; border-radius: calc(var(--radius, 1rem) + 4px); list-style: none; cursor: pointer; }\n.ds-tool-trigger::-webkit-details-marker { display: none; }\n.ds-tool-trigger > svg { flex-shrink: 0; }\n.ds-tool-trigger:hover, .ds-tool[open] .ds-tool-trigger { background: var(--muted, #f0f2f6); }\n.ds-tool-trigger:focus-visible { outline: 3px solid color-mix(in oklab, var(--ring, #874efe) 50%, transparent); outline-offset: 0; }\n.ds-tool-trigger code { overflow: hidden; text-overflow: ellipsis; font: 600 12px/1.35 'Space Mono', ui-monospace, monospace; }\n.ds-tool-trigger > span { flex-shrink: 0; margin-inline-start: auto; font-size: 11px; }\n.ds-tool[open] .ds-tool-trigger > :last-child { transform: rotate(180deg); }\n.ds-tool-body { padding: 8px 9px 10px; border-top: 1px solid var(--border, #dce2eb); }\n.ds-tool-body b { color: var(--muted-foreground, #526074); font-size: 12px; }\n.ds-tool-body pre { max-height: 300px; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; margin: 3px 0 7px; padding: 9px; border-radius: 6px; background: var(--muted, #f0f2f6); font: 12px/1.55 'Space Mono', ui-monospace, monospace; }"
     }
   ],
   "narrative": {
     "northStar": "Hala 本地工作台",
-    "overview": "Hala 使用 shadcn/ui 的 Base UI Maia 预设、粉色主操作色和 DM Sans 字体。首页沿同一阅读列放置任务输入、工作区和快捷任务。",
+    "overview": "Hala 使用 shadcn/ui 的 Base UI Maia 预设、紫色主操作色和 DM Sans 字体。首页沿同一阅读列放置任务输入、工作区和快捷任务。",
     "keyCharacteristics": [
       "Maia 的圆角控件与 主题表面应用于会话、设置和运行详情。",
       "回答前显示工具摘要，原始执行记录按需展开。",

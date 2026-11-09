@@ -2,27 +2,30 @@
 name: Hala
 description: 可逐步查看智能体工具调用的本地工作台
 colors:
-  background: 'oklch(0.9765 0.0082 157.0928)'
-  foreground: 'oklch(0 0 0)'
-  card: 'oklch(1 0 0)'
-  popover: 'oklch(1 0 0)'
-  primary: 'oklch(0.65 0.2127 347.7964)'
-  primary-foreground: 'oklch(1 0 0)'
-  secondary: 'oklch(0.6014 0.2813 312.1977)'
-  secondary-foreground: 'oklch(1 0 0)'
-  muted: 'oklch(0.9551 0 0)'
-  muted-foreground: 'oklch(0.3211 0 0)'
-  accent: 'oklch(0.8555 0.2655 138.5816)'
-  accent-foreground: 'oklch(0 0 0)'
-  border: 'oklch(0 0 0)'
-  input: 'oklch(0.5555 0 0)'
+  background: '#f8fafc'
+  foreground: '#161b27'
+  card: '#fff'
+  popover: '#fff'
+  primary: '#874efe'
+  primary-foreground: '#fff'
+  secondary: '#e9f0fd'
+  secondary-foreground: '#214e9d'
+  muted: '#f0f2f6'
+  muted-foreground: '#526074'
+  accent: '#e8f0ff'
+  accent-foreground: '#17489a'
+  border: '#dce2eb'
+  input: '#8792a3'
   input-fill: 'oklch(1 0 0)'
-  ring: 'oklch(0.8201 0.1408 320.5224)'
-  sidebar: 'oklch(0.9765 0.0082 157.0928)'
-  sidebar-accent: 'oklch(0.8555 0.2655 138.5816)'
-  destructive: 'oklch(0.9237 0.1811 109.477)'
-  destructive-foreground: 'oklch(1 0 0)'
-  success: 'oklch(0.46 0.1 158)'
+  ring: '#874efe'
+  sidebar: '#f3f5f9'
+  sidebar-accent: '#e8f0ff'
+  destructive: '#b42336'
+  destructive-foreground: '#fff'
+  success: '#127046'
+  primary-ink: '#6230ce'
+  info: '#2563eb'
+  warning: '#91530a'
 typography:
   heading:
     fontSize: '30px'
@@ -71,6 +74,7 @@ rounded:
   radius-4xl: '41.6px'
   circle: '50%'
   inline-code: '4px'
+  tool-output: '6px'
 spacing:
   gap: '8px'
   block: '12px'
@@ -124,7 +128,7 @@ components:
     backgroundColor: '{colors.muted}'
     textColor: '{colors.foreground}'
     typography: '{typography.evidence}'
-    rounded: '{rounded.radius-sm}'
+    rounded: '{rounded.tool-output}'
     padding: '9px'
 ---
 
@@ -134,7 +138,7 @@ components:
 
 **Creative North Star: "Hala 本地工作台"**
 
-工作台使用 shadcn/ui Base UI Maia 组件、粉色主操作色和参考主题的浅深配色。左侧导航显示项目与会话，运行详情按需在右侧展开。首页把标题、输入框、工作区和快捷任务放在同一条左对齐的阅读列。进入会话后，记录独立滚动，后续输入固定在底部。
+工作台使用 shadcn/ui Base UI Maia 组件、紫色主操作色与蓝绿红黄状态色。左侧导航显示项目与会话，运行详情按需在右侧展开。首页把标题、输入框、工作区和快捷任务放在同一条左对齐的阅读列。进入会话后，记录独立滚动，后续输入固定在底部。
 
 Hala 果标由六块紫色果瓣构成，出现在顶栏与会话导航抽屉。界面使用线形图标和中性配色。
 
@@ -148,7 +152,7 @@ Hala 果标由六块紫色果瓣构成，出现在顶栏与会话导航抽屉。
 
 `background`、`sidebar`、`card` 和 `popover` 对应对话、导航、详情与浮层。正文与说明分别用 `foreground` 和 `muted-foreground`，次级表面及悬停使用 `muted` 或 `accent`。
 
-`primary` 标识主要操作，`ring` 提供键盘焦点。选中背景与 `accent-foreground` 配对。用户选用预设或自定义主题色时，主要按钮与焦点采用该选择。错误文字结合正文色与错误色，完成色和错误色也用于文件差异。
+`primary` 为 `#874efe`，用于浅色与深色主题的主要操作。链接使用对应主题的 `primary-ink`，键盘焦点使用 `ring`。蓝色表示信息和选中，绿色表示完成，红色表示错误，黄色用于待确认操作。图表色按紫、蓝、绿、红、黄排列。用户选用预设或自定义主题色时，主要按钮与焦点采用该选择。
 
 **The Theme Scope Rule.** 组件与浮层从所属 `ThemeScope` 获取浅色或深色变量，以及用户选定的主题色。
 
