@@ -1,10 +1,18 @@
 import { useLocale, type CopyKey } from './locale.js'
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { ArrowLeft, Check, ChevronDown, Cpu, Plus, Search, Settings, Terminal } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { ArrowLeft, Check, ChevronDown, Cpu, Gauge, Plus, Search, Settings, Terminal } from 'lucide-react'
 import { isModelId, type ReasoningEffort } from '@hala/protocol'
 import { Field, FieldGroup, FieldLabel } from './components/field.js'
 import { InputGroup, InputGroupAddon, InputGroupInput } from './components/input-group.js'
-import { Slider } from './components/slider.js'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from './components/select.js'
 import { Button, IconButton, Input, Popover } from './primitives.js'
 
 /** A model alias and the capabilities available to the composer. The host supplies the catalog. */
@@ -49,69 +57,57 @@ export function ModelPicker({
   const selected = models.find(({ id }) => id === value)
   const label = selected?.label ?? value ?? t('localMode')
   const efforts = selected?.reasoningEfforts
-  const effort = reasoningEffort && efforts?.includes(reasoningEffort) ? reasoningEffort : undefined
-  const effortLabel = effort ? t(effortLabels[effort]) : t('defaultEffort')
-  const showEffort = configured && efforts && efforts.length > 0 && onReasoningEffortChange
   return (
-    <Popover
-      label={t('modelAndReasoning')}
-      open={open}
-      onOpenChange={setOpen}
-      trigger={
-        <Button
-          className="ha-model-trigger"
-          variant="ghost"
-          aria-label={
-            showEffort
-              ? t('chooseModelCurrentEffort', { model: label, effort: effortLabel })
-              : t('chooseModelCurrent', { model: label })
-          }
-          title={value ?? label}
-        >
-          {value ? (
-            <Cpu data-icon="inline-start" aria-hidden="true" />
-          ) : (
-            <Terminal data-icon="inline-start" aria-hidden="true" />
-          )}
-          <span className="ha-model-label">{label}</span>
-          {showEffort && <span className="ha-model-effort">{effortLabel}</span>}
-          <ChevronDown data-icon="inline-end" aria-hidden="true" />
-        </Button>
-      }
-    >
-      {open && (
-        <ModelOptions
-          value={value}
-          models={models}
-          configured={configured}
-          reasoning={
-            showEffort ? (
-              <ReasoningSlider
-                key={value}
-                value={effort}
-                options={efforts}
-                onChange={onReasoningEffortChange}
-              />
-            ) : undefined
-          }
-          onConfigure={
-            onConfigure &&
-            (() => {
+    <div className="ha-model-controls">
+      <Popover
+        label={t('modelPickerTitle')}
+        open={open}
+        onOpenChange={setOpen}
+        trigger={
+          <Button
+            className="ha-model-trigger"
+            variant="ghost"
+            aria-label={t('chooseModelCurrent', { model: label })}
+            title={value ?? label}
+          >
+            {value ? (
+              <Cpu data-icon="inline-start" aria-hidden="true" />
+            ) : (
+              <Terminal data-icon="inline-start" aria-hidden="true" />
+            )}
+            <span className="ha-model-label">{label}</span>
+            <ChevronDown data-icon="inline-end" aria-hidden="true" />
+          </Button>
+        }
+      >
+        {open && (
+          <ModelOptions
+            value={value}
+            models={models}
+            configured={configured}
+            onConfigure={
+              onConfigure &&
+              (() => {
+                setOpen(false)
+                onConfigure()
+              })
+            }
+            onChange={(id) => {
               setOpen(false)
-              onConfigure()
-            })
-          }
-          onChange={(id) => {
-            onChange(id)
-            if (
-              !onReasoningEffortChange ||
-              !models.find((model) => model.id === id)?.reasoningEfforts?.length
-            )
-              setOpen(false)
-          }}
+              onChange(id)
+            }}
+          />
+        )}
+      </Popover>
+      {configured && efforts?.length && onReasoningEffortChange ? (
+        <ReasoningPicker
+          key={value}
+          value={reasoningEffort}
+          options={efforts}
+          onChange={onReasoningEffortChange}
         />
-      )}
-    </Popover>
+      ) : null}
+    </div>
   )
 }
 
@@ -125,7 +121,7 @@ const effortLabels: Record<ReasoningEffort, CopyKey> = {
   max: 'effortMax',
 }
 
-function ReasoningSlider({
+function ReasoningPicker({
   value,
   options,
   onChange,
@@ -135,55 +131,43 @@ function ReasoningSlider({
   onChange: (value?: ReasoningEffort) => void
 }) {
   const { t } = useLocale()
-  const steps = [undefined, ...options]
-  const current = steps.indexOf(value)
-  const labelFor = (index: number) => {
-    const effort = steps[index]
-    return effort ? t(effortLabels[effort]) : t('defaultEffort')
-  }
+  const items = [
+    { value: 'default' as const, label: t('defaultEffort') },
+    ...options.map((effort) => ({ value: effort, label: t(effortLabels[effort]) })),
+  ]
+  const selected = items.find((item) => item.value === value) ?? items[0]
   return (
-    <div className="ha-reasoning">
-      <div className="ha-reasoning-title">{t('reasoningEffort')}</div>
-      <Slider
-        value={current}
-        min={0}
-        max={steps.length - 1}
-        step={1}
-        thumbAlignment="center"
-        style={{ paddingInline: `${50 / steps.length}%` }}
-        getAriaLabel={() => t('reasoningEffort')}
-        getAriaValueText={(_, index) => labelFor(index)}
-        onValueChange={(index) => {
-          if (typeof index === 'number') onChange(steps[index])
-        }}
-      />
-      <div className="ha-reasoning-labels">
-        {steps.map((effort, index) => (
-          <Button
-            key={effort ?? 'default'}
-            className="ha-reasoning-label"
-            variant="ghost"
-            size="xs"
-            tabIndex={-1}
-            aria-pressed={current === index}
-            onClick={() => onChange(effort)}
-          >
-            {labelFor(index)}
-          </Button>
-        ))}
-      </div>
-    </div>
+    <Select
+      items={items}
+      modal={false}
+      value={selected.value}
+      onValueChange={(next) => {
+        if (next !== null) onChange(next === 'default' ? undefined : next)
+      }}
+    >
+      <SelectTrigger
+        className="ha-effort-trigger"
+        aria-label={t('chooseEffortCurrent', { effort: selected.label })}
+        title={t('reasoningEffort')}
+      >
+        <Gauge data-icon="inline-start" aria-hidden="true" />
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent className="ha-effort-menu" side="top">
+        <SelectGroup>
+          <SelectLabel>{t('reasoningEffort')}</SelectLabel>
+          {items.map(({ value, label }) => (
+            <SelectItem key={value} value={value}>
+              {label}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
   )
 }
 
-function ModelOptions({
-  value,
-  models,
-  configured,
-  onChange,
-  onConfigure,
-  reasoning,
-}: ModelPickerProps & { reasoning?: ReactNode }) {
+function ModelOptions({ value, models, configured, onChange, onConfigure }: ModelPickerProps) {
   const { t } = useLocale()
   const [search, setSearch] = useState('')
   const [searching, setSearching] = useState(false)
@@ -250,7 +234,7 @@ function ModelOptions({
         </InputGroup>
       ) : (
         <div className="ha-model-menu-head">
-          <span>{t('modelAndReasoning')}</span>
+          <span>{t('modelPickerTitle')}</span>
           {configured && (
             <IconButton
               ref={searchToggle}
@@ -269,7 +253,6 @@ function ModelOptions({
           )}
         </div>
       )}
-      {reasoning}
       {configured ? (
         <div className="ha-model-results">
           <ul ref={options} className="ha-model-options" aria-label={t('availableModels')}>
