@@ -2,23 +2,23 @@
 name: Hala
 description: 可逐步查看智能体工具调用的本地工作台
 colors:
-  background: '#f8fafc'
-  foreground: '#161b27'
+  background: '#fff'
+  foreground: '#171717'
   card: '#fff'
   popover: '#fff'
   primary: '#874efe'
   primary-foreground: '#fff'
   secondary: '#f5f0ff'
   secondary-foreground: '#6230ce'
-  muted: '#f0f2f6'
-  muted-foreground: '#526074'
+  muted: '#f5f5f5'
+  muted-foreground: '#5c5c5c'
   accent: '#f0e9ff'
   accent-foreground: '#5026aa'
-  border: '#dce2eb'
-  input: '#8792a3'
+  border: '#e5e5e5'
+  input: '#8f8f8f'
   input-fill: 'oklch(1 0 0)'
   ring: '#874efe'
-  sidebar: '#f3f5f9'
+  sidebar: '#fafafa'
   sidebar-accent: '#f0e9ff'
   destructive: '#b42336'
   destructive-foreground: '#fff'
@@ -149,7 +149,7 @@ Hala 果标由六块紫色果瓣构成，出现在顶栏与会话导航抽屉。
 
 ## Colors
 
-`background`、`sidebar`、`card` 和 `popover` 对应对话、导航、详情与浮层。正文与说明分别用 `foreground` 和 `muted-foreground`，次级表面及悬停使用 `muted` 或 `accent`。
+浅色主题的对话、详情和浮层使用白色，顶栏与导航使用近白色 `sidebar`。代码块等次级表面用中性浅灰 `muted`。正文与说明分别用 `foreground` 和 `muted-foreground`。
 
 `primary` 为 `#874efe`，用于浅色与深色主题的主要操作。选中和展开状态使用 `accent`，次级控件使用更轻的 `secondary`。链接使用对应主题的 `primary-ink`，键盘焦点使用 `ring`。绿色表示完成，红色表示错误，黄色用于待确认操作。图表色按紫、蓝、绿、红、黄排列。用户选用预设或自定义主题色时，主要按钮与焦点采用该选择。
 

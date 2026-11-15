@@ -78,8 +78,8 @@
 @layer theme {
   :root,
   [data-hala-theme='light'] {
-    --background: #f8fafc;
-    --foreground: #161b27;
+    --background: #fff;
+    --foreground: #171717;
     --card: #fff;
     --card-foreground: var(--foreground);
     --popover: #fff;
@@ -89,16 +89,16 @@
     --primary-ink: #6230ce;
     --secondary: #f5f0ff;
     --secondary-foreground: var(--primary-ink);
-    --muted: #f0f2f6;
-    --muted-foreground: #526074;
+    --muted: #f5f5f5;
+    --muted-foreground: #5c5c5c;
     --accent: #f0e9ff;
     --accent-foreground: #5026aa;
     --success: #127046;
     --destructive: #b42336;
     --destructive-foreground: #fff;
     --warning: #91530a;
-    --border: #dce2eb;
-    --input: #8792a3;
+    --border: #e5e5e5;
+    --input: #8f8f8f;
     --input-fill: oklch(1 0 0);
     --ring: var(--primary);
     --chart-1: var(--primary);
@@ -107,7 +107,7 @@
     --chart-4: var(--destructive);
     --chart-5: #ca8a04;
     --radius: 1rem;
-    --sidebar: #f3f5f9;
+    --sidebar: #fafafa;
     --sidebar-foreground: var(--foreground);
     --sidebar-primary: var(--primary);
     --sidebar-primary-foreground: var(--primary-foreground);

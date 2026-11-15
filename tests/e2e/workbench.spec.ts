@@ -476,14 +476,14 @@ test.concurrent('运行、回看、切换会话及刷新', async ({ page }) => {
   const navigation = page.getByRole('complementary', { name: '会话导航' })
   const history = navigation.getByRole('navigation', { name: '会话记录' })
   await expect(history).toBeVisible()
-  await expect(navigation.locator('.ha-nav')).toHaveCSS('background-color', 'rgb(243, 245, 249)')
-  await expect(page.getByRole('main')).toHaveCSS('background-color', 'rgb(248, 250, 252)')
+  await expect(navigation.locator('.ha-nav')).toHaveCSS('background-color', 'rgb(250, 250, 250)')
+  await expect(page.getByRole('main')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   await expect(
     page.locator('.ha-composer-workspace').getByRole('button', { name: /^选择工作区，当前/ }),
   ).toBeVisible()
   const composerFrame = page.locator('.ha-composer')
   await expect(composerFrame).toHaveCSS('background-color', 'oklch(1 0 0)')
-  await expect(composerFrame).toHaveCSS('border-top-color', 'rgb(135, 146, 163)')
+  await expect(composerFrame).toHaveCSS('border-top-color', 'rgb(143, 143, 143)')
   await expect(composerFrame).toHaveCSS('border-top-left-radius', '28.8px')
   await expect(page.getByRole('complementary', { name: '运行详情' })).toHaveCount(0)
   await page.getByRole('button', { name: '查看启动方式' }).click()
