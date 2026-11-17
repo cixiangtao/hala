@@ -477,6 +477,14 @@ test.concurrent('运行、回看、切换会话及刷新', async ({ page }) => {
   const history = navigation.getByRole('navigation', { name: '会话记录' })
   await expect(history).toBeVisible()
   await expect(navigation.locator('.ha-nav')).toHaveCSS('background-color', 'rgb(250, 250, 250)')
+  await expect(navigation.getByRole('button', { name: '新建会话', exact: true })).toHaveCSS(
+    'background-color',
+    'rgb(135, 78, 254)',
+  )
+  await expect(page.getByRole('button', { name: 'Chat', pressed: true })).toHaveCSS(
+    'background-color',
+    'rgb(240, 233, 255)',
+  )
   await expect(page.getByRole('main')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   await expect(
     page.locator('.ha-composer-workspace').getByRole('button', { name: /^选择工作区，当前/ }),
@@ -486,7 +494,10 @@ test.concurrent('运行、回看、切换会话及刷新', async ({ page }) => {
   await expect(composerFrame).toHaveCSS('border-top-color', 'rgb(143, 143, 143)')
   await expect(composerFrame).toHaveCSS('border-top-left-radius', '28.8px')
   await expect(page.getByRole('complementary', { name: '运行详情' })).toHaveCount(0)
-  await page.getByRole('button', { name: '查看启动方式' }).click()
+  const quickTask = page.getByRole('button', { name: '查看启动方式' })
+  await expect(quickTask).toHaveCSS('background-color', 'rgb(245, 240, 255)')
+  await expect(quickTask).toHaveCSS('color', 'rgb(98, 48, 206)')
+  await quickTask.click()
   await expect(page.locator('main').getByText('node index.mjs', { exact: true })).toBeVisible()
   await expect(workspacePicker).toHaveCount(0)
   await expect(
@@ -502,6 +513,10 @@ test.concurrent('运行、回看、切换会话及刷新', async ({ page }) => {
   await expect(inspect).toHaveAttribute('aria-expanded', 'true')
   await expect(inspect).toHaveCSS('background-color', 'rgb(240, 233, 255)')
   await expect(inspect.locator('strong')).toHaveCSS('color', 'rgb(80, 38, 170)')
+  await expect(details.getByRole('tab', { name: '执行轨迹', selected: true })).toHaveCSS(
+    'background-color',
+    'rgb(240, 233, 255)',
+  )
   await expect(details.getByText('返回最终回答')).toBeVisible()
   await details.getByRole('button', { name: /read_file/ }).click()
   await expect(details.getByText('# Field Notes', { exact: false })).toBeVisible()

@@ -695,8 +695,8 @@
 
   .ha-model-trigger:hover,
   .ha-model-trigger[aria-expanded='true'] {
-    background: var(--muted);
-    color: var(--foreground);
+    background: var(--accent);
+    color: var(--accent-foreground);
   }
 
   .ha-effort-trigger {
@@ -1446,12 +1446,10 @@
     text-align: left;
   }
 
-  .ha-tool-trigger:hover {
-    background: var(--muted);
-  }
-
+  .ha-tool-trigger:hover,
   .ha-tool-trigger[aria-expanded='true'] {
-    background: var(--muted);
+    background: var(--accent);
+    color: var(--accent-foreground);
   }
 
   .ha-tool-trigger code {

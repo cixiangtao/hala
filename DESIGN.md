@@ -80,8 +80,8 @@ spacing:
   card: '24px'
 components:
   button-outline:
-    backgroundColor: '{colors.input}'
-    textColor: '{colors.foreground}'
+    backgroundColor: '{colors.secondary}'
+    textColor: '{colors.secondary-foreground}'
     typography: '{typography.button}'
     rounded: '{rounded.radius-4xl}'
     height: '36px'
@@ -151,7 +151,7 @@ Hala 果标由六块紫色果瓣构成，出现在顶栏与会话导航抽屉。
 
 浅色主题的对话、详情和浮层使用白色，顶栏与导航使用近白色 `sidebar`。代码块等次级表面用中性浅灰 `muted`。正文与说明分别用 `foreground` 和 `muted-foreground`。
 
-`primary` 为 `#874efe`，用于浅色与深色主题的主要操作。选中和展开状态使用 `accent`，次级控件使用更轻的 `secondary`。链接使用对应主题的 `primary-ink`，键盘焦点使用 `ring`。绿色表示完成，红色表示错误，黄色用于待确认操作。图表色按紫、蓝、绿、红、黄排列。用户选用预设或自定义主题色时，主要按钮与焦点采用该选择。
+`primary` 为 `#874efe`，用于发送和新建会话等主要操作。描边按钮使用较浅的 `secondary` 和 `secondary-foreground`。悬停、选中和展开状态使用 `accent` 和 `accent-foreground`。链接使用对应主题的 `primary-ink`，键盘焦点使用 `ring`。绿色表示完成，红色表示错误，黄色用于待确认操作。图表色按紫、蓝、绿、红、黄排列。用户选用预设或自定义主题色时，主要按钮与焦点采用该选择。
 
 **The Theme Scope Rule.** 组件与浮层从所属 `ThemeScope` 获取浅色或深色变量，以及用户选定的主题色。
 

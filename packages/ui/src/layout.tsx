@@ -42,7 +42,7 @@ export function Navigation({
         <b>Hala</b>
       </div>
       <div className="ha-nav-body">
-        <Button className="ha-new" variant="outline" onClick={onNew}>
+        <Button className="ha-new" onClick={onNew}>
           <SquarePen data-icon="inline-start" />
           {mode === 'work' ? t('newWork') : t('newConversation')}
         </Button>
