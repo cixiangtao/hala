@@ -17,6 +17,7 @@ const root = fileURLToPath(new URL('../../../', import.meta.url))
 const data = resolve(root, process.env.HALA_DATA_DIR || '.data')
 const port = Number(process.env.PORT || 4392)
 const configuredWorkspace = process.env.HALA_WORKSPACE?.trim()
+const managedWorkspaceRoot = join(root, '.hala')
 await mkdir(data, { recursive: true, mode: 0o700 })
 const settings = await openModelSettings(join(data, '.model-settings.json'))
 const plugins = await openPluginSettings(join(data, 'plugins.json'), join(data, 'plugin-data'))
@@ -37,8 +38,9 @@ const runtime = await createRuntime({
   toolApprovals: true,
   computerAccess: await openComputerAccess(join(data, 'computer-access.json')),
   database: join(data, 'sessions.sqlite'),
-  directory: resolve(root, configuredWorkspace || 'examples/notes'),
-  managedWorkspaceRoot: configuredWorkspace ? undefined : join(root, '.hala'),
+  directory: configuredWorkspace ? resolve(root, configuredWorkspace) : managedWorkspaceRoot,
+  managedWorkspaceRoot: configuredWorkspace ? undefined : managedWorkspaceRoot,
+  legacyDefaultWorkspace: join(root, 'examples/notes'),
   plugins: {
     modelProvider: openAIPlugin(() => settings.active()),
     skillProvider: skillsPlugin(skills.catalog),

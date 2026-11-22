@@ -68,6 +68,8 @@ export interface RuntimeConfig {
   database: string
   /** When configured, the built-in session store creates dated directories for default chats and tasks. */
   managedWorkspaceRoot?: string
+  /** Retires a former built-in workspace from new-session choices while retaining historical bindings. */
+  legacyDefaultWorkspace?: string
   /** Suspend model-directed writes and external calls until the host's operator decides. */
   toolApprovals?: boolean
   computerAccess?: ComputerAccessStore
@@ -83,21 +85,26 @@ export interface RuntimeConfig {
 /** The web host consumes the same session and loop contracts in either profile. */
 export async function createRuntime(config: RuntimeConfig) {
   const plugins = config.plugins ?? {}
-  const directory = await realpath(config.directory).catch((error: unknown) => {
-    if (plugins.tools) return resolve(config.directory)
-    throw error
-  })
   const managedRoot =
     !plugins.sessions && config.managedWorkspaceRoot
       ? await openManagedWorkspaceRoot(config.managedWorkspaceRoot)
       : undefined
+  const directory = await realpath(config.directory).catch((error: unknown) => {
+    if (plugins.tools) return resolve(config.directory)
+    throw error
+  })
+  const { legacyDefaultWorkspace: legacyDirectory } = config
+  const legacyDefaultWorkspace = legacyDirectory
+    ? await realpath(legacyDirectory).catch(() => resolve(legacyDirectory))
+    : undefined
   const ctx = new Context()
   let selectModel: ModelProvider['current'] = () => undefined
   let toolProvider: ToolProvider | undefined
   let skillProvider: SkillProvider | undefined
   try {
     if (plugins.sessions) await ctx.use(plugins.sessions)
-    else await ctx.use(sqliteSessions, { path: config.database, directory, managedRoot })
+    else
+      await ctx.use(sqliteSessions, { path: config.database, directory, managedRoot, legacyDefaultWorkspace })
     if (plugins.tools) await ctx.use(plugins.tools)
     else await ctx.use(workspaceTools, directory)
     if (plugins.model) await ctx.use(plugins.model)

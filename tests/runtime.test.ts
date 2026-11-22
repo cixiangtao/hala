@@ -199,6 +199,69 @@ test('默认工作区不会沿符号链接写入根目录之外', async (context
   assert.deepEqual(await readdir(outside), [])
 })
 
+test('停用内置工作区后保留旧会话，也可以手动重新登记原目录', async (context) => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'hala-retired-workspace-')))
+  context.onTestFinished(() => rm(root, { recursive: true, force: true }))
+  const legacyDefaultWorkspace = join(root, 'notes')
+  const managedWorkspaceRoot = join(root, '.hala')
+  const manual = join(root, 'manual')
+  const database = join(root, 'sessions.sqlite')
+  const config: RuntimeConfig = {
+    ...base,
+    directory: managedWorkspaceRoot,
+    managedWorkspaceRoot,
+    legacyDefaultWorkspace,
+    database,
+  }
+  const fresh = await createRuntime({ ...config, database: ':memory:' })
+  try {
+    assert.deepEqual(
+      fresh.workspaces!.list().map(({ directory }) => directory),
+      [managedWorkspaceRoot],
+    )
+  } finally {
+    await fresh.close()
+  }
+
+  await mkdir(legacyDefaultWorkspace)
+  await mkdir(manual)
+  await writeFile(join(legacyDefaultWorkspace, 'README.md'), 'Example notes')
+  const original = await createRuntime({ ...base, directory: legacyDefaultWorkspace, database })
+  const session = original.createSession()
+  const oldWorkspace = original.sessions.get(session)?.workspace
+  await original.workspaces!.add(manual)
+  await original.close()
+
+  const db = new DatabaseSync(database)
+  try {
+    db.exec('ALTER TABLE workspaces DROP COLUMN listed')
+  } finally {
+    db.close()
+  }
+
+  const upgraded = await createRuntime(config)
+  try {
+    assert.deepEqual(
+      upgraded.workspaces!.list().map(({ directory }) => directory),
+      [managedWorkspaceRoot, manual],
+    )
+    assert.deepEqual(upgraded.sessions.get(session)?.workspace, oldWorkspace)
+    await upgraded.start(session, '查看启动方式', null).done
+    assert.equal(upgraded.sessions.get(session)?.runs[0]?.status, 'answer')
+    const restored = await upgraded.workspaces!.add(legacyDefaultWorkspace)
+    assert.deepEqual(restored, oldWorkspace)
+  } finally {
+    await upgraded.close()
+  }
+
+  const reopened = await createRuntime(config)
+  try {
+    assert.ok(reopened.workspaces!.list().some(({ directory }) => directory === legacyDefaultWorkspace))
+  } finally {
+    await reopened.close()
+  }
+})
+
 test('Chat 使用绑定的目录，服务重启和默认目录调整后继续使用原目录', async (context) => {
   const temp = await mkdtemp(join(tmpdir(), 'hala-workspaces-'))
   context.onTestFinished(() => rm(temp, { recursive: true, force: true }))

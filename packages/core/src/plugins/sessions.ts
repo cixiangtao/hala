@@ -24,7 +24,12 @@ export const sqliteSessions = {
   provide: ['sessions'],
   apply(
     ctx: Context,
-    { path, directory, managedRoot }: { path: string; directory: string; managedRoot?: string },
+    {
+      path,
+      directory,
+      managedRoot,
+      legacyDefaultWorkspace,
+    }: { path: string; directory: string; managedRoot?: string; legacyDefaultWorkspace?: string },
   ) {
     const db = new DatabaseSync(path)
     ctx.effect(() => () => db.close())
@@ -32,7 +37,8 @@ export const sqliteSessions = {
       PRAGMA journal_mode = WAL;
       PRAGMA busy_timeout = 3000;
       CREATE TABLE IF NOT EXISTS workspaces (
-        id TEXT PRIMARY KEY, directory TEXT NOT NULL UNIQUE, parent_id TEXT REFERENCES workspaces(id)
+        id TEXT PRIMARY KEY, directory TEXT NOT NULL UNIQUE, parent_id TEXT REFERENCES workspaces(id),
+        listed INTEGER NOT NULL DEFAULT 1
       );
       CREATE TABLE IF NOT EXISTS sessions (
         id TEXT PRIMARY KEY, mode TEXT NOT NULL DEFAULT 'chat', workspace_id TEXT REFERENCES workspaces(id)
@@ -60,13 +66,14 @@ export const sqliteSessions = {
         parentId: typeof row.parent_id === 'string' ? row.parent_id : undefined,
       }
     }
-    function register(directory: string, parentId?: string) {
+    function register(directory: string, parentId?: string, listed = true) {
       const row = db
         .prepare(`
-        INSERT INTO workspaces(id, directory, parent_id) VALUES (?, ?, ?)
-        ON CONFLICT(directory) DO UPDATE SET directory=excluded.directory RETURNING id, directory, parent_id
+        INSERT INTO workspaces(id, directory, parent_id, listed) VALUES (?, ?, ?, ?)
+        ON CONFLICT(directory) DO UPDATE SET listed=max(workspaces.listed, excluded.listed)
+        RETURNING id, directory, parent_id
       `)
-        .get(crypto.randomUUID(), directory, parentId ?? null)
+        .get(crypto.randomUUID(), directory, parentId ?? null, Number(listed))
       return workspaceFrom(row!)
     }
     let defaultWorkspace: Workspace
@@ -84,13 +91,17 @@ export const sqliteSessions = {
       }
       if (!sessionColumns.includes('workspace_id'))
         db.exec('ALTER TABLE sessions ADD COLUMN workspace_id TEXT REFERENCES workspaces(id)')
-      if (
-        !db
-          .prepare('PRAGMA table_info(workspaces)')
-          .all()
-          .some(({ name }) => name === 'parent_id')
-      )
+      const workspaceColumns = db
+        .prepare('PRAGMA table_info(workspaces)')
+        .all()
+        .map(({ name }) => name)
+      if (!workspaceColumns.includes('parent_id'))
         db.exec('ALTER TABLE workspaces ADD COLUMN parent_id TEXT REFERENCES workspaces(id)')
+      if (!workspaceColumns.includes('listed')) {
+        db.exec('ALTER TABLE workspaces ADD COLUMN listed INTEGER NOT NULL DEFAULT 1')
+        if (legacyDefaultWorkspace)
+          db.prepare('UPDATE workspaces SET listed=0 WHERE directory=?').run(legacyDefaultWorkspace)
+      }
       if (
         !db
           .prepare('PRAGMA table_info(runs)')
@@ -98,9 +109,16 @@ export const sqliteSessions = {
           .some(({ name }) => name === 'started_at')
       )
         db.exec('ALTER TABLE runs ADD COLUMN started_at INTEGER')
-      const legacyWorkspace = register(directory)
-      defaultWorkspace = managedRoot ? register(managedRoot) : legacyWorkspace
-      db.prepare('UPDATE sessions SET workspace_id=? WHERE workspace_id IS NULL').run(legacyWorkspace.id)
+      const configuredWorkspace = register(directory)
+      defaultWorkspace =
+        managedRoot && managedRoot !== directory ? register(managedRoot) : configuredWorkspace
+      if (db.prepare('SELECT 1 FROM sessions WHERE workspace_id IS NULL LIMIT 1').get()) {
+        const legacyWorkspace =
+          managedRoot && legacyDefaultWorkspace
+            ? register(legacyDefaultWorkspace, undefined, false)
+            : configuredWorkspace
+        db.prepare('UPDATE sessions SET workspace_id=? WHERE workspace_id IS NULL').run(legacyWorkspace.id)
+      }
       db.exec('COMMIT')
     } catch (error) {
       db.exec('ROLLBACK')
@@ -154,7 +172,7 @@ export const sqliteSessions = {
         add: register,
         list: () =>
           db
-            .prepare('SELECT id, directory, parent_id FROM workspaces ORDER BY directory')
+            .prepare('SELECT id, directory, parent_id FROM workspaces WHERE listed=1 ORDER BY directory')
             .all()
             .map(workspaceFrom),
         get: getWorkspace,
