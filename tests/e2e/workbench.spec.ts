@@ -835,13 +835,14 @@ test.concurrent('Work 文件写入等待一次性确认，刷新后可以处理�
   await expect(readFile(join(directory, 'cancelled.md'))).rejects.toMatchObject({ code: 'ENOENT' })
 })
 
-test.concurrent('长 Work 超过两段预算并在服务重启后继续同一轮交付', async ({ page, onTestFinished }) => {
+test.concurrent('长 Work 自动执行 21 步，服务重启后仍可继续同一轮', async ({ page, onTestFinished }) => {
   const directory = await mkdtemp(join(tmpdir(), 'hala-e2e-work-resume-'))
   const inFlight = new EventEmitter()
-  const taskId = crypto.randomUUID()
   const filenames = ['progress.md', 'report.md']
+  const progress = Array.from({ length: 19 }, (_, index) => `待核对条目 ${index + 1}`).join('\n')
   const modelSelections: [string | undefined, string | undefined][] = []
-  async function startHost(interrupt: boolean) {
+  let interrupt = false
+  async function startHost() {
     const runtime = await createRuntime({
       directory,
       database: join(directory, 'sessions.sqlite'),
@@ -878,7 +879,9 @@ test.concurrent('长 Work 超过两段预算并在服务重启后继续同一轮
                             id: `tool-${completed}`,
                             name: write ? 'create_document' : 'read_file',
                             args: JSON.stringify(
-                              write ? { path, content: `已完成第 ${completed + 1} 步` } : { path },
+                              write
+                                ? { path, content: completed === 0 ? progress : '已完成第 21 步' }
+                                : { path, start_line: completed, line_count: 1 },
                             ),
                           },
                         ],
@@ -906,58 +909,70 @@ test.concurrent('长 Work 超过两段预算并在服务重启后继续同一轮
       },
     }
   }
-  let host = await startHost(true)
+  let host = await startHost()
   onTestFinished(async () => {
     await host.close()
     await rm(directory, { recursive: true, force: true })
   })
-  const path = '/?mode=work&session=' + taskId
-  const initial = host.runtime.createWork({
-    taskId,
-    prompt: '执行 21 步并交付报告',
-    model: 'fixture-original',
-    reasoningEffort: 'high',
-  })
+  const path = (taskId: string) => '/?mode=work&session=' + taskId
+  const startWork = (taskId: string, workspaceId?: string) =>
+    host.runtime.createWork({
+      taskId,
+      workspaceId,
+      prompt: '执行 21 步并交付报告',
+      model: 'fixture-original',
+      reasoningEffort: 'high',
+    })
   const resume = page.getByRole('button', { name: '继续执行', exact: true })
-  const approve = page.getByRole('button', { name: '允许一次', exact: true })
-  const composer = page.getByRole('textbox', { name: '任务内容' })
-  const send = page.getByRole('button', { name: '发送任务', exact: true })
-  await page.goto(host.url + path)
-  await approve.click()
-  await initial.done
-  await expect(page.getByText('本段已达到模型请求上限，进度已保存。')).toBeVisible()
-  await composer.fill('下一轮草稿')
-  await expect(send).toBeDisabled()
-  const firstCursor = host.runtime.sessions.get(taskId)!.cursor
+  const confirmation = page.getByRole('region', { name: '需要确认' })
+  const approveWrite = async (file: string) => {
+    await expect(confirmation.getByText(file, { exact: true })).toBeVisible()
+    await confirmation.getByRole('button', { name: '允许一次', exact: true }).click()
+  }
+  const checkDelivery = async (taskId: string, runId: string, workspace: string) => {
+    await expect(page.getByText('21 步已完成。')).toBeVisible()
+    await expect(resume).toHaveCount(0)
+    expect(await readFile(join(workspace, filenames[1]), 'utf8')).toBe('已完成第 21 步')
+    const runs = host.runtime.sessions.get(taskId)?.runs ?? []
+    expect(runs.map(({ id, status }) => ({ id, status }))).toEqual([{ id: runId, status: 'answer' }])
+    const results = runs[0].events.filter((event) => event.kind === 'result')
+    expect(results.map(({ id }) => id)).toEqual(Array.from({ length: 21 }, (_, index) => `tool-${index}`))
+    expect(results.flatMap((event) => (event.change ? [event.change.path] : []))).toEqual(filenames)
+    return runs[0].events
+  }
+
+  const automaticTask = crypto.randomUUID()
+  const automatic = startWork(automaticTask)
+  await page.goto(host.url + path(automaticTask))
+  await approveWrite(filenames[0])
+  await approveWrite(filenames[1])
+  const automaticEvents = await checkDelivery(automaticTask, automatic.id, directory)
+  expect(automaticEvents.some(({ kind }) => kind === 'paused' || kind === 'resumed')).toBe(false)
+
+  const workspace = join(directory, 'restart')
+  await mkdir(workspace)
+  const registered = await host.runtime.workspaces!.add(workspace)
+  const taskId = crypto.randomUUID()
+  interrupt = true
   const reached = once(inFlight, 'reached')
-  await resume.click()
+  const initial = startWork(taskId, registered.id)
+  await page.goto(host.url + path(taskId))
+  await approveWrite(filenames[0])
   await reached
+  const firstCursor = host.runtime.sessions.get(taskId)!.cursor
   await host.close()
 
-  host = await startHost(false)
-  await page.goto(host.url + path)
+  interrupt = false
+  host = await startHost()
+  await page.goto(host.url + path(taskId))
   await expect(page.getByText('服务已重启，Work 可以从已保存的进度继续。')).toBeVisible()
   const route = `${host.url}/api/sessions/${taskId}/runs/${initial.id}`
   expect((await page.request.post(`${route}/resume`, { data: { cursor: firstCursor } })).status()).toBe(409)
   await resume.click()
-  await expect(page.getByText('本段已达到模型请求上限，进度已保存。')).toBeVisible()
-  expect(
-    host.runtime.sessions.get(taskId)?.runs[0]?.events.filter(({ kind }) => kind === 'result'),
-  ).toHaveLength(20)
-  await resume.click()
-  await approve.click()
-  await expect(page.getByText('21 步已完成。')).toBeVisible()
-  await expect(resume).toHaveCount(0)
-  await composer.fill('下一轮草稿')
-  await expect(send).toBeEnabled()
-  expect(await readFile(join(directory, filenames[1]), 'utf8')).toBe('已完成第 21 步')
-  const runs = host.runtime.sessions.get(taskId)?.runs ?? []
-  expect(runs.map(({ id, status }) => ({ id, status }))).toEqual([{ id: initial.id, status: 'answer' }])
-  const results = runs[0].events.filter((event) => event.kind === 'result')
-  expect(results.map(({ id }) => id)).toEqual(Array.from({ length: 21 }, (_, index) => `tool-${index}`))
-  expect(results.flatMap((event) => (event.change ? [event.change.path] : []))).toEqual(filenames)
+  await approveWrite(filenames[1])
+  await checkDelivery(taskId, initial.id, workspace)
   expect(modelSelections.filter(([name]) => name === 'fixture-original')).toEqual(
-    Array.from({ length: 4 }, () => ['fixture-original', 'high']),
+    Array.from({ length: 3 }, () => ['fixture-original', 'high']),
   )
 })
 

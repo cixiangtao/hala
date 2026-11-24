@@ -39,6 +39,7 @@ import { createWorkspaceTools, workspaceTools } from './plugins/tools.ts'
 import { createModelLoop, createScriptedLoop, scriptedLoop } from './plugins/loops.ts'
 import { createWorkLoop, workContinuation, workInstructions, workPrompt, workTools } from './plugins/work.ts'
 import { interruptedWork } from './plugins/work-checkpoint.ts'
+import { resolveWorkLimits, type WorkExecutionLimits } from './plugins/work-budget.ts'
 import { prepareContext } from './plugins/context.ts'
 import { createToolApprovals, type ComputerAccessStore } from './approvals.ts'
 import { openManagedWorkspaceRoot } from './plugins/managed-workspace.ts'
@@ -89,6 +90,8 @@ export interface RuntimeConfig {
   legacyDefaultWorkspace?: string
   /** Suspend model-directed writes and external calls until the host's operator decides. */
   toolApprovals?: boolean
+  /** Overrides the token and active time per segment of a resumable Work run. */
+  workLimits?: Partial<WorkExecutionLimits>
   computerAccess?: ComputerAccessStore
   /** Cordis services for the host. `toolProvider` contributes tools alongside the selected base tool service. */
   plugins?: Partial<
@@ -101,6 +104,7 @@ export interface RuntimeConfig {
 
 /** The web host consumes the same session and loop contracts in either profile. */
 export async function createRuntime(config: RuntimeConfig) {
+  const workLimits = resolveWorkLimits(config.workLimits)
   const plugins = config.plugins ?? {}
   const managedRoot =
     !plugins.sessions && config.managedWorkspaceRoot
@@ -148,6 +152,7 @@ export async function createRuntime(config: RuntimeConfig) {
 
   const sessions = service(ctx, 'sessions')
   const resumableWork = typeof sessions.transitionWork === 'function'
+  const limits = resumableWork ? workLimits : undefined
   function workStart(selection: ModelSelection) {
     if (resumableWork)
       return {
@@ -322,7 +327,7 @@ export async function createRuntime(config: RuntimeConfig) {
     if (id) {
       const bound = managedRoot ? workspaceFor(sessions.get(taskId)?.workspaceId) : workspace
       const loop = modelLoop(toolScope('work', bound, id), (tools) =>
-        createWorkLoop(executor, tools, { preparation: handoff, resumable: resumableWork }),
+        createWorkLoop(executor, tools, { preparation: handoff, limits }),
       )
       return launch(taskId, id, loop, prompt, [], resumableWork)
     }
@@ -413,7 +418,7 @@ export async function createRuntime(config: RuntimeConfig) {
         const loop = modelLoop(toolScope('work', workspace, id), (tools) =>
           createWorkLoop(selected, tools, {
             preparation: { kind: 'continue', instructions },
-            resumable: resumableWork,
+            limits,
           }),
         )
         return launch(session, id, loop, prompt, history, resumableWork)
@@ -476,7 +481,7 @@ export async function createRuntime(config: RuntimeConfig) {
           ? { kind: 'handoff' as const, source: source.slice(0, origin + 1), summarizer: model }
           : undefined
       const loop = modelLoop(toolScope('work', workspaceFor(snapshot.workspaceId), runId), (tools) =>
-        createWorkLoop(model, tools, { preparation, resumable: true, events: run.events }),
+        createWorkLoop(model, tools, { preparation, limits, events: run.events }),
       )
       if (!sessions.transitionWork?.(session, runId, cursor, 'resumed'))
         throw new SessionBusy({ code: 'WORK_NOT_PAUSED' })

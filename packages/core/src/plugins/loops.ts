@@ -1,4 +1,5 @@
 import type { Context } from 'cordis'
+import { isDeepStrictEqual } from 'node:util'
 import {
   LocalizedError,
   messageText,
@@ -19,12 +20,33 @@ import type {
 } from '../contracts.ts'
 import { contextOverflow, prepareContext } from './context.ts'
 import { matchesToolCall, type PendingTool, type workCheckpoint } from './work-checkpoint.ts'
+import type { WorkBudget } from './work-budget.ts'
 
-const requestsPerSegment = 8
+const maxChatRequests = 8
+const repeatedBatchLimit = 3
 
 interface ToolExecution {
   event: Extract<AgentEvent, { kind: 'result' }>
   images?: ToolImage[]
+}
+
+interface CompletedCall extends ToolExecution {
+  call: ToolRequest
+}
+
+function sameBatch(previous: CompletedCall[], current: CompletedCall[]) {
+  return (
+    previous.length === current.length &&
+    previous.every(({ call, event, images }, index) => {
+      const next = current[index]!
+      return (
+        matchesToolCall(call, next.call) &&
+        event.failed === next.event.failed &&
+        event.text === next.event.text &&
+        isDeepStrictEqual(images, next.images)
+      )
+    })
+  )
 }
 
 /** Keeps recent screenshots available for verification without growing the request on every capture. */
@@ -49,27 +71,29 @@ async function* execute(
   call: ToolRequest,
   signal: AbortSignal,
   authorize?: LoopInput['authorize'],
-  recordStart = false,
+  budget?: WorkBudget,
 ): AsyncGenerator<AgentEvent, ToolExecution> {
   try {
     if (authorize) {
       const target = tools.approval?.(call)
       if (target && !(await authorize(call, target))) throw new LocalizedError({ code: 'TOOL_DECLINED' })
     }
-    if (recordStart) yield { kind: 'tool-started', callId: call.id, text: '' }
+    if (budget) yield { kind: 'tool-started', callId: call.id, text: '' }
     signal.throwIfAborted()
     let change: WorkFileChange | undefined
     let images: ToolImage[] | undefined
-    const text = await tools.execute(
-      call,
-      signal,
-      (value) => (change = value),
-      (value) => (images = value),
-    )
+    const invoke = () =>
+      tools.execute(
+        call,
+        signal,
+        (value) => (change = value),
+        (value) => (images = value),
+      )
+    const text = await (budget ? budget.measure(invoke) : invoke())
     return { event: { kind: 'result', id: call.id, text, failed: false, change }, images }
   } catch (error) {
     signal.throwIfAborted()
-    if (recordStart && error instanceof ToolOutcomeUnknown) throw error
+    if (budget && error instanceof ToolOutcomeUnknown) throw error
     const detail =
       error instanceof LocalizedError && error.notice
         ? error.notice
@@ -86,17 +110,22 @@ export function createModelLoop(
   { service: model, name, reasoningEffort }: ModelSelection,
   tools: ToolService,
   {
-    resumable = false,
+    executionBudget,
     checkpoint,
-  }: { resumable?: boolean; checkpoint?: ReturnType<typeof workCheckpoint> } = {},
+  }: { executionBudget?: WorkBudget; checkpoint?: ReturnType<typeof workCheckpoint> } = {},
 ): LoopService {
   return {
     async *run({ prompt, history, signal, contextInstructions, authorize }) {
       const active: Message[] = [...(checkpoint?.messages ?? [])]
       const uncertain = [...(checkpoint?.uncertain ?? [])]
+      let lastBatch: CompletedCall[] | undefined
+      let consecutive = 0
       async function* runCalls(calls: PendingTool[]) {
+        const completed: CompletedCall[] = []
         for (const { call, started, declined } of calls) {
           signal.throwIfAborted()
+          const reason = executionBudget?.pauseReason()
+          if (reason) return reason
           const skip = started || uncertain.some((previous) => matchesToolCall(previous, call))
           let execution: ToolExecution
           if (skip || declined) {
@@ -105,18 +134,35 @@ export function createModelLoop(
             execution = {
               event: { kind: 'result', id: call.id, text: messageText(notice), notice, failed: true },
             }
-          } else execution = yield* execute(tools, call, signal, authorize, resumable)
+          } else execution = yield* execute(tools, call, signal, authorize, executionBudget)
           const { event, images } = execution
+          if (executionBudget) completed.push({ call, event, images })
           active.push({ role: 'tool', id: call.id, text: event.text, ...(images?.length && { images }) })
           if (images?.length) retainToolImages(active)
           yield event
         }
+        if (executionBudget) {
+          consecutive = lastBatch && sameBatch(lastBatch, completed) ? consecutive + 1 : 1
+          lastBatch = completed
+          if (consecutive >= repeatedBatchLimit) return { code: 'WORK_PAUSED_REPEATED_TOOLS' } as const
+        }
       }
-      if (checkpoint?.pending.length) yield* runCalls(checkpoint.pending)
+      if (checkpoint?.pending.length) {
+        const reason = yield* runCalls(checkpoint.pending)
+        if (reason) {
+          yield runNotice('paused', reason)
+          return
+        }
+      }
       const previousRequests = checkpoint?.requests ?? 0
-      for (let offset = 1; offset <= requestsPerSegment; offset++) {
+      for (let offset = 1; executionBudget || offset <= maxChatRequests; offset++) {
         const step = previousRequests + offset
         signal.throwIfAborted()
+        const reached = executionBudget?.pauseReason()
+        if (reached) {
+          yield runNotice('paused', reached)
+          return
+        }
         const { messages, budget } = prepareContext(
           model,
           { history, prompt, tools: tools.catalog, taskInstructions: contextInstructions },
@@ -140,14 +186,11 @@ export function createModelLoop(
         let usage: ModelUsage | undefined
         let decision
         try {
-          decision = await model.decide(
-            messages,
-            tools.catalog,
-            signal,
-            contextInstructions,
-            (value) => (usage = value),
-          )
+          const decide = () =>
+            model.decide(messages, tools.catalog, signal, contextInstructions, (value) => (usage = value))
+          decision = await (executionBudget ? executionBudget.measure(decide) : decide())
         } finally {
+          executionBudget?.addTokens(budget.estimatedInput, usage?.total, decision)
           if (usage) yield { kind: 'usage', text: '', phase: 'run', request: step, model: name, usage }
         }
         signal.throwIfAborted()
@@ -158,11 +201,13 @@ export function createModelLoop(
         const batch = { kind: 'request' as const, calls: decision.calls, text: decision.text }
         yield batch
         active.push({ role: 'request', calls: batch.calls, text: batch.text })
-        yield* runCalls(decision.calls.map((call) => ({ call, started: false })))
+        const reason = yield* runCalls(decision.calls.map((call) => ({ call, started: false })))
+        if (reason) {
+          yield runNotice('paused', reason)
+          return
+        }
       }
-      yield resumable
-        ? runNotice('paused', { code: 'WORK_PAUSED_LIMIT' })
-        : runNotice('error', { code: 'MODEL_REQUEST_LIMIT' })
+      yield runNotice('error', { code: 'MODEL_REQUEST_LIMIT' })
     },
   }
 }

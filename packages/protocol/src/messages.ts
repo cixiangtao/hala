@@ -180,6 +180,18 @@ const messages = {
     '本段已达到模型请求上限，进度已保存。',
     'This segment reached its model request limit. Progress is saved.',
   ],
+  WORK_PAUSED_TOKEN_BUDGET: [
+    '本段已用 {tokens} Token，达到 {limit} Token 的预算，进度已保存。',
+    'This segment used {tokens} tokens and reached its {limit}-token budget. Progress is saved.',
+  ],
+  WORK_PAUSED_TIME_BUDGET: [
+    '本段已达到运行时长上限，进度已保存。',
+    'This segment reached its active time limit. Progress is saved.',
+  ],
+  WORK_PAUSED_REPEATED_TOOLS: [
+    '连续三批工具调用和结果相同，进度已保存。请检查后再继续。',
+    'Three tool batches in a row had identical calls and results. Progress is saved. Review before resuming.',
+  ],
   WORK_PAUSED_MODEL: [
     '模型服务暂时不可用，进度已保存。服务恢复后可继续。',
     'The model service is temporarily unavailable. Progress is saved. Resume when the service is available.',

@@ -4,6 +4,7 @@ import { appendFile, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
+import { setTimeout } from 'node:timers/promises'
 import { expect, test } from 'vitest'
 import { createRuntime, SessionBusy, type ModelService, type ToolProvider } from '@hala/core'
 
@@ -158,4 +159,93 @@ test('Work 的临时模型错误保留暂停状态，结束后才可发起下一
   expect(runtime.endPausedWork(taskId, run.id, snapshot.cursor)).toBe(true)
   await runtime.start(taskId, '新的要求').done
   expect(runtime.sessions.get(taskId)?.runs.map(({ status }) => status)).toEqual(['cancelled', 'answer'])
+})
+
+test.each(['token', 'time'] as const)(
+  'Work 达到 %s 预算时保存待执行的调用，续跑只执行一次',
+  async (limit) => {
+    const calls: string[] = []
+    const tool = { name: 'record_budgeted_action', description: 'Record a fixture action', parameters: {} }
+    const model: ModelService = {
+      async decide(messages, _tools, _signal, _instructions, reportUsage) {
+        if (messages.at(-1)?.role === 'tool') return { kind: 'answer', text: '已交付。' }
+        if (limit === 'time') await setTimeout(40)
+        reportUsage?.({ input: 40, output: 20, total: 60 })
+        return { kind: 'tools', text: '', calls: [{ id: 'write-once', name: tool.name, args: '{}' }] }
+      },
+    }
+    const provider: ToolProvider = {
+      forScope: () => [
+        {
+          catalog: [tool],
+          async execute(call) {
+            calls.push(call.id)
+            return 'saved'
+          },
+        },
+      ],
+    }
+    const runtime = await createRuntime({
+      directory: tmpdir(),
+      database: ':memory:',
+      profile: 'model',
+      workLimits: limit === 'token' ? { maxTokens: 50 } : { maxActiveMs: 10 },
+      plugins: {
+        model: { provide: ['model'], apply: (ctx) => ctx.provide('model', model) },
+        toolProvider: { provide: ['toolProvider'], apply: (ctx) => ctx.provide('toolProvider', provider) },
+      },
+    })
+    try {
+      const taskId = crypto.randomUUID()
+      const run = runtime.createWork({ taskId, prompt: '记录一次操作' })
+      await run.done
+      const snapshot = runtime.sessions.get(taskId)!
+      expect(snapshot.runs[0].status).toBe('paused')
+      expect(snapshot.runs[0].events.at(-1)?.notice?.code).toBe(
+        limit === 'token' ? 'WORK_PAUSED_TOKEN_BUDGET' : 'WORK_PAUSED_TIME_BUDGET',
+      )
+      expect(calls).toEqual([])
+      await runtime.resumeWork(taskId, run.id, snapshot.cursor).done
+      expect(runtime.sessions.get(taskId)?.runs[0].status).toBe('answer')
+      expect(calls).toEqual(['write-once'])
+    } finally {
+      await runtime.close()
+    }
+  },
+)
+
+test('Work 在相同参数和结果的工具批次连续重复时暂停', async ({ onTestFinished }) => {
+  const directory = await mkdtemp(join(tmpdir(), 'hala-work-repeated-'))
+  const model: ModelService = {
+    async decide(messages) {
+      const attempts = messages.filter((message) => message.role === 'tool').length
+      return {
+        kind: 'tools',
+        text: '',
+        calls: [
+          {
+            id: `read-${attempts}`,
+            name: 'list_files',
+            args: attempts % 2 ? '{ "path": "." }' : '{"path":"."}',
+          },
+        ],
+      }
+    },
+  }
+  const runtime = await createRuntime({
+    directory,
+    database: ':memory:',
+    profile: 'model',
+    plugins: { model: { provide: ['model'], apply: (ctx) => ctx.provide('model', model) } },
+  })
+  onTestFinished(async () => {
+    await runtime.close()
+    await rm(directory, { recursive: true, force: true })
+  })
+  const taskId = crypto.randomUUID()
+  await runtime.createWork({ taskId, prompt: '检查目录' }).done
+  const run = runtime.sessions.get(taskId)!.runs[0]
+  expect(run.status).toBe('paused')
+  expect(run.events.at(-1)?.notice?.code).toBe('WORK_PAUSED_REPEATED_TOOLS')
+  expect(run.events.filter(({ kind }) => kind === 'result')).toHaveLength(3)
 })

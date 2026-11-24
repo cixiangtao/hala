@@ -5,6 +5,7 @@ import { runNotice, transcript } from '../contracts.ts'
 import { contextOverflow, prepareContext } from './context.ts'
 import { createModelLoop } from './loops.ts'
 import { workCheckpoint } from './work-checkpoint.ts'
+import { createWorkBudget, type WorkExecutionLimits } from './work-budget.ts'
 import { createDocument, editFile, editTextFile, writeDocument } from './documents.ts'
 
 const documentTools = [
@@ -118,7 +119,7 @@ type WorkPreparation =
 
 interface WorkLoopOptions {
   preparation?: WorkPreparation
-  resumable?: boolean
+  limits?: WorkExecutionLimits
   events?: readonly AgentEvent[]
 }
 
@@ -126,11 +127,13 @@ interface WorkLoopOptions {
 export function createWorkLoop(
   executor: ModelSelection,
   tools: ToolService,
-  { preparation, resumable = false, events = [] }: WorkLoopOptions = {},
+  { preparation, limits, events = [] }: WorkLoopOptions = {},
 ): LoopService {
-  const loop = createModelLoop(executor, tools, { resumable, checkpoint: workCheckpoint(events) })
+  const checkpoint = workCheckpoint(events)
   return {
     async *run(input) {
+      const executionBudget = limits && createWorkBudget(limits)
+      const loop = createModelLoop(executor, tools, { executionBudget, checkpoint })
       const savedBrief = events.find((event) => event.kind === 'brief')
       let text = savedBrief?.text ?? input.prompt
       if (!savedBrief && preparation?.kind === 'handoff') {
@@ -150,8 +153,11 @@ export function createWorkLoop(
         let usage: ModelUsage | undefined
         let brief
         try {
-          brief = await service.decide(messages, [], input.signal, undefined, (value) => (usage = value))
+          const decide = () =>
+            service.decide(messages, [], input.signal, undefined, (value) => (usage = value))
+          brief = await (executionBudget ? executionBudget.measure(decide) : decide())
         } finally {
+          executionBudget?.addTokens(budget.estimatedInput, usage?.total, brief)
           if (usage) yield { kind: 'usage', text: '', phase: 'handoff', request: 1, model: name, usage }
         }
         if (brief.kind !== 'answer' || !brief.text.trim())
