@@ -22,14 +22,16 @@ const instructions =
 // Use Responses for tool calling with the current GPT-6 and GPT-5.6 Luna presets.
 const responsesFamily = /^(?:ft:)?gpt-(?:6|5\.6-luna)(?:[.:-]|$)/
 
-function clientFor(apiKey: string, timeout: number, transport?: Transport) {
+const generationRetries = 2
+
+function clientFor(apiKey: string, timeout: number, transport?: Transport, maxRetries = 0) {
   return new OpenAI({
     apiKey,
     baseURL: 'https://api.openai.com/v1',
     organization: null,
     project: null,
     timeout,
-    maxRetries: 0,
+    maxRetries,
     logLevel: 'off',
     fetch: transport?.fetch,
   })
@@ -132,7 +134,7 @@ export function openAIPlugin(read: () => OpenAIConfig | undefined, transport?: T
           }
           const model = requested ?? config?.defaultModel
           if (!config || !model) return
-          client ??= clientFor(config.apiKey, 60000, transport)
+          client ??= clientFor(config.apiKey, 60000, transport, generationRetries)
           const reasoningEffort = options?.reasoningEffort
           const service = responsesFamily.test(model)
             ? responsesModel(client, model, instructions, reasoningEffort)

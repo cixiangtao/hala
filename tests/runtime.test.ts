@@ -684,6 +684,56 @@ test('网页选择每轮的 OpenAI 模型，当前工具批次使用同一模型
   assert.equal(runtime.profile, 'scripted')
 })
 
+test('Work 的 OpenAI 请求遇到临时限流可以重试，不会再次执行已完成的工具', async (context) => {
+  const outputs: string[][] = []
+  const runtime = await createRuntime({
+    ...base,
+    plugins: {
+      modelProvider: openAIPlugin(() => ({ apiKey: 'fixture-key' }), {
+        async fetch(input, init) {
+          const { input: messages } = (await new Request(input, init).json()) as {
+            input: { type?: string; call_id?: string }[]
+          }
+          outputs.push(
+            messages.flatMap(({ type, call_id }) => (type === 'function_call_output' ? [call_id!] : [])),
+          )
+          if (outputs.length === 1)
+            return Response.json({
+              status: 'completed',
+              output: [
+                {
+                  type: 'function_call',
+                  call_id: 'read-once',
+                  name: 'read_file',
+                  arguments: '{"path":"README.md"}',
+                },
+              ],
+            })
+          if (outputs.length === 2)
+            return Response.json(
+              { error: { message: 'Temporary rate limit' } },
+              {
+                status: 429,
+                headers: { 'retry-after': '0' },
+              },
+            )
+          return Response.json({
+            status: 'completed',
+            output: [{ type: 'message', content: [{ type: 'output_text', text: '读取完成。' }] }],
+          })
+        },
+      }),
+    },
+  })
+  context.onTestFinished(() => runtime.close())
+  const taskId = crypto.randomUUID()
+  await runtime.createWork({ taskId, prompt: '读 README', model: 'gpt-6.2' }).done
+  const run = runtime.sessions.get(taskId)?.runs[0]
+  assert.deepEqual(outputs, [[], ['read-once'], ['read-once']])
+  assert.equal(run?.status, 'answer')
+  assert.equal(run.events.filter(({ kind }) => kind === 'result').length, 1)
+})
+
 test('GPT-6.2 通过 Responses 保持本轮强度、工具结果及加密推理上下文', { timeout: 8000 }, async (context) => {
   const reasoning = {
     type: 'reasoning',
