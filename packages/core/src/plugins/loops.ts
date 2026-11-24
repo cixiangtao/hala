@@ -6,7 +6,7 @@ import {
   type ModelUsage,
   type WorkFileChange,
 } from '@hala/protocol'
-import { runNotice, service, toolImageLimits } from '../contracts.ts'
+import { runNotice, service, ToolOutcomeUnknown, toolImageLimits } from '../contracts.ts'
 import type {
   AgentEvent,
   LoopService,
@@ -18,6 +18,9 @@ import type {
   ToolService,
 } from '../contracts.ts'
 import { contextOverflow, prepareContext } from './context.ts'
+import { matchesToolCall, type PendingTool, type workCheckpoint } from './work-checkpoint.ts'
+
+const requestsPerSegment = 8
 
 interface ToolExecution {
   event: Extract<AgentEvent, { kind: 'result' }>
@@ -41,17 +44,19 @@ function retainToolImages(messages: Message[]) {
   }
 }
 
-async function execute(
+async function* execute(
   tools: ToolService,
   call: ToolRequest,
   signal: AbortSignal,
   authorize?: LoopInput['authorize'],
-): Promise<ToolExecution> {
+  recordStart = false,
+): AsyncGenerator<AgentEvent, ToolExecution> {
   try {
     if (authorize) {
       const target = tools.approval?.(call)
       if (target && !(await authorize(call, target))) throw new LocalizedError({ code: 'TOOL_DECLINED' })
     }
+    if (recordStart) yield { kind: 'tool-started', callId: call.id, text: '' }
     signal.throwIfAborted()
     let change: WorkFileChange | undefined
     let images: ToolImage[] | undefined
@@ -64,6 +69,7 @@ async function execute(
     return { event: { kind: 'result', id: call.id, text, failed: false, change }, images }
   } catch (error) {
     signal.throwIfAborted()
+    if (recordStart && error instanceof ToolOutcomeUnknown) throw error
     const detail =
       error instanceof LocalizedError && error.notice
         ? error.notice
@@ -79,11 +85,37 @@ async function execute(
 export function createModelLoop(
   { service: model, name, reasoningEffort }: ModelSelection,
   tools: ToolService,
+  {
+    resumable = false,
+    checkpoint,
+  }: { resumable?: boolean; checkpoint?: ReturnType<typeof workCheckpoint> } = {},
 ): LoopService {
   return {
     async *run({ prompt, history, signal, contextInstructions, authorize }) {
-      const active: Message[] = []
-      for (let step = 1; step <= 8; step++) {
+      const active: Message[] = [...(checkpoint?.messages ?? [])]
+      const uncertain = [...(checkpoint?.uncertain ?? [])]
+      async function* runCalls(calls: PendingTool[]) {
+        for (const { call, started, declined } of calls) {
+          signal.throwIfAborted()
+          const skip = started || uncertain.some((previous) => matchesToolCall(previous, call))
+          let execution: ToolExecution
+          if (skip || declined) {
+            if (started) uncertain.push(call)
+            const notice: MessageReference = { code: skip ? 'TOOL_OUTCOME_UNKNOWN' : 'TOOL_DECLINED' }
+            execution = {
+              event: { kind: 'result', id: call.id, text: messageText(notice), notice, failed: true },
+            }
+          } else execution = yield* execute(tools, call, signal, authorize, resumable)
+          const { event, images } = execution
+          active.push({ role: 'tool', id: call.id, text: event.text, ...(images?.length && { images }) })
+          if (images?.length) retainToolImages(active)
+          yield event
+        }
+      }
+      if (checkpoint?.pending.length) yield* runCalls(checkpoint.pending)
+      const previousRequests = checkpoint?.requests ?? 0
+      for (let offset = 1; offset <= requestsPerSegment; offset++) {
+        const step = previousRequests + offset
         signal.throwIfAborted()
         const { messages, budget } = prepareContext(
           model,
@@ -126,15 +158,11 @@ export function createModelLoop(
         const batch = { kind: 'request' as const, calls: decision.calls, text: decision.text }
         yield batch
         active.push({ role: 'request', calls: batch.calls, text: batch.text })
-        for (const call of decision.calls) {
-          signal.throwIfAborted()
-          const { event, images } = await execute(tools, call, signal, authorize)
-          active.push({ role: 'tool', id: call.id, text: event.text, ...(images?.length && { images }) })
-          if (images?.length) retainToolImages(active)
-          yield event
-        }
+        yield* runCalls(decision.calls.map((call) => ({ call, started: false })))
       }
-      yield runNotice('error', { code: 'MODEL_REQUEST_LIMIT' })
+      yield resumable
+        ? runNotice('paused', { code: 'WORK_PAUSED_LIMIT' })
+        : runNotice('error', { code: 'MODEL_REQUEST_LIMIT' })
     },
   }
 }
@@ -152,7 +180,7 @@ export function createScriptedLoop(tools: ToolService): LoopService {
         }
         yield runNotice('step', { code: 'SEARCH_WORKSPACE' })
         yield { kind: 'request', calls: [call], text: '' }
-        const { event: result } = await execute(tools, call, signal)
+        const { event: result } = yield* execute(tools, call, signal)
         yield result
         yield { kind: result.failed ? 'error' : 'answer', text: result.text, notice: result.notice }
         return
@@ -178,7 +206,7 @@ export function createScriptedLoop(tools: ToolService): LoopService {
         })
         const call = { id: crypto.randomUUID(), name: item.name, args: JSON.stringify({ path: item.path }) }
         yield { kind: 'request', calls: [call], text: '' }
-        const { event: result } = await execute(tools, call, signal)
+        const { event: result } = yield* execute(tools, call, signal)
         yield result
         if (result.failed) {
           yield { kind: 'error', text: result.text, notice: result.notice }

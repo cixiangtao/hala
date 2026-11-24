@@ -1,7 +1,7 @@
 import { realpath, stat } from 'node:fs/promises'
 import { basename, isAbsolute, resolve } from 'node:path'
 import { Context, type Component } from 'cordis'
-import { LocalizedError } from '@hala/protocol'
+import { LocalizedError, runStatusForEvent } from '@hala/protocol'
 import type {
   ContextPreviewRequest,
   ComputerAccess,
@@ -21,11 +21,13 @@ import {
   transcript,
   ModelUnavailable,
   SessionBusy,
+  ToolOutcomeUnknown,
   WorkspaceError,
   type AgentEvent,
   type LoopInput,
   type LoopService,
   type ModelProvider,
+  type ModelSelection,
   type Profile,
   type SkillProvider,
   type ToolProvider,
@@ -36,11 +38,26 @@ import { sqliteSessions } from './plugins/sessions.ts'
 import { createWorkspaceTools, workspaceTools } from './plugins/tools.ts'
 import { createModelLoop, createScriptedLoop, scriptedLoop } from './plugins/loops.ts'
 import { createWorkLoop, workContinuation, workInstructions, workPrompt, workTools } from './plugins/work.ts'
+import { interruptedWork } from './plugins/work-checkpoint.ts'
 import { prepareContext } from './plugins/context.ts'
 import { createToolApprovals, type ComputerAccessStore } from './approvals.ts'
 import { openManagedWorkspaceRoot } from './plugins/managed-workspace.ts'
 
 const isWork = (session: Session) => session.mode === 'work' || Boolean(session.work)
+const serviceShutdown = Symbol('Hala service shutdown')
+
+function temporaryModelError(error: unknown) {
+  if (!(error instanceof Error) || !('status' in error)) return false
+  if ('code' in error && (error.code === 'insufficient_quota' || error.code === 'billing_hard_limit_reached'))
+    return false
+  const { status } = error
+  return (
+    status === undefined ||
+    status === 408 ||
+    status === 429 ||
+    (typeof status === 'number' && status >= 500 && status < 600)
+  )
+}
 
 /** Assigns each advertised tool to the first service that provides it. */
 function combineTools(base: ToolService, contributions: readonly ToolService[]): ToolService {
@@ -130,6 +147,16 @@ export async function createRuntime(config: RuntimeConfig) {
   }
 
   const sessions = service(ctx, 'sessions')
+  const resumableWork = typeof sessions.transitionWork === 'function'
+  function workStart(selection: ModelSelection) {
+    if (resumableWork)
+      return {
+        kind: 'work-start' as const,
+        text: '',
+        model: selection.name,
+        reasoningEffort: selection.reasoningEffort,
+      }
+  }
   const approvals = config.toolApprovals ? createToolApprovals(sessions, config.computerAccess) : undefined
   const defaultLoop = service(ctx, 'loop')
   const defaultProfile = plugins.loop ? config.profile : 'scripted'
@@ -186,18 +213,34 @@ export async function createRuntime(config: RuntimeConfig) {
   const jobs = new Map<string, { controller: AbortController; done: Promise<void> }>()
   const describe = ({ catalog }: ToolService) =>
     catalog.map(({ name, description, descriptionMessage }) => ({ name, description, descriptionMessage }))
-  async function drive(id: string, loop: LoopService, input: LoopInput) {
+  async function drive(
+    sessionId: string,
+    id: string,
+    loop: LoopService,
+    input: LoopInput,
+    resumable: boolean,
+  ) {
     try {
       for await (const event of loop.run(input)) {
         // A tool may already have written a document when a cancellation arrives.
         if (event.kind !== 'result' && event.kind !== 'usage') input.signal.throwIfAborted()
         sessions.append(id, event)
-        if (['answer', 'error', 'cancelled'].includes(event.kind)) return
+        const status = runStatusForEvent(event.kind)
+        if (status && status !== 'running') return
       }
       throw new LocalizedError({ code: 'RUN_NO_TERMINAL_EVENT' })
     } catch (error) {
       let event: AgentEvent
-      if (input.signal.aborted) event = runNotice('cancelled', { code: 'RUN_CANCELLED' })
+      if (
+        resumable &&
+        (input.signal.reason === serviceShutdown ||
+          (!input.signal.aborted && error instanceof ToolOutcomeUnknown))
+      ) {
+        const events = sessions.get(sessionId)?.runs.find((run) => run.id === id)?.events ?? []
+        event = interruptedWork(events)
+      } else if (input.signal.aborted) event = runNotice('cancelled', { code: 'RUN_CANCELLED' })
+      else if (resumable && temporaryModelError(error))
+        event = runNotice('paused', { code: 'WORK_PAUSED_MODEL' })
       else if (error instanceof Error && 'status' in error)
         event = runNotice('error', {
           code: 'MODEL_REQUEST_FAILED',
@@ -216,15 +259,24 @@ export async function createRuntime(config: RuntimeConfig) {
     loop: LoopService,
     prompt: string,
     history: LoopInput['history'],
+    resumable = false,
   ) {
     const controller = new AbortController()
-    const done = drive(id, loop, {
-      prompt,
-      history,
-      signal: controller.signal,
-      authorize:
-        approvals && ((call, target) => approvals.request(sessionId, id, call, target, controller.signal)),
-    }).finally(() => jobs.delete(id))
+    const done = drive(
+      sessionId,
+      id,
+      loop,
+      {
+        prompt,
+        history,
+        signal: controller.signal,
+        authorize:
+          approvals && ((call, target) => approvals.request(sessionId, id, call, target, controller.signal)),
+      },
+      resumable,
+    ).finally(() => {
+      if (jobs.get(id)?.controller === controller) jobs.delete(id)
+    })
     jobs.set(id, { controller, done })
     return { id, done }
   }
@@ -266,13 +318,13 @@ export async function createRuntime(config: RuntimeConfig) {
     if (!executor || (origin && !summarizer)) throw new ModelUnavailable({ code: 'WORK_MODEL_REQUIRED' })
     const handoff =
       origin && summarizer ? { kind: 'handoff' as const, source: origin.runs, summarizer } : undefined
-    const id = sessions.beginWork(taskId, prompt, origin?.source, workspace?.id)
+    const id = sessions.beginWork(taskId, prompt, origin?.source, workspace?.id, workStart(executor))
     if (id) {
       const bound = managedRoot ? workspaceFor(sessions.get(taskId)?.workspaceId) : workspace
       const loop = modelLoop(toolScope('work', bound, id), (tools) =>
-        createWorkLoop(executor, tools, handoff),
+        createWorkLoop(executor, tools, { preparation: handoff, resumable: resumableWork }),
       )
-      return launch(taskId, id, loop, prompt, [])
+      return launch(taskId, id, loop, prompt, [], resumableWork)
     }
     const concurrent = existingWork(taskId, prompt, workspace?.id, origin?.source)
     if (concurrent) return concurrent
@@ -357,11 +409,14 @@ export async function createRuntime(config: RuntimeConfig) {
       if (isWork(snapshot)) {
         if (!selected) throw new ModelUnavailable({ code: 'WORK_MODEL_REQUIRED' })
         const { history, instructions } = workContinuation(snapshot.runs)
-        const id = sessions.begin(session, 'model', prompt)
+        const id = sessions.begin(session, 'model', prompt, workStart(selected))
         const loop = modelLoop(toolScope('work', workspace, id), (tools) =>
-          createWorkLoop(selected, tools, { kind: 'continue', instructions }),
+          createWorkLoop(selected, tools, {
+            preparation: { kind: 'continue', instructions },
+            resumable: resumableWork,
+          }),
         )
-        return launch(session, id, loop, prompt, history)
+        return launch(session, id, loop, prompt, history, resumableWork)
       }
       if (!selected && (model || options?.reasoningEffort))
         throw new ModelUnavailable({ code: 'MODEL_UNAVAILABLE' })
@@ -393,6 +448,44 @@ export async function createRuntime(config: RuntimeConfig) {
     createWork(request: DirectWorkRequest) {
       return launchWork(request)
     },
+    /** Resumes the same Work run using the saved model settings and tool evidence. */
+    resumeWork(session: string, runId: string, cursor: number) {
+      const snapshot = sessions.get(session)
+      const run = snapshot?.runs.at(-1)
+      if (
+        !snapshot ||
+        !isWork(snapshot) ||
+        run?.id !== runId ||
+        run.status !== 'paused' ||
+        snapshot.cursor !== cursor
+      )
+        throw new SessionBusy({ code: 'WORK_NOT_PAUSED' })
+      const previous = snapshot.runs.slice(0, -1)
+      const settings = run.events.find((event) => event.kind === 'work-start')
+      const model = selectModel(settings?.model, { reasoningEffort: settings?.reasoningEffort })
+      if (!model) throw new ModelUnavailable({ code: 'WORK_MODEL_REQUIRED' })
+      const context = previous.length ? workContinuation(previous) : undefined
+      const sourceId =
+        !previous.length && !run.events.some((event) => event.kind === 'brief') && snapshot.work
+      const source = sourceId ? sessions.get(sourceId.sessionId)?.runs : undefined
+      const origin = source && sourceId ? source.findIndex(({ id }) => id === sourceId.runId) : -1
+      if (sourceId && origin < 0) throw new SessionBusy({ code: 'WORK_SOURCE_REQUIRED' })
+      const preparation = context
+        ? { kind: 'continue' as const, instructions: context.instructions }
+        : source && origin >= 0
+          ? { kind: 'handoff' as const, source: source.slice(0, origin + 1), summarizer: model }
+          : undefined
+      const loop = modelLoop(toolScope('work', workspaceFor(snapshot.workspaceId), runId), (tools) =>
+        createWorkLoop(model, tools, { preparation, resumable: true, events: run.events }),
+      )
+      if (!sessions.transitionWork?.(session, runId, cursor, 'resumed'))
+        throw new SessionBusy({ code: 'WORK_NOT_PAUSED' })
+      return launch(session, runId, loop, run.prompt, context?.history ?? [], true)
+    },
+    /** Ends a paused Work run without dispatching any remaining tools. */
+    endPausedWork(session: string, run: string, cursor: number) {
+      return sessions.transitionWork?.(session, run, cursor, 'cancelled') ?? false
+    },
     cancel(run: string) {
       const job = jobs.get(run)
       job?.controller.abort()
@@ -412,7 +505,7 @@ export async function createRuntime(config: RuntimeConfig) {
     },
     async close() {
       const active = [...jobs.values()]
-      for (const job of active) job.controller.abort()
+      for (const job of active) job.controller.abort(serviceShutdown)
       await Promise.allSettled(active.map((job) => job.done))
       await ctx.fiber.dispose()
     },

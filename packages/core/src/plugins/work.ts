@@ -1,9 +1,10 @@
 import { realpath } from 'node:fs/promises'
 import { LocalizedError, workArtifacts, workBrief, type ModelUsage } from '@hala/protocol'
-import type { LoopService, ModelSelection, Run, ToolService } from '../contracts.ts'
+import type { AgentEvent, LoopService, ModelSelection, Run, ToolService } from '../contracts.ts'
 import { runNotice, transcript } from '../contracts.ts'
 import { contextOverflow, prepareContext } from './context.ts'
 import { createModelLoop } from './loops.ts'
+import { workCheckpoint } from './work-checkpoint.ts'
 import { createDocument, editFile, editTextFile, writeDocument } from './documents.ts'
 
 const documentTools = [
@@ -115,17 +116,24 @@ type WorkPreparation =
   | { kind: 'handoff'; source: Run[]; summarizer: ModelSelection }
   | { kind: 'continue'; instructions: string }
 
+interface WorkLoopOptions {
+  preparation?: WorkPreparation
+  resumable?: boolean
+  events?: readonly AgentEvent[]
+}
+
 /** Executes a new Work brief or a follow-up in the same task. */
 export function createWorkLoop(
   executor: ModelSelection,
   tools: ToolService,
-  preparation?: WorkPreparation,
+  { preparation, resumable = false, events = [] }: WorkLoopOptions = {},
 ): LoopService {
-  const loop = createModelLoop(executor, tools)
+  const loop = createModelLoop(executor, tools, { resumable, checkpoint: workCheckpoint(events) })
   return {
     async *run(input) {
-      let text = input.prompt
-      if (preparation?.kind === 'handoff') {
+      const savedBrief = events.find((event) => event.kind === 'brief')
+      let text = savedBrief?.text ?? input.prompt
+      if (!savedBrief && preparation?.kind === 'handoff') {
         yield runNotice('step', { code: 'WORK_PREPARE' })
         const { service, name } = preparation.summarizer
         const { messages, budget } = prepareContext(service, {
@@ -150,31 +158,31 @@ export function createWorkLoop(
           throw new LocalizedError({ code: 'WORK_BRIEF_FAILED' })
         text = brief.text.trim()
       }
-      if (preparation?.kind !== 'continue') yield { kind: 'brief', text }
+      if (!savedBrief && preparation?.kind !== 'continue') yield { kind: 'brief', text }
 
       const instructions = preparation?.kind === 'continue' ? preparation.instructions : workInstructions
       const prompt = workPrompt(instructions, text)
       const writes = new Set<string>()
       let saved = false
       let failedWrite = false
-      for await (const event of loop.run({ ...input, prompt })) {
+      function trackWrite(event: AgentEvent): AgentEvent {
         if (event.kind === 'request') {
           for (const call of event.calls) if (documentTool(call.name)) writes.add(call.id)
         }
         if (event.kind === 'answer' && failedWrite && !saved) {
-          yield runNotice('error', { code: 'WORK_WRITE_FAILED', params: { detail: event.text } })
-          return
+          return runNotice('error', { code: 'WORK_WRITE_FAILED', params: { detail: event.text } })
         }
         if (event.kind === 'result' && writes.delete(event.id)) {
           if (!event.failed) {
             saved = true
-            yield { ...event, artifact: event.change?.path ?? event.text }
-            continue
+            return { ...event, artifact: event.change?.path ?? event.text }
           }
           failedWrite = true
         }
-        yield event
+        return event
       }
+      for (const event of events) trackWrite(event)
+      for await (const event of loop.run({ ...input, prompt })) yield trackWrite(event)
     },
   }
 }

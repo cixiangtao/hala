@@ -835,6 +835,132 @@ test.concurrent('Work 文件写入等待一次性确认，刷新后可以处理�
   await expect(readFile(join(directory, 'cancelled.md'))).rejects.toMatchObject({ code: 'ENOENT' })
 })
 
+test.concurrent('长 Work 超过两段预算并在服务重启后继续同一轮交付', async ({ page, onTestFinished }) => {
+  const directory = await mkdtemp(join(tmpdir(), 'hala-e2e-work-resume-'))
+  const inFlight = new EventEmitter()
+  const taskId = crypto.randomUUID()
+  const filenames = ['progress.md', 'report.md']
+  const modelSelections: [string | undefined, string | undefined][] = []
+  async function startHost(interrupt: boolean) {
+    const runtime = await createRuntime({
+      directory,
+      database: join(directory, 'sessions.sqlite'),
+      profile: 'model',
+      toolApprovals: true,
+      plugins: {
+        modelProvider: {
+          provide: ['modelProvider'],
+          apply(ctx) {
+            ctx.provide('modelProvider', {
+              current(name, options) {
+                modelSelections.push([name, options?.reasoningEffort])
+                return {
+                  name: name ?? 'fixture-default',
+                  reasoningEffort: options?.reasoningEffort,
+                  service: {
+                    async decide(messages, _tools, signal) {
+                      const results = messages.filter((message) => message.role === 'tool')
+                      const completed = results.length
+                      if (interrupt && completed === 12) {
+                        const aborted = once(signal, 'abort')
+                        inFlight.emit('reached')
+                        await aborted
+                        signal.throwIfAborted()
+                      }
+                      if (completed === 21) return { kind: 'answer', text: '21 步已完成。' }
+                      const path = completed === 20 ? filenames[1] : filenames[0]
+                      const write = completed === 0 || completed === 20
+                      return {
+                        kind: 'tools',
+                        text: '',
+                        calls: [
+                          {
+                            id: `tool-${completed}`,
+                            name: write ? 'create_document' : 'read_file',
+                            args: JSON.stringify(
+                              write ? { path, content: `已完成第 ${completed + 1} 步` } : { path },
+                            ),
+                          },
+                        ],
+                      }
+                    },
+                  },
+                }
+              },
+            } satisfies ModelProvider)
+          },
+        },
+      },
+    })
+    const server = webServer(runtime, join(process.cwd(), 'apps/web/dist'))
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    return {
+      runtime,
+      url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+      async close() {
+        const closed = once(server, 'close')
+        server.close()
+        server.closeAllConnections()
+        await Promise.all([closed, runtime.close()])
+      },
+    }
+  }
+  let host = await startHost(true)
+  onTestFinished(async () => {
+    await host.close()
+    await rm(directory, { recursive: true, force: true })
+  })
+  const path = '/?mode=work&session=' + taskId
+  const initial = host.runtime.createWork({
+    taskId,
+    prompt: '执行 21 步并交付报告',
+    model: 'fixture-original',
+    reasoningEffort: 'high',
+  })
+  const resume = page.getByRole('button', { name: '继续执行', exact: true })
+  const approve = page.getByRole('button', { name: '允许一次', exact: true })
+  const composer = page.getByRole('textbox', { name: '任务内容' })
+  const send = page.getByRole('button', { name: '发送任务', exact: true })
+  await page.goto(host.url + path)
+  await approve.click()
+  await initial.done
+  await expect(page.getByText('本段已达到模型请求上限，进度已保存。')).toBeVisible()
+  await composer.fill('下一轮草稿')
+  await expect(send).toBeDisabled()
+  const firstCursor = host.runtime.sessions.get(taskId)!.cursor
+  const reached = once(inFlight, 'reached')
+  await resume.click()
+  await reached
+  await host.close()
+
+  host = await startHost(false)
+  await page.goto(host.url + path)
+  await expect(page.getByText('服务已重启，Work 可以从已保存的进度继续。')).toBeVisible()
+  const route = `${host.url}/api/sessions/${taskId}/runs/${initial.id}`
+  expect((await page.request.post(`${route}/resume`, { data: { cursor: firstCursor } })).status()).toBe(409)
+  await resume.click()
+  await expect(page.getByText('本段已达到模型请求上限，进度已保存。')).toBeVisible()
+  expect(
+    host.runtime.sessions.get(taskId)?.runs[0]?.events.filter(({ kind }) => kind === 'result'),
+  ).toHaveLength(20)
+  await resume.click()
+  await approve.click()
+  await expect(page.getByText('21 步已完成。')).toBeVisible()
+  await expect(resume).toHaveCount(0)
+  await composer.fill('下一轮草稿')
+  await expect(send).toBeEnabled()
+  expect(await readFile(join(directory, filenames[1]), 'utf8')).toBe('已完成第 21 步')
+  const runs = host.runtime.sessions.get(taskId)?.runs ?? []
+  expect(runs.map(({ id, status }) => ({ id, status }))).toEqual([{ id: initial.id, status: 'answer' }])
+  const results = runs[0].events.filter((event) => event.kind === 'result')
+  expect(results.map(({ id }) => id)).toEqual(Array.from({ length: 21 }, (_, index) => `tool-${index}`))
+  expect(results.flatMap((event) => (event.change ? [event.change.path] : []))).toEqual(filenames)
+  expect(modelSelections.filter(([name]) => name === 'fixture-original')).toEqual(
+    Array.from({ length: 4 }, () => ['fixture-original', 'high']),
+  )
+})
+
 test.concurrent('桌面完全访问在重启后保留，并可在通用设置撤销', async ({ page, onTestFinished }) => {
   const directory = await mkdtemp(join(tmpdir(), 'hala-e2e-desktop-access-'))
   const calls: string[] = []

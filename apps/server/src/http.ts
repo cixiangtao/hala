@@ -57,6 +57,20 @@ async function runFrom(req: IncomingMessage): Promise<RunRequest> {
   return promptFrom(value)
 }
 
+async function checkpointCursor(req: IncomingMessage) {
+  const value = await readJson(req).catch(() => undefined)
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    !('cursor' in value) ||
+    typeof value.cursor !== 'number' ||
+    !Number.isSafeInteger(value.cursor) ||
+    value.cursor < 1
+  )
+    throw new ModelSettingsError({ code: 'INVALID_RUN' })
+  return value.cursor
+}
+
 function promptFrom(value: unknown): RunRequest {
   if (
     !value ||
@@ -370,7 +384,10 @@ export function webServer(
         job.done.catch((error) => console.error('Work 记录写入失败', error))
         return send(res, 202, { sessionId: request.taskId, id: job.id })
       }
-      const match = /^\/api\/sessions\/([a-f0-9-]{36})(?:\/(runs)(?:\/([a-f0-9-]{36})\/cancel)?)?$/.exec(path)
+      const match =
+        /^\/api\/sessions\/([a-f0-9-]{36})(?:\/(runs)(?:\/([a-f0-9-]{36})\/(cancel|resume|end))?)?$/.exec(
+          path,
+        )
       const approval = /^\/api\/sessions\/([a-f0-9-]{36})\/approvals\/([a-f0-9-]{36})$/.exec(path)
       if (method === 'POST' && approval) {
         const input = await readJson(req).catch(() => undefined)
@@ -384,7 +401,7 @@ export function webServer(
         return decided ? send(res, 200, { ok: true }) : fail(409, 'TOOL_APPROVAL_STALE')
       }
       if (match) {
-        const [, id, action, cancelId] = match
+        const [, id, action, runId, runAction] = match
         const session = runtime.sessions.get(id)
         if (!session) return fail(404, 'SESSION_NOT_FOUND')
         if (method === 'GET' && !action) {
@@ -396,14 +413,24 @@ export function webServer(
             })),
           })
         }
-        if (method === 'POST' && action === 'runs' && !cancelId) {
+        if (method === 'POST' && action === 'runs' && !runId) {
           const { prompt, model, reasoningEffort } = await runFrom(req)
           const job = runtime.start(id, prompt, model, { reasoningEffort })
           job.done.catch((error) => console.error('会话写入失败', error))
           return send(res, 202, { id: job.id })
         }
-        if (method === 'POST' && cancelId) {
-          const active = session.runs.find((run) => run.id === cancelId && run.status === 'running')
+        if (method === 'POST' && runAction === 'resume') {
+          const job = runtime.resumeWork(id, runId, await checkpointCursor(req))
+          job.done.catch((error) => console.error('会话写入失败', error))
+          return send(res, 202, { id: job.id })
+        }
+        if (method === 'POST' && runAction === 'end') {
+          if (!runtime.endPausedWork(id, runId, await checkpointCursor(req)))
+            return fail(409, 'WORK_NOT_PAUSED')
+          return send(res, 202, { id: runId })
+        }
+        if (method === 'POST' && runAction === 'cancel') {
+          const active = session.runs.find((run) => run.id === runId && run.status === 'running')
           if (!active || !runtime.cancel(active.id)) return fail(409, 'RUN_NOT_ACTIVE')
           return send(res, 202, { id: active.id })
         }

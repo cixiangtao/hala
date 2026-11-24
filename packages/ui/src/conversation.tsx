@@ -11,6 +11,7 @@ import { ToolApprovalCard } from './tool-approval.js'
 const defaultCopy = copyFor(defaultLocale)
 export const statusText: Record<Run['status'], string> = {
   running: defaultCopy('running'),
+  paused: defaultCopy('paused'),
   answer: defaultCopy('answer'),
   error: defaultCopy('error'),
   cancelled: defaultCopy('cancelled'),
@@ -151,12 +152,15 @@ export function Composer({
 
 function pendingApproval(run: Run | undefined) {
   if (run?.status !== 'running') return
-  const request = run.events.findLast((event) => event.kind === 'approval')?.approval
+  const lastResume = run.events.findLastIndex((event) => event.kind === 'resumed')
+  const request = run.events.findLast((event, index) => index > lastResume && event.kind === 'approval')
   if (
-    request &&
-    !run.events.some((event) => event.kind === 'approval-decision' && event.approvalId === request.id)
+    request?.kind === 'approval' &&
+    !run.events.some(
+      (event) => event.kind === 'approval-decision' && event.approvalId === request.approval.id,
+    )
   )
-    return request
+    return request.approval
 }
 
 export function MessageList({
@@ -186,8 +190,8 @@ export function MessageList({
     <div className="ha-messages">
       {runs.map((run, index) => {
         const end = run.events.at(-1)
-        const complete = end && (end.kind === 'answer' || end.kind === 'error' || end.kind === 'cancelled')
-        const step = run.events.findLast((event) => event.kind === 'step')
+        const complete = end && run.status !== 'running'
+        const step = run.events.findLast((event) => event.kind === 'step' || event.kind === 'resumed')
         const reply = complete ? eventText(end, locale) : step ? eventText(step, locale) : t('processing')
         const calls = run.events.flatMap((event) => (event.kind === 'request' ? event.calls : []))
         const tools = [...new Set(calls.map((call) => call.name))].join(' · ')

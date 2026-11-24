@@ -2,6 +2,7 @@ import {
   isMessageCode,
   LocalizedError,
   preferredLocale,
+  runStatusForEvent,
   type ApiErrorBody,
   type Change,
   type Run,
@@ -39,10 +40,7 @@ export function applyChange(session: Session, change: Change): Session {
     }
   const runs = session.runs.map((run): Run => {
     if (run.id !== runId) return run
-    const status =
-      event.kind === 'answer' || event.kind === 'error' || event.kind === 'cancelled'
-        ? event.kind
-        : run.status
+    const status = runStatusForEvent(event.kind) ?? run.status
     return { ...run, status, events: [...run.events, event] }
   })
   return { ...session, cursor: change.sequence, runs }

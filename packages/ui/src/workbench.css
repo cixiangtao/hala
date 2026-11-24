@@ -950,6 +950,13 @@
     min-height: 36px;
   }
 
+  .ha-work-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
   .ha-work-task {
     display: grid;
     gap: 18px;
@@ -1370,6 +1377,10 @@
     flex: none;
     border-radius: 50%;
     background: var(--success);
+  }
+
+  :is(.ha-run-state, .ha-trace-status)[data-status='paused'] .ha-dot {
+    background: var(--warning);
   }
 
   .ha-trace-status[data-status='running'] .ha-dot {

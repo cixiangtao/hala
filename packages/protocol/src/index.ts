@@ -45,6 +45,8 @@ export interface ToolApproval {
 /** Tool request batches keep the exact pairing needed to reconstruct model history. */
 export type AgentEvent = (
   | { kind: 'step'; text: string }
+  | { kind: 'work-start'; text: string; model?: string; reasoningEffort?: ReasoningEffort }
+  | { kind: 'tool-started'; text: string; callId: string }
   | { kind: 'approval'; text: string; approval: ToolApproval }
   | { kind: 'approval-decision'; text: string; approvalId: string; allow: boolean }
   | { kind: 'context'; text: string; request: number; budget: ContextBudget; phase?: 'handoff' }
@@ -59,7 +61,7 @@ export type AgentEvent = (
   | { kind: 'request'; calls: ToolRequest[]; text: string }
   | { kind: 'result'; id: string; text: string; failed: boolean; artifact?: string; change?: WorkFileChange }
   | { kind: 'brief'; text: string }
-  | { kind: 'answer' | 'error' | 'cancelled'; text: string }
+  | { kind: 'answer' | 'error' | 'cancelled' | 'paused' | 'resumed'; text: string }
 ) & { notice?: MessageReference }
 
 /** Resolves Hala-owned events while preserving saved content from older runs or plugins. */
@@ -71,8 +73,14 @@ export interface Run {
   id: string
   profile: Profile
   prompt: string
-  status: 'running' | 'answer' | 'error' | 'cancelled'
+  status: 'running' | 'answer' | 'error' | 'cancelled' | 'paused'
   events: AgentEvent[]
+}
+
+/** Resolves the status change recorded by an event, if it changes the run lifecycle. */
+export function runStatusForEvent(kind: AgentEvent['kind']): Run['status'] | undefined {
+  if (kind === 'resumed') return 'running'
+  if (kind === 'answer' || kind === 'error' || kind === 'cancelled' || kind === 'paused') return kind
 }
 export interface Session {
   id: string

@@ -122,7 +122,13 @@ export function RunTimeline({ run }: { run?: Run }) {
       )}
       <ol>
         {run.events.map((e, i) => {
-          if (e.kind === 'result' || e.kind === 'brief') return null
+          if (
+            e.kind === 'result' ||
+            e.kind === 'brief' ||
+            e.kind === 'work-start' ||
+            e.kind === 'tool-started'
+          )
+            return null
           if (e.kind === 'context')
             return (
               <li className="ha-context-step" key={i}>

@@ -147,9 +147,11 @@ export interface LoopService {
 export class SessionBusy extends LocalizedError {}
 export class ModelUnavailable extends LocalizedError {}
 export class WorkspaceError extends LocalizedError {}
+/** The tool was dispatched, but its result could not be confirmed. */
+export class ToolOutcomeUnknown extends LocalizedError {}
 
 /** Builds a system event with presentation metadata and a fallback for older clients. */
-export function runNotice<T extends 'step' | 'answer' | 'error' | 'cancelled'>(
+export function runNotice<T extends 'step' | 'answer' | 'error' | 'cancelled' | 'paused' | 'resumed'>(
   kind: T,
   notice: MessageReference,
 ) {
@@ -171,11 +173,22 @@ export interface SessionStore {
   subscribe(session: string, callback: () => void): () => void
   create(workspaceId?: string): string
   get(id: string): Session | undefined
-  begin(session: string, profile: Profile, prompt: string): string
+  /** Starts a run and atomically records its model selection when Work can resume. */
+  begin(session: string, profile: Profile, prompt: string, workStart?: WorkStartEvent): string
   /** Creates a task and its first run together. Returns undefined if the task ID already exists. */
-  beginWork?(session: string, prompt: string, source?: WorkSource, workspaceId?: string): string | undefined
+  beginWork?(
+    session: string,
+    prompt: string,
+    source?: WorkSource,
+    workspaceId?: string,
+    workStart?: WorkStartEvent,
+  ): string | undefined
+  /** Claims the latest paused Work run or ends it, provided its journal cursor still matches. */
+  transitionWork?(session: string, run: string, cursor: number, event: 'resumed' | 'cancelled'): boolean
   append(run: string, event: AgentEvent): void
 }
+
+type WorkStartEvent = Extract<AgentEvent, { kind: 'work-start' }>
 
 interface Services {
   sessions: SessionStore

@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events'
 import { basename } from 'node:path'
 import { journal } from './feed.ts'
+import { interruptedWork } from './work-checkpoint.ts'
 import { createManagedWorkspace, discardManagedWorkspace } from './managed-workspace.ts'
 import type { Context } from 'cordis'
 import { DatabaseSync } from 'node:sqlite'
@@ -12,7 +13,7 @@ import {
   type Run,
   type SessionStore,
 } from '../contracts.ts'
-import type { Workspace, WorkSource } from '@hala/protocol'
+import { runStatusForEvent, type Workspace, type WorkSource } from '@hala/protocol'
 
 function workSource(row: { origin_session?: unknown; origin_run?: unknown }): WorkSource | undefined {
   if (typeof row.origin_session === 'string' && typeof row.origin_run === 'string')
@@ -133,23 +134,23 @@ export const sqliteSessions = {
     const updates = new EventEmitter()
     updates.setMaxListeners(0)
     const owner = db.prepare('SELECT session FROM runs WHERE id=?')
+    const eventRows = db.prepare('SELECT data FROM events WHERE run = ? ORDER BY rowid')
+    const readEvents = (id: string) =>
+      eventRows.all(id).map(({ data }) => JSON.parse(String(data)) as AgentEvent)
     const eventInsert = db.prepare(
-      "INSERT INTO events(run, data) SELECT id, ? FROM runs WHERE id = ? AND status = 'running'",
+      "INSERT INTO events(run, data) SELECT id, ? FROM runs WHERE id = ? AND status = 'running' AND owner = coalesce(?, owner)",
     )
     const insertRun = db.prepare(`
       INSERT INTO runs(id, session, profile, prompt, owner, started_at) VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT(session) WHERE status = 'running' DO NOTHING
     `)
-    function append(id: string, event: AgentEvent) {
+    const updateStatus = db.prepare('UPDATE runs SET status = ? WHERE id = ?')
+    function append(id: string, event: AgentEvent, expectedOwner?: number) {
       db.exec('BEGIN IMMEDIATE')
       try {
-        const inserted = eventInsert.run(JSON.stringify(event), id)
-        if (
-          inserted.changes &&
-          (event.kind === 'answer' || event.kind === 'error' || event.kind === 'cancelled')
-        ) {
-          db.prepare('UPDATE runs SET status = ? WHERE id = ?').run(event.kind, id)
-        }
+        const inserted = eventInsert.run(JSON.stringify(event), id, expectedOwner ?? null)
+        const status = runStatusForEvent(event.kind)
+        if (inserted.changes && status) updateStatus.run(status, id)
         db.exec('COMMIT')
       } catch (error) {
         db.exec('ROLLBACK')
@@ -158,14 +159,29 @@ export const sqliteSessions = {
       updates.emit(String(owner.get(id)?.session))
     }
     // Recover runs left by an exited local process while respecting other live hosts.
-    for (const row of db.prepare("SELECT id, owner FROM runs WHERE status = 'running'").all()) {
+    for (const row of db
+      .prepare(`
+      SELECT r.id, r.owner, s.mode FROM runs r JOIN sessions s ON s.id=r.session WHERE r.status = 'running'
+    `)
+      .all()) {
+      const processId = Number(row.owner)
       try {
-        process.kill(Number(row.owner), 0)
+        process.kill(processId, 0)
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'ESRCH')
-          append(String(row.id), runNotice('error', { code: 'RUN_INTERRUPTED' }))
+        if ((error as NodeJS.ErrnoException).code !== 'ESRCH') continue
+        const id = String(row.id)
+        const events = row.mode === 'work' ? readEvents(id) : []
+        const canResume = events.some((event) => event.kind === 'work-start')
+        append(
+          id,
+          canResume ? interruptedWork(events) : runNotice('error', { code: 'RUN_INTERRUPTED' }),
+          processId,
+        )
       }
     }
+    const lastRun = db.prepare('SELECT id, status FROM runs WHERE session=? ORDER BY rowid DESC LIMIT 1')
+    const writeTransition = db.prepare('INSERT INTO events(run, data) VALUES (?, ?)')
+    const claimPaused = db.prepare('UPDATE runs SET status=?, owner=? WHERE id=?')
     const store: SessionStore = {
       workspaces: {
         defaultWorkspace,
@@ -239,7 +255,6 @@ export const sqliteSessions = {
           const rows = db
             .prepare('SELECT id, profile, prompt, status FROM runs WHERE session = ? ORDER BY rowid')
             .all(id)
-          const events = db.prepare('SELECT data FROM events WHERE run = ? ORDER BY rowid')
           const workspaceId = String(session.workspace_id ?? defaultWorkspace.id)
           return {
             id,
@@ -253,21 +268,31 @@ export const sqliteSessions = {
               profile: row.profile as Profile,
               prompt: String(row.prompt),
               status: row.status as Run['status'],
-              events: events.all(row.id).map((row) => JSON.parse(String(row.data)) as AgentEvent),
+              events: readEvents(String(row.id)),
             })),
           }
         } finally {
           db.exec('END')
         }
       },
-      begin(session, profile, prompt) {
+      begin(session, profile, prompt, workStart) {
         const id = crypto.randomUUID()
-        const result = insertRun.run(id, session, profile, prompt, process.pid, Date.now())
-        if (!result.changes) throw new SessionBusy({ code: 'SESSION_BUSY' })
+        db.exec('BEGIN IMMEDIATE')
+        try {
+          if (lastRun.get(session)?.status === 'paused')
+            throw new SessionBusy({ code: 'WORK_PAUSED_PENDING' })
+          const result = insertRun.run(id, session, profile, prompt, process.pid, Date.now())
+          if (!result.changes) throw new SessionBusy({ code: 'SESSION_BUSY' })
+          if (workStart) writeTransition.run(id, JSON.stringify(workStart))
+          db.exec('COMMIT')
+        } catch (error) {
+          db.exec('ROLLBACK')
+          throw error
+        }
         updates.emit(session)
         return id
       },
-      beginWork(session, prompt, source, workspaceId = defaultWorkspace.id) {
+      beginWork(session, prompt, source, workspaceId = defaultWorkspace.id, workStart) {
         let allocated: string | undefined
         db.exec('BEGIN IMMEDIATE')
         try {
@@ -289,6 +314,7 @@ export const sqliteSessions = {
           if (source)
             db.prepare('INSERT INTO work_tasks VALUES (?, ?, ?)').run(session, source.sessionId, source.runId)
           insertRun.run(id, session, 'model', prompt, process.pid, Date.now())
+          if (workStart) writeTransition.run(id, JSON.stringify(workStart))
           db.exec('COMMIT')
           return id
         } catch (error) {
@@ -296,6 +322,28 @@ export const sqliteSessions = {
           discardManagedWorkspace(allocated)
           throw error
         }
+      },
+      transitionWork(session, run, cursor, kind) {
+        let changed = false
+        db.exec('BEGIN IMMEDIATE')
+        try {
+          const latest = lastRun.get(session)
+          if (latest?.id === run && latest.status === 'paused' && feed.cursor(session) === cursor) {
+            const event =
+              kind === 'resumed'
+                ? runNotice(kind, { code: 'WORK_RESUMED' })
+                : runNotice(kind, { code: 'RUN_CANCELLED' })
+            claimPaused.run(kind === 'resumed' ? 'running' : kind, process.pid, run)
+            writeTransition.run(run, JSON.stringify(event))
+            changed = true
+          }
+          db.exec('COMMIT')
+        } catch (error) {
+          db.exec('ROLLBACK')
+          throw error
+        }
+        if (changed) updates.emit(session)
+        return changed
       },
       append,
     }

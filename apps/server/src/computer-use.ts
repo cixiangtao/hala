@@ -1,4 +1,4 @@
-import { selectToolImages, type ToolProvider, type ToolService } from '@hala/core'
+import { selectToolImages, ToolOutcomeUnknown, type ToolProvider, type ToolService } from '@hala/core'
 import { objectOf } from '@hala/plugin-mcp'
 import { LocalizedError } from '@hala/protocol'
 import type { CuaDriver } from '@trycua/cua-driver'
@@ -100,11 +100,14 @@ export async function openComputerUse(load: () => Promise<DesktopDriver> = loadE
           throw new LocalizedError({ code: 'COMPUTER_USE_INVALID' })
 
         const input = operation.session ? { ...args, session: runId } : args
-        const result = await driver.callTool(
-          operation.nativeName,
-          JSON.stringify(input),
-          signal && { signal },
-        )
+        const result = await driver
+          .callTool(operation.nativeName, JSON.stringify(input), signal && { signal })
+          .catch((error: unknown) => {
+            signal?.throwIfAborted()
+            throw new ToolOutcomeUnknown(
+              error instanceof Error ? error.message : { code: 'TOOL_EXECUTION_FAILED' },
+            )
+          })
         signal?.throwIfAborted()
         const summary = [result.text, result.structuredJson]
           .filter((text, index, parts) => text && parts.indexOf(text) === index)

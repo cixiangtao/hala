@@ -4,7 +4,13 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { ToolListChangedNotificationSchema, type Tool } from '@modelcontextprotocol/sdk/types.js'
 import type { Context } from 'cordis'
-import { selectToolImages, type ToolImage, type ToolProvider, type ToolService } from '@hala/core'
+import {
+  selectToolImages,
+  ToolOutcomeUnknown,
+  type ToolImage,
+  type ToolProvider,
+  type ToolService,
+} from '@hala/core'
 import { loadMcpConfig, objectOf, type McpServer } from './config.ts'
 
 const startupTimeout = 10_000
@@ -217,7 +223,7 @@ export function createMcpController(readServers: () => readonly McpServer[]) {
           .callTool({ name, arguments: input }, undefined, { signal, timeout: requestTimeout })
           .catch(() => {
             signal?.throwIfAborted()
-            throw new LocalizedError({
+            throw new ToolOutcomeUnknown({
               code: 'MCP_CALL_FAILED',
               params: { server: server.name, tool: name },
             })

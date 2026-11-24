@@ -19,7 +19,7 @@ import type {
   Workspace,
   WorkRequest,
 } from '@hala/protocol'
-import { isReasoningEffort, LocalizedError, type Locale } from '@hala/protocol'
+import { isReasoningEffort, LocalizedError, runStatusForEvent, type Locale } from '@hala/protocol'
 import {
   ThemeScope,
   parseHexColor,
@@ -47,6 +47,7 @@ import {
   SkillSettingsPanel,
   type InspectorView,
   Alert,
+  Button,
   WorkAction,
   WorkTask,
   WorkspacePicker,
@@ -240,7 +241,7 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
         if (disposed) return
         const change = JSON.parse(frame.data) as Change
         setSession((prev) => (prev && prev.id === id ? applyChange(prev, change) : prev))
-        if (['started', 'answer', 'error', 'cancelled'].includes(change.event.kind)) void refreshList()
+        if (change.event.kind === 'started' || runStatusForEvent(change.event.kind)) void refreshList()
       }
     }
     void open().catch((e) => {
@@ -295,6 +296,7 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
     )?.id,
   })
   const last = session?.runs.at(-1)
+  const paused = inWorkTask && last?.status === 'paused' ? last : undefined
   function selectWorkspace(id: string) {
     setDraftWorkspaces((previous) => ({
       ...previous,
@@ -330,7 +332,7 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
     return false
   }
   async function send(text: string) {
-    if (inFlight.current || running || (mode === 'work' && !readyForWork())) return
+    if (inFlight.current || running || paused || (mode === 'work' && !readyForWork())) return
     inFlight.current = true
     setSending(mode)
     setError(undefined)
@@ -394,6 +396,21 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
   }
   function stopRun() {
     if (running) void api('sessions/' + id + '/runs/' + running.id + '/cancel', {}).catch((e) => setError(e))
+  }
+  async function updatePausedWork(action: 'resume' | 'end') {
+    if (!session || !paused || inFlight.current) return
+    const origin = active.current
+    inFlight.current = true
+    setSending('work')
+    setError(undefined)
+    try {
+      await api(`sessions/${session.id}/runs/${paused.id}/${action}`, { cursor: session.cursor })
+    } catch (e) {
+      if (active.current === origin) setError(e)
+    } finally {
+      inFlight.current = false
+      setSending(undefined)
+    }
   }
   function inspect(run: string) {
     setDetail(!detailOpen || current?.id !== run || detailView !== 'trace')
@@ -518,7 +535,7 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
               value={draft}
               placeholder={inWorkTask ? t('workFollowUp') : mode === 'work' ? t('workPrompt') : undefined}
               onChange={setDraft}
-              disabled={blocked}
+              disabled={blocked || !!paused}
               workspaceControl={
                 home && info?.defaultWorkspaceId && info.workspaces && draftWorkspaceId ? (
                   <WorkspacePicker
@@ -577,15 +594,31 @@ function Workbench({ onLocaleChange }: { onLocaleChange: (locale: Locale) => voi
                 await api('sessions/' + session.id + '/approvals/' + approval, { allow, always })
               }}
               afterLast={
-                mode === 'chat' &&
-                id &&
-                last?.status === 'answer' &&
-                info?.workTools && (
-                  <WorkAction
-                    busy={sending === 'work'}
-                    disabled={blocked}
-                    onStart={() => void sendWork({ sessionId: id, sourceRunId: last.id })}
-                  />
+                paused ? (
+                  <div className="ha-work-actions">
+                    <Button size="sm" disabled={blocked} onClick={() => void updatePausedWork('resume')}>
+                      {t('resumeWork')}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={blocked}
+                      onClick={() => void updatePausedWork('end')}
+                    >
+                      {t('endPausedWork')}
+                    </Button>
+                  </div>
+                ) : (
+                  mode === 'chat' &&
+                  id &&
+                  last?.status === 'answer' &&
+                  info?.workTools && (
+                    <WorkAction
+                      busy={sending === 'work'}
+                      disabled={blocked}
+                      onStart={() => void sendWork({ sessionId: id, sourceRunId: last.id })}
+                    />
+                  )
                 )
               }
             />

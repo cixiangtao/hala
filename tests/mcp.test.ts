@@ -220,6 +220,7 @@ test('Work 可以通过 Skill 调用 Streamable HTTP MCP 并保留请求头', as
     '---\nname: service-status\ndescription: 获取远程状态\n---\n调用 remote 的 read_status 工具。',
   )
   const received: string[] = []
+  let disconnectAfterCall = false
   const server = createServer(async (req, res) => {
     if (req.method !== 'POST') {
       res.writeHead(405).end()
@@ -234,6 +235,10 @@ test('Work 可以通过 Skill 调用 Streamable HTTP MCP 并保留请求头', as
       return
     }
     received.push(request.method)
+    if (disconnectAfterCall && request.method === 'tools/call') {
+      req.socket.destroy()
+      return
+    }
     if (request.id === undefined) {
       res.writeHead(202).end()
       return
@@ -312,6 +317,25 @@ test('Work 可以通过 Skill 调用 Streamable HTTP MCP 并保留请求头', as
         received.filter((method) => method.startsWith('tools/')),
         ['tools/list', 'tools/call'],
       )
+
+      disconnectAfterCall = true
+      const disconnectedTask = crypto.randomUUID()
+      const disconnected = runtime.createWork({
+        taskId: disconnectedTask,
+        prompt: '$service-status 再查询一次',
+      })
+      const nextApproval = () =>
+        runtime.sessions.get(disconnectedTask)?.runs[0].events.find((event) => event.kind === 'approval')
+          ?.approval
+      await expect.poll(nextApproval).toBeDefined()
+      assert.equal(runtime.decideApproval(disconnectedTask, nextApproval()!.id, true), true)
+      await disconnected.done
+      const paused = runtime.sessions.get(disconnectedTask)!
+      assert.equal(paused.runs[0].status, 'paused')
+      assert.equal(paused.runs[0].events.at(-1)?.notice?.code, 'WORK_PAUSED_UNCERTAIN_TOOL')
+      await runtime.resumeWork(disconnectedTask, disconnected.id, paused.cursor).done
+      assert.equal(runtime.sessions.get(disconnectedTask)?.runs[0].status, 'answer')
+      assert.equal(received.filter((method) => method === 'tools/call').length, 2)
     } finally {
       await runtime.close()
     }

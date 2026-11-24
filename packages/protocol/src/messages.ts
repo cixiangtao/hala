@@ -160,6 +160,11 @@ const messages = {
     'The selected model is unavailable. Check your model settings.',
   ],
   RUN_NOT_ACTIVE: ['没有可停止的任务', 'There is no active task to stop.'],
+  WORK_NOT_PAUSED: [
+    '这轮 Work 已更新，请查看最新状态。',
+    'This Work run has changed. Check its current state.',
+  ],
+  WORK_PAUSED_PENDING: ['请先继续或结束暂停的 Work。', 'Resume or end the paused Work run first.'],
   ASSETS_NOT_FOUND: ['资源不存在，请先运行 pnpm build', 'Web assets not found. Run pnpm build first.'],
   NOT_FOUND: ['未找到', 'Not found.'],
   INTERNAL_ERROR: ['服务处理失败', 'The service could not process the request.'],
@@ -167,6 +172,23 @@ const messages = {
   CONNECTION_FAILED: ['暂时无法连接 Hala 服务，请重试。', 'Cannot reach Hala. Try again.'],
   RUN_CANCELLED: ['本次运行已停止。', 'This run was stopped.'],
   RUN_INTERRUPTED: ['服务退出，本次运行已中断。', 'The service shut down and interrupted this run.'],
+  WORK_PAUSED_INTERRUPTED: [
+    '服务已重启，Work 可以从已保存的进度继续。',
+    'The service restarted. Work can continue from its saved progress.',
+  ],
+  WORK_PAUSED_LIMIT: [
+    '本段已达到模型请求上限，进度已保存。',
+    'This segment reached its model request limit. Progress is saved.',
+  ],
+  WORK_PAUSED_MODEL: [
+    '模型服务暂时不可用，进度已保存。服务恢复后可继续。',
+    'The model service is temporarily unavailable. Progress is saved. Resume when the service is available.',
+  ],
+  WORK_PAUSED_UNCERTAIN_TOOL: [
+    '「{tool}」的执行结果不明确。请核对实际状态后再继续，Hala 会跳过这次调用。',
+    'The outcome of {tool} is unknown. Check what happened before continuing. Hala will skip this call.',
+  ],
+  WORK_RESUMED: ['从已保存的进度继续执行。', 'Continuing from saved progress.'],
   RUN_FAILED: ['运行失败', 'The run failed.'],
   RUN_NO_TERMINAL_EVENT: ['循环结束时缺少终止事件', 'The run ended without a completion event.'],
   MODEL_REQUEST_FAILED: [
@@ -200,6 +222,10 @@ const messages = {
   WORKSPACE_DIRECTORY_UNAVAILABLE: [
     '工作区目录不可用，请检查路径。',
     'The workspace folder is unavailable. Check its path.',
+  ],
+  TOOL_OUTCOME_UNKNOWN: [
+    '上次调用的执行结果不明确，已跳过。请检查当前状态，避免重复操作。',
+    'The previous attempt has an unknown outcome and was skipped. Verify the current state to avoid repeating the action.',
   ],
   TOOL_FAILURE: ['工具错误：{detail}', 'Tool error: {detail}'],
   TOOL_EXECUTION_FAILED: ['执行失败', 'Execution failed.'],
