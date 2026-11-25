@@ -174,6 +174,7 @@ const copy = {
   tokenReasoning: ['推理输出', 'Reasoning output'],
   usageRequest: ['模型请求 {request}', 'Model request {request}'],
   usageHandoff: ['生成交接说明', 'Prepare Work brief'],
+  usageWorkSummary: ['整理 Work 进度', 'Summarize Work progress'],
   detailsView: ['运行详情视图', 'Run detail views'],
   availableTools: ['可用工具', 'Available tools'],
   handoffPending: ['正在转到 Work…', 'Opening Work…'],

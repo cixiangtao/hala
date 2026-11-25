@@ -21,6 +21,7 @@ import type {
 import { contextOverflow, prepareContext } from './context.ts'
 import { matchesToolCall, type PendingTool, type workCheckpoint } from './work-checkpoint.ts'
 import type { WorkBudget } from './work-budget.ts'
+import { summarizeWork, workSummaryContext, workSummaryPrefix } from './work-summary.ts'
 
 const maxChatRequests = 8
 const repeatedBatchLimit = 3
@@ -118,6 +119,8 @@ export function createModelLoop(
     async *run({ prompt, history, signal, contextInstructions, authorize }) {
       const active: Message[] = [...(checkpoint?.messages ?? [])]
       const uncertain = [...(checkpoint?.uncertain ?? [])]
+      const artifacts = new Set(checkpoint?.artifacts)
+      let summary = checkpoint?.summary
       let lastBatch: CompletedCall[] | undefined
       let consecutive = 0
       async function* runCalls(calls: PendingTool[]) {
@@ -137,7 +140,15 @@ export function createModelLoop(
           } else execution = yield* execute(tools, call, signal, authorize, executionBudget)
           const { event, images } = execution
           if (executionBudget) completed.push({ call, event, images })
-          active.push({ role: 'tool', id: call.id, text: event.text, ...(images?.length && { images }) })
+          const path = !event.failed && (event.change?.path ?? event.artifact)
+          if (path) artifacts.add(path)
+          active.push({
+            role: 'tool',
+            id: call.id,
+            text: event.text,
+            failed: event.failed,
+            ...(images?.length && { images }),
+          })
           if (images?.length) retainToolImages(active)
           yield event
         }
@@ -155,6 +166,16 @@ export function createModelLoop(
         }
       }
       const previousRequests = checkpoint?.requests ?? 0
+      const contextInput = { history, prompt, tools: tools.catalog, taskInstructions: contextInstructions }
+      const prepare = () =>
+        prepareContext(
+          model,
+          contextInput,
+          summary ? workSummaryContext(summary, active, artifacts) : active,
+          {
+            preserveActiveResults: summary !== undefined,
+          },
+        )
       for (let offset = 1; executionBudget || offset <= maxChatRequests; offset++) {
         const step = previousRequests + offset
         signal.throwIfAborted()
@@ -163,11 +184,30 @@ export function createModelLoop(
           yield runNotice('paused', reached)
           return
         }
-        const { messages, budget } = prepareContext(
-          model,
-          { history, prompt, tools: tools.catalog, taskInstructions: contextInstructions },
-          active,
-        )
+        let prepared = prepare()
+        while (executionBudget) {
+          const cut = workSummaryPrefix(active, prepared.budget, prepared.clippedActiveResults)
+          if (!cut) break
+          summary = yield* summarizeWork({
+            model: { service: model, name, reasoningEffort },
+            previous: summary,
+            prefix: active.slice(0, cut),
+            task: prompt,
+            artifacts,
+            signal,
+            executionBudget,
+          })
+          yield summary
+          active.splice(0, cut)
+          const reason = executionBudget.pauseReason()
+          if (reason) {
+            yield runNotice('paused', reason)
+            return
+          }
+          prepared = prepare()
+          if (!contextOverflow(prepared.budget)) break
+        }
+        const { messages, budget } = prepared
         const overflow = contextOverflow(budget)
         if (overflow || budget.summarizedTurns || budget.omittedTurns || budget.clippedToolResults) {
           yield { kind: 'context', text: '', request: step, budget }

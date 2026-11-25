@@ -229,6 +229,7 @@ const messages = {
     'Local test mode supports startup instructions, directory listings, text searches, and missing-file examples. Select a model to ask other questions.',
   ],
   WORK_PREPARE: ['整理原对话', 'Prepare the conversation handoff'],
+  WORK_SUMMARY_SAVED: ['已整理前 {count} 批工具调用', 'Summarized the first {count} tool batches'],
   WORK_BRIEF_FAILED: ['未能生成 Work 任务说明。', 'Could not prepare the Work brief.'],
   WORK_WRITE_FAILED: ['本轮的文件写入未完成。\n\n{detail}', 'The file write did not complete.\n\n{detail}'],
   WORKSPACE_DIRECTORY_UNAVAILABLE: [

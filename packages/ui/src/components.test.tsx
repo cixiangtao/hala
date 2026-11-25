@@ -82,6 +82,38 @@ it('renders command text as code while leaving file evidence literal', () => {
   expect(screen.getByText('node index.mjs').tagName).toBe('CODE')
 })
 
+it('opens a Work progress summary without replacing the original tool trace', () => {
+  render(
+    <RunTimeline
+      run={{
+        id: 'work',
+        profile: 'model',
+        prompt: '复核资料',
+        status: 'running',
+        events: [
+          {
+            kind: 'request',
+            text: '',
+            calls: [{ id: 'evidence', name: 'read_file', args: '{"path":"notes.md"}' }],
+          },
+          { kind: 'result', id: 'evidence', text: '原始工具结果', failed: false },
+          {
+            kind: 'work-summary',
+            text: '',
+            throughRequest: 1,
+            summary: '已核对 notes.md',
+            notice: { code: 'WORK_SUMMARY_SAVED', params: { count: 1 } },
+          },
+        ],
+      }}
+    />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: '已整理前 1 批工具调用' }))
+  expect(screen.getByText('已核对 notes.md')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /read_file/ }))
+  expect(screen.getByText('原始工具结果')).toBeTruthy()
+})
+
 it('formats compact Token usage with the exact count and localized units', () => {
   const usage = { input: 12_500, output: 1, total: 12_501, cachedInput: 0 }
   const view = render(<TokenUsage usage={usage} />)

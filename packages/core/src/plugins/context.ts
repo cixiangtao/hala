@@ -41,7 +41,8 @@ function estimate(model: ModelService, input: ModelContextInput): ContextAnalysi
   return { contextWindow: null, tokens }
 }
 
-function excerpt(text: string, limit: number, separator: string) {
+/** Bounds a text excerpt while retaining its beginning and ending. */
+export function excerpt(text: string, limit: number, separator: string) {
   if (text.length <= limit) return text
   const half = Math.floor((limit - separator.length) / 2)
   // Each slice may end inside a surrogate pair.
@@ -88,6 +89,7 @@ export function prepareContext(
   model: ModelService,
   { history, prompt, tools, taskInstructions }: ModelContextInput,
   active: readonly Message[] = [],
+  { preserveActiveResults = false }: { preserveActiveResults?: boolean } = {},
 ) {
   const analyze = (messages: Message[]) =>
     estimate(model, { history: messages, prompt, tools, taskInstructions })
@@ -103,8 +105,15 @@ export function prepareContext(
   const activeOutputs = active.filter(({ role }) => role === 'tool').length
   const activeLimit = activeOutputs ? Math.floor(inputLimit / 2 / activeOutputs) : maxToolResultLength
   const toolLimit = Math.max(128, Math.min(maxToolResultLength, activeLimit))
-  const pending = limitToolResults(active, toolLimit)
-  const pendingAnalysis = pending.messages.length ? analyze(pending.messages) : initial
+  const full = preserveActiveResults && active.length ? [...active] : undefined
+  const fullAnalysis = full && analyze(full)
+  const keepFull = full && fullAnalysis && total(fullAnalysis.tokens) <= inputLimit
+  const pending = keepFull ? { messages: full, clipped: 0 } : limitToolResults(active, toolLimit)
+  const pendingAnalysis = keepFull
+    ? fullAnalysis
+    : pending.messages.length
+      ? analyze(pending.messages)
+      : initial
   const remaining = inputLimit - total(pendingAnalysis.tokens)
   const historyLimit = Math.max(0, Math.min(remaining, maxHistoryTokens))
   const turns = splitTurns(history)
@@ -154,5 +163,5 @@ export function prepareContext(
     summary: compacted?.excerpts,
   }
   const messages: Message[] = [...retained, { role: 'user', text: prompt }, ...pending.messages]
-  return { analysis: { ...analysis, budget }, messages, budget }
+  return { analysis: { ...analysis, budget }, messages, budget, clippedActiveResults: pending.clipped }
 }

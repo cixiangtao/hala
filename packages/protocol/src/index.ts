@@ -46,6 +46,7 @@ export interface ToolApproval {
 export type AgentEvent = (
   | { kind: 'step'; text: string }
   | { kind: 'work-start'; text: string; model?: string; reasoningEffort?: ReasoningEffort }
+  | { kind: 'work-summary'; text: string; throughRequest: number; summary: string }
   | { kind: 'tool-started'; text: string; callId: string }
   | { kind: 'approval'; text: string; approval: ToolApproval }
   | { kind: 'approval-decision'; text: string; approvalId: string; allow: boolean }
@@ -54,7 +55,7 @@ export type AgentEvent = (
       kind: 'usage'
       text: string
       request: number
-      phase: 'run' | 'handoff'
+      phase: 'run' | 'handoff' | 'summary'
       model?: string
       usage: ModelUsage
     }

@@ -11,6 +11,9 @@ export interface PendingTool {
 /** Rebuilds model messages and the unfinished part of the last tool batch from SQLite events. */
 export function workCheckpoint(events: readonly AgentEvent[]) {
   const messages: Message[] = []
+  const summary = events.findLast((event) => event.kind === 'work-summary')
+  const summarizedThrough = summary?.throughRequest ?? 0
+  const artifacts = new Set<string>()
   const pending = new Map<string, PendingTool>()
   const uncertain: ToolRequest[] = []
   const approvals = new Map<string, string>()
@@ -18,7 +21,8 @@ export function workCheckpoint(events: readonly AgentEvent[]) {
   for (const event of events) {
     if (event.kind === 'request') {
       requests++
-      messages.push({ role: 'request', calls: event.calls, text: event.text })
+      if (requests > summarizedThrough)
+        messages.push({ role: 'request', calls: event.calls, text: event.text })
       for (const call of event.calls) pending.set(call.id, { call, started: false })
     }
     if (event.kind === 'tool-started') {
@@ -35,10 +39,13 @@ export function workCheckpoint(events: readonly AgentEvent[]) {
       const tool = pending.get(event.id)
       if (tool && event.notice?.code === 'TOOL_OUTCOME_UNKNOWN') uncertain.push(tool.call)
       pending.delete(event.id)
-      messages.push({ role: 'tool', id: event.id, text: event.text })
+      const path = !event.failed && (event.change?.path ?? event.artifact)
+      if (path) artifacts.add(path)
+      if (!summary || requests > summarizedThrough)
+        messages.push({ role: 'tool', id: event.id, text: event.text, failed: event.failed })
     }
   }
-  return { messages, pending: [...pending.values()], uncertain, requests }
+  return { messages, pending: [...pending.values()], uncertain, requests, summary, artifacts }
 }
 
 /** Tells the operator when a dispatched tool must be checked before resuming. */

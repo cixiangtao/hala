@@ -135,12 +135,31 @@ export function RunTimeline({ run }: { run?: Run }) {
                 <ContextBudgetDetails budget={e.budget} request={e.request} handoff={e.phase === 'handoff'} />
               </li>
             )
+          if (e.kind === 'work-summary')
+            return (
+              <li key={i}>
+                <Collapsible className="ha-tool">
+                  <CollapsibleTrigger className="ha-tool-trigger">
+                    <ListTree size={14} aria-hidden="true" />
+                    {eventText(e, locale)}
+                    <ChevronDown size={14} aria-hidden="true" />
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="ha-tool-body">
+                    <pre>{e.summary}</pre>
+                  </CollapsibleContent>
+                </Collapsible>
+              </li>
+            )
           if (e.kind === 'usage')
             return (
               <li key={i} className="ha-usage-request">
                 <div className="ha-usage-total">
                   <span>
-                    {e.phase === 'handoff' ? t('usageHandoff') : t('usageRequest', { request: e.request })}
+                    {e.phase === 'handoff'
+                      ? t('usageHandoff')
+                      : e.phase === 'summary'
+                        ? t('usageWorkSummary')
+                        : t('usageRequest', { request: e.request })}
                   </span>
                   <strong>
                     <TokenCount value={e.usage.total} />

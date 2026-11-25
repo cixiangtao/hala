@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { once } from 'node:events'
+import { EventEmitter, once } from 'node:events'
 import { appendFile, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -248,4 +248,146 @@ test('Work 在相同参数和结果的工具批次连续重复时暂停', async 
   expect(run.status).toBe('paused')
   expect(run.events.at(-1)?.notice?.code).toBe('WORK_PAUSED_REPEATED_TOOLS')
   expect(run.events.filter(({ kind }) => kind === 'result')).toHaveLength(3)
+})
+
+test('Work 压缩老批次后在重启及续聊时使用摘要，保留近期原文和已确认的文件', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'hala-work-summary-'))
+  const database = join(directory, 'sessions.sqlite')
+  const taskId = crypto.randomUUID()
+  const reached = new EventEmitter()
+  const recorded: number[] = []
+  const file = 'verified.md'
+  const summary = '已确认保存 verified.md，旧批次已复核。待办是核对剩余项目。'
+  const evidence = (index: number) => `result-${index}\n${'核对材料'.repeat(700)}\nend-${index}`
+  let interrupt = true
+  let followup = false
+  let checkedResume = false
+  let summaryRequests = 0
+  const tool = { name: 'read_observation', description: 'Read a fixture observation', parameters: {} }
+  const model: ModelService = {
+    analyzeContext({ history, prompt, tools, taskInstructions }) {
+      return {
+        contextWindow: 12_000,
+        tokens: {
+          instructions: taskInstructions?.length ?? 0,
+          toolDefinitions: tools.length * 10,
+          draft: prompt.length,
+          history: history
+            .filter((message) => message.role === 'assistant' || message.role === 'user')
+            .reduce((sum, message) => sum + message.text.length, 0),
+          toolHistory: history.reduce((sum, message) => {
+            if (message.role === 'request')
+              return sum + message.calls.reduce((count, call) => count + call.args.length, 0)
+            return sum + (message.role === 'tool' ? message.text.length : 0)
+          }, 0),
+        },
+      }
+    },
+    async decide(messages, tools, signal, instructions, reportUsage) {
+      if (!tools.length) {
+        summaryRequests++
+        expect(instructions).toContain('Summarize completed Hala Work progress')
+        const { files, evidence: source } = JSON.parse(messages.at(-1)!.text) as {
+          files: string
+          evidence: string
+        }
+        expect(files).toContain(file)
+        if (summaryRequests === 1) expect(source).toContain('result-1')
+        reportUsage?.({ input: 800, output: 100, total: 900 })
+        return { kind: 'answer', text: summary }
+      }
+      const progress = messages.find(
+        (message) => message.role === 'assistant' && message.text.includes(summary),
+      )
+      const results = messages.filter((message) => message.role === 'tool')
+      if (followup) {
+        expect(progress).toBeDefined()
+        expect(results.some(({ id }) => id === 'read-1')).toBe(false)
+        return { kind: 'answer', text: '续聊已使用摘要。' }
+      }
+
+      if (progress && (interrupt || !checkedResume)) {
+        expect(progress.text).toContain(`from tool results):\n["${file}"]`)
+        expect(results.some(({ id }) => id === 'read-1')).toBe(false)
+        expect(results).toHaveLength(2)
+        for (const result of results) expect(result.text).toBe(evidence(Number(result.id.slice(5))))
+        if (interrupt) {
+          const aborted = once(signal, 'abort')
+          reached.emit('summary')
+          await aborted
+          signal.throwIfAborted()
+        }
+        checkedResume = true
+      }
+
+      const last = results.at(-1)
+      const index = last?.id.startsWith('read-') ? Number(last.id.slice(5)) + 1 : 1
+      if (index === 15) return { kind: 'answer', text: '已完成 14 项核对。' }
+      const call = last
+        ? { id: `read-${index}`, name: tool.name, args: JSON.stringify({ index }) }
+        : { id: 'write', name: 'create_document', args: JSON.stringify({ path: file, content: '已保存' }) }
+      return { kind: 'tools', text: '', calls: [call] }
+    },
+  }
+  const provider: ToolProvider = {
+    forScope: () => [
+      {
+        catalog: [tool],
+        async execute({ args }) {
+          const { index } = JSON.parse(args) as { index: number }
+          recorded.push(index)
+          return evidence(index)
+        },
+      },
+    ],
+  }
+  const open = () =>
+    createRuntime({
+      directory,
+      database,
+      profile: 'model',
+      plugins: {
+        model: { provide: ['model'], apply: (ctx) => ctx.provide('model', model) },
+        toolProvider: { provide: ['toolProvider'], apply: (ctx) => ctx.provide('toolProvider', provider) },
+      },
+    })
+  let runtime = await open()
+  try {
+    const savedSummary = once(reached, 'summary')
+    const run = runtime.createWork({ taskId, prompt: '记录核对证据并完成 14 项核对' })
+    await Promise.race([
+      savedSummary,
+      run.done.then(() => {
+        throw new Error(
+          runtime.sessions.get(taskId)?.runs[0].events.at(-1)?.text ?? 'Work ended before compacting',
+        )
+      }),
+    ])
+    await runtime.close()
+
+    interrupt = false
+    runtime = await open()
+    const paused = runtime.sessions.get(taskId)!
+    expect(paused.runs[0].status).toBe('paused')
+    expect(paused.runs[0].events.find((event) => event.kind === 'work-summary')?.summary).toBe(summary)
+    await runtime.resumeWork(taskId, run.id, paused.cursor).done
+    expect(checkedResume).toBe(true)
+    expect(recorded).toEqual(Array.from({ length: 14 }, (_, index) => index + 1))
+    const delivered = runtime.sessions.get(taskId)!.runs[0]
+    expect(delivered.status).toBe('answer')
+    expect(delivered.events.filter((event) => event.kind === 'result')).toHaveLength(15)
+    expect(delivered.events.find((event) => event.kind === 'result' && event.id === 'read-1')?.text).toBe(
+      evidence(1),
+    )
+    const summaryUsage = delivered.events.find((event) => event.kind === 'usage' && event.phase === 'summary')
+    expect(summaryUsage?.kind === 'usage' && summaryUsage.usage.total).toBe(900)
+    expect(await readFile(join(directory, file), 'utf8')).toBe('已保存')
+
+    followup = true
+    await runtime.start(taskId, '复核已有结果').done
+    expect(runtime.sessions.get(taskId)?.runs.at(-1)?.events.at(-1)?.text).toBe('续聊已使用摘要。')
+  } finally {
+    await runtime.close()
+    await rm(directory, { recursive: true, force: true })
+  }
 })

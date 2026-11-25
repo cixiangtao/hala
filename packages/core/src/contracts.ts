@@ -96,11 +96,16 @@ export interface SkillProvider {
 export type Message =
   | { role: 'user' | 'assistant'; text: string }
   | { role: 'request'; calls: ToolRequest[]; text: string }
-  | { role: 'tool'; id: string; text: string; images?: ToolImage[] }
+  | { role: 'tool'; id: string; text: string; failed?: boolean; images?: ToolImage[] }
 
 export type Decision =
   | { kind: 'tools'; calls: ToolRequest[]; text: string }
   | { kind: 'answer'; text: string }
+
+/** The latest durable summary replaces the tool batches it covers in model context. */
+export function savedWorkProgress(summary: string): Message {
+  return { role: 'assistant', text: 'Saved Work progress for reference:\n' + summary }
+}
 
 export interface ModelService {
   decide(
@@ -212,9 +217,18 @@ export function transcript(runs: Run[]): Message[] {
   const messages: Message[] = []
   for (const run of runs.filter((run) => run.status === 'answer')) {
     messages.push({ role: 'user', text: run.prompt })
+    const progress = run.events.findLast((event) => event.kind === 'work-summary')
+    if (progress) messages.push(savedWorkProgress(progress.summary))
+    const summarizedThrough = progress?.throughRequest ?? 0
+    let batches = 0
     for (const event of run.events) {
-      if (event.kind === 'request') messages.push({ role: 'request', calls: event.calls, text: event.text })
-      if (event.kind === 'result') messages.push({ role: 'tool', id: event.id, text: event.text })
+      if (event.kind === 'request') {
+        batches++
+        if (batches > summarizedThrough)
+          messages.push({ role: 'request', calls: event.calls, text: event.text })
+      }
+      if (event.kind === 'result' && (!progress || batches > summarizedThrough))
+        messages.push({ role: 'tool', id: event.id, text: event.text })
       if (event.kind === 'answer') messages.push({ role: 'assistant', text: event.text })
     }
   }
