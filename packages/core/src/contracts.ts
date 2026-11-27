@@ -9,6 +9,7 @@ import type {
   ReasoningEffort,
   ModelRunOptions,
   ModelUsage,
+  ModelOutputDelta,
   Mode,
   WorkSource,
   Workspace,
@@ -108,12 +109,14 @@ export function savedWorkProgress(summary: string): Message {
 }
 
 export interface ModelService {
+  /** Reports optional display fragments and returns the complete decision used for execution and history. */
   decide(
     messages: Message[],
     tools: ToolDescription[],
     signal: AbortSignal,
     contextInstructions?: string,
     reportUsage?: (usage: ModelUsage) => void,
+    reportOutput?: (delta: ModelOutputDelta) => void,
   ): Promise<Decision>
   /** Previews the request locally, without invoking the model or executing tools. */
   analyzeContext?(input: ModelContextInput): ContextAnalysis

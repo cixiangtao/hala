@@ -5,6 +5,7 @@ import { ArrowUp, ChevronRight, FileText, FolderOpen, Route, Search, Square, Ter
 import { defaultLocale, eventText, type Locale, type Mode, type Profile, type Run } from '@hala/protocol'
 import { Markdown } from './markdown.js'
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from './components/input-group.js'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './components/collapsible.js'
 import { Button } from './primitives.js'
 import { ToolApprovalCard } from './tool-approval.js'
 
@@ -163,6 +164,39 @@ function pendingApproval(run: Run | undefined) {
     return request.approval
 }
 
+function modelOutput(events: Run['events']) {
+  const activity: { index: number; channel: 'reasoning' | 'commentary'; text: string }[] = []
+  let open: (typeof activity)[number] | undefined
+  let draft = ''
+  let hasCommentary = false
+  for (const [index, event] of events.entries()) {
+    if (event.kind === 'step' || event.kind === 'resumed') {
+      draft = ''
+      open = undefined
+      hasCommentary = false
+    } else if (event.kind === 'model-output') {
+      if (event.channel === 'answer') {
+        draft += event.text
+        open = undefined
+      } else {
+        if (event.channel === 'commentary') hasCommentary = true
+        if (open?.channel === event.channel) open.text += event.text
+        else {
+          open = { index, channel: event.channel, text: event.text }
+          activity.push(open)
+        }
+      }
+    } else if (event.kind === 'request') {
+      // Chat Completions only distinguishes a tool-call message at the end of the request.
+      const text = event.text || draft
+      if (!hasCommentary && text.trim()) activity.push({ index, channel: 'commentary', text })
+      draft = ''
+      open = undefined
+    }
+  }
+  return { activity, draft, activeActivity: open?.index }
+}
+
 export function MessageList({
   runs,
   selected,
@@ -180,12 +214,26 @@ export function MessageList({
 }) {
   const { locale, t } = useLocale()
   const bottom = useRef<HTMLDivElement>(null)
+  const nearBottom = useRef(true)
   const last = runs.at(-1)
   const approval = pendingApproval(last)
   const followLatest = !work || runs.length > 1
   useEffect(() => {
+    const pane = bottom.current?.closest('.ha-content')
+    if (!pane) return
+    const trackScroll = () => {
+      nearBottom.current = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 64
+    }
+    trackScroll()
+    pane.addEventListener('scroll', trackScroll, { passive: true })
+    return () => pane.removeEventListener('scroll', trackScroll)
+  }, [])
+  useEffect(() => {
     if (followLatest || approval?.id) bottom.current?.scrollIntoView({ block: 'nearest' })
-  }, [last?.id, last?.status, followLatest, approval?.id])
+  }, [last?.id, followLatest, approval?.id])
+  useEffect(() => {
+    if (nearBottom.current) bottom.current?.scrollIntoView({ block: 'nearest' })
+  }, [last?.events.length])
   return (
     <div className="ha-messages">
       {runs.map((run, index) => {
@@ -193,6 +241,8 @@ export function MessageList({
         const complete = end && run.status !== 'running'
         const step = run.events.findLast((event) => event.kind === 'step' || event.kind === 'resumed')
         const reply = complete ? eventText(end, locale) : step ? eventText(step, locale) : t('processing')
+        const { activity, draft, activeActivity } = modelOutput(run.events)
+        const streaming = run.status === 'running'
         const calls = run.events.flatMap((event) => (event.kind === 'request' ? event.calls : []))
         const tools = [...new Set(calls.map((call) => call.name))].join(' · ')
         const traceLabel = !calls.length
@@ -228,6 +278,29 @@ export function MessageList({
                 </span>
                 <ChevronRight data-icon="inline-end" aria-hidden="true" />
               </Button>
+              {activity.map(({ index, channel, text }) => {
+                const active = streaming && index === activeActivity
+                return channel === 'reasoning' ? (
+                  <Collapsible key={index} className="ha-model-reasoning">
+                    <CollapsibleTrigger render={<Button variant="ghost" size="sm" />}>
+                      <ChevronRight data-icon="inline-start" aria-hidden="true" />
+                      {t('reasoningSummary')}
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                      <Markdown streaming={active}>{text}</Markdown>
+                    </CollapsibleContent>
+                  </Collapsible>
+                ) : (
+                  <Markdown key={index} streaming={active} className="ha-model-commentary">
+                    {text}
+                  </Markdown>
+                )
+              })}
+              {run.status !== 'answer' && draft.trim() && (
+                <Markdown streaming={streaming} className="ha-answer">
+                  {draft}
+                </Markdown>
+              )}
               {run.id === last?.id && approval && onApproval ? (
                 <ToolApprovalCard
                   key={approval.id}
@@ -237,14 +310,14 @@ export function MessageList({
                 />
               ) : run.status === 'answer' ? (
                 <Markdown className="ha-answer">{reply}</Markdown>
-              ) : (
+              ) : !streaming || !draft.trim() ? (
                 <p
                   role={run.status === 'running' ? 'status' : undefined}
                   className={cn('ha-answer', run.status === 'error' && 'ha-failure')}
                 >
                   {reply}
                 </p>
-              )}
+              ) : null}
               {run.id === last?.id && afterLast}
             </div>
           </article>

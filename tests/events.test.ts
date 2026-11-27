@@ -4,8 +4,28 @@ import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { createRuntime } from '@hala/core'
+import { openAIPlugin } from '@hala/plugin-openai'
 import { webServer } from '@hala/server'
 import type { Change, Session } from '@hala/protocol'
+import { sseFrame } from './fixtures/model-stream.ts'
+
+function readFrames(stream: Response) {
+  const reader = stream.body!.pipeThrough(new TextDecoderStream()).getReader()
+  let pending = ''
+  return async function frame(): Promise<Change> {
+    while (!pending.includes('\n\n')) {
+      const result = await reader.read()
+      if (result.done) throw new Error('premature end')
+      pending += result.value
+    }
+    const end = pending.indexOf('\n\n')
+    const raw = pending.slice(0, end)
+    pending = pending.slice(end + 2)
+    const line = raw.split('\n').find((line) => line.startsWith('data: '))
+    if (!line) throw new Error('missing event data')
+    return JSON.parse(line.slice(6)) as Change
+  }
+}
 
 test('SSE replays missed events and follows new turns on the same connection', async (context) => {
   const directory = fileURLToPath(new URL('../examples/notes', import.meta.url))
@@ -32,21 +52,7 @@ test('SSE replays missed events and follows new turns on the same connection', a
     headers: { 'Last-Event-ID': String(previous) },
     signal: controller.signal,
   })
-  const reader = stream.body!.pipeThrough(new TextDecoderStream()).getReader()
-  let pending = ''
-  async function frame(): Promise<Change> {
-    while (!pending.includes('\n\n')) {
-      const result = await reader.read()
-      if (result.done) throw new Error('premature end')
-      pending += result.value
-    }
-    const end = pending.indexOf('\n\n'),
-      raw = pending.slice(0, end)
-    pending = pending.slice(end + 2)
-    const line = raw.split('\n').find((line) => line.startsWith('data: '))
-    if (!line) throw new Error('missing event data')
-    return JSON.parse(line.slice(6)) as Change
-  }
+  const frame = readFrames(stream)
   assert.equal((await frame()).sequence, snapshot.cursor)
   await rt.start(id, '搜索 Node').done
   assert.equal((await frame()).event.kind, 'started')
@@ -54,4 +60,73 @@ test('SSE replays missed events and follows new turns on the same connection', a
   assert.equal(latest.status, 'answer')
   assert.ok(latest.events.some((e) => e.kind === 'result' && e.text.includes('README.md:')))
   assert.equal(rt.sessions.list()[0].count, 2)
+})
+
+test('Responses 的推理摘要、模型说明和未写完的正文会在完成前通过 SSE 到达', async (context) => {
+  const upstream = new TransformStream<Uint8Array, Uint8Array>()
+  const writer = upstream.writable.getWriter()
+  const encoder = new TextEncoder()
+  const emit = (...events: object[]) => writer.write(encoder.encode(events.map(sseFrame).join('')))
+  const directory = fileURLToPath(new URL('../examples/notes', import.meta.url))
+  const rt = await createRuntime({
+    profile: 'model',
+    directory,
+    database: ':memory:',
+    plugins: {
+      modelProvider: openAIPlugin(() => ({ apiKey: 'fixture', defaultModel: 'gpt-6.2-astra' }), {
+        async fetch(input, init) {
+          const request = new Request(input, init)
+          const body = await request.json()
+          assert.equal(body.stream, true)
+          assert.equal(body.reasoning.summary, 'auto')
+          return new Response(upstream.readable, { headers: { 'content-type': 'text/event-stream' } })
+        },
+      }),
+    },
+  })
+  const server = webServer(rt, directory)
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const controller = new AbortController()
+  context.onTestFinished(async () => {
+    await writer.abort().catch(() => undefined)
+    controller.abort()
+    const closed = once(server, 'close')
+    server.close()
+    server.closeAllConnections()
+    await Promise.all([closed, rt.close()])
+  })
+  const id = rt.sessions.create()
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/sessions/${id}`
+  const frame = readFrames(await fetch(`${url}/events?after=0`, { signal: controller.signal }))
+  const run = rt.start(id, '写启动步骤', 'gpt-6.2-astra')
+  assert.equal((await frame()).event.kind, 'started')
+  assert.equal((await frame()).event.kind, 'step')
+
+  await emit(
+    { type: 'response.reasoning_summary_text.delta', output_index: 0, summary_index: 0, delta: '定位入口。' },
+    { type: 'response.output_item.added', output_index: 1, item: { type: 'message', phase: 'commentary' } },
+    { type: 'response.output_text.delta', output_index: 1, content_index: 0, delta: '我先列出步骤。' },
+    { type: 'response.output_text.delta', output_index: 2, content_index: 0, delta: '**运行' },
+  )
+  for (const [channel, text] of [
+    ['reasoning', '定位入口。'],
+    ['commentary', '我先列出步骤。'],
+    ['answer', '**运行'],
+  ]) {
+    assert.deepEqual((await frame()).event, { kind: 'model-output', channel, text })
+  }
+  assert.equal(rt.sessions.get(id)?.runs[0]?.status, 'running')
+
+  const text = '**运行** `node index.mjs`。'
+  await emit({
+    type: 'response.completed',
+    response: {
+      status: 'completed',
+      output: [{ type: 'message', phase: 'final_answer', content: [{ type: 'output_text', text }] }],
+    },
+  })
+  assert.deepEqual((await frame()).event, { kind: 'answer', text })
+  await run.done
+  assert.equal(rt.sessions.get(id)?.runs[0]?.status, 'answer')
 })

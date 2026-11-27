@@ -1,15 +1,18 @@
 import type { Context } from 'cordis'
+import { setTimeout as delay } from 'node:timers/promises'
 import { isDeepStrictEqual } from 'node:util'
 import {
   LocalizedError,
   messageText,
   type MessageReference,
+  type ModelOutputDelta,
   type ModelUsage,
   type WorkFileChange,
 } from '@hala/protocol'
 import { runNotice, service, ToolOutcomeUnknown, toolImageLimits } from '../contracts.ts'
 import type {
   AgentEvent,
+  Decision,
   LoopService,
   LoopInput,
   Message,
@@ -25,6 +28,36 @@ import { summarizeWork, workSummaryContext, workSummaryPrefix } from './work-sum
 
 const maxChatRequests = 8
 const repeatedBatchLimit = 3
+const outputBatchMilliseconds = 40
+
+/** Coalesces adjacent fragments before journaling them while the model is still running. */
+async function* streamDecision(
+  decide: (reportOutput: (delta: ModelOutputDelta) => void) => Promise<Decision>,
+): AsyncGenerator<AgentEvent, Decision> {
+  let pending: ModelOutputDelta[] = []
+  let notify: (() => void) | undefined
+  let finished = false
+  const result = decide((delta) => {
+    if (finished || !delta.text) return
+    const last = pending.at(-1)
+    if (last?.channel === delta.channel) last.text += delta.text
+    else pending.push({ ...delta })
+    notify?.()
+  })
+  const finish = () => {
+    finished = true
+    notify?.()
+  }
+  void result.then(finish, finish)
+  while (!finished || pending.length) {
+    if (!pending.length) await new Promise<void>((resolve) => (notify = resolve))
+    if (!finished) await delay(outputBatchMilliseconds)
+    const batch = pending
+    pending = []
+    for (const delta of batch) yield { kind: 'model-output', ...delta }
+  }
+  return await result
+}
 
 interface ToolExecution {
   event: Extract<AgentEvent, { kind: 'result' }>
@@ -226,9 +259,18 @@ export function createModelLoop(
         let usage: ModelUsage | undefined
         let decision
         try {
-          const decide = () =>
-            model.decide(messages, tools.catalog, signal, contextInstructions, (value) => (usage = value))
-          decision = await (executionBudget ? executionBudget.measure(decide) : decide())
+          decision = yield* streamDecision((reportOutput) => {
+            const decide = () =>
+              model.decide(
+                messages,
+                tools.catalog,
+                signal,
+                contextInstructions,
+                (value) => (usage = value),
+                reportOutput,
+              )
+            return executionBudget ? executionBudget.measure(decide) : decide()
+          })
         } finally {
           executionBudget?.addTokens(budget.estimatedInput, usage?.total, decision)
           if (usage) yield { kind: 'usage', text: '', phase: 'run', request: step, model: name, usage }

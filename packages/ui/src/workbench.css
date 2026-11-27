@@ -1215,6 +1215,23 @@
     line-height: 1.75;
   }
 
+  .ha-model-reasoning,
+  .ha-model-commentary {
+    margin-top: 9px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    line-height: 1.65;
+  }
+
+  .ha-model-reasoning [data-panel-open] svg {
+    transform: rotate(90deg);
+  }
+
+  .ha-model-reasoning [data-slot='collapsible-content'] {
+    padding-inline-start: 12px;
+    border-inline-start: 1px solid var(--border);
+  }
+
   .ha-inspect {
     width: 100%;
     min-height: 38px;

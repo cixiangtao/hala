@@ -145,6 +145,7 @@ const copy = {
   sendTask: ['发送任务', 'Send task'],
   send: ['发送', 'Send'],
   processing: ['正在处理任务…', 'Working on your task…'],
+  reasoningSummary: ['推理摘要', 'Reasoning summary'],
   trace: ['执行轨迹', 'Run trace'],
   startTask: ['开始一个任务', 'Start a task'],
   examples: ['示例任务', 'Example tasks'],

@@ -25,6 +25,7 @@ import type { ContextAnalysis, ContextPreviewRequest, Run, RuntimeInfo } from '@
 import { openModelSettings } from '../apps/server/src/model-settings.ts'
 import { createWorkspaceTools } from '../packages/core/src/plugins/tools.ts'
 import { editTextFile, writeDocument } from '../packages/core/src/plugins/documents.ts'
+import { responsesResult, sseFrame } from './fixtures/model-stream.ts'
 
 const directory = fileURLToPath(new URL('../examples/notes/', import.meta.url))
 const base: RuntimeConfig = { directory, database: ':memory:', profile: 'scripted' }
@@ -538,10 +539,32 @@ test('网页选择每轮的 OpenAI 模型，当前工具批次使用同一模型
         }
       : { role: 'assistant', content: '依照 README 运行 node index.mjs。' }
     const reason = request ? 'tool_calls' : captured.length === 3 ? 'length' : 'stop'
-    res.writeHead(200, { 'content-type': 'application/json' })
-    res.end(
-      JSON.stringify({
-        choices: [{ index: 0, message, finish_reason: reason }],
+    assert.equal(body.stream, true)
+    assert.deepEqual(body.stream_options, { include_usage: true })
+    const metadata = { object: 'chat.completion.chunk', id: 'fixture', created: 0, model: body.model }
+    const [call] = message.tool_calls ?? []
+    const delta = { role: message.role, content: message.content, tool_calls: undefined }
+    res.writeHead(200, { 'content-type': 'text/event-stream' })
+    res.write(sseFrame({ ...metadata, choices: [{ index: 0, delta, finish_reason: null }] }))
+    if (call) {
+      const { name, arguments: args } = call.function
+      for (const toolCall of [
+        { index: 0, ...call, function: { name, arguments: args.slice(0, 9) } },
+        { index: 0, function: { arguments: args.slice(9) } },
+      ]) {
+        res.write(
+          sseFrame({
+            ...metadata,
+            choices: [{ index: 0, delta: { tool_calls: [toolCall] }, finish_reason: null }],
+          }),
+        )
+      }
+    }
+    res.write(sseFrame({ ...metadata, choices: [{ index: 0, delta: {}, finish_reason: reason }] }))
+    res.write(
+      sseFrame({
+        ...metadata,
+        choices: [],
         usage: {
           prompt_tokens: 20,
           completion_tokens: 5,
@@ -550,6 +573,7 @@ test('网页选择每轮的 OpenAI 模型，当前工具批次使用同一模型
         },
       }),
     )
+    res.end('data: [DONE]\n\n')
   })
   const apiBase = await listen(endpoint)
   const transport = {
@@ -640,6 +664,13 @@ test('网页选择每轮的 OpenAI 模型，当前工具批次使用同一模型
   assert.equal(result.runs[0].status, 'answer')
   assert.equal(result.runs[0].profile, 'model')
   assert.deepEqual(
+    result.runs[0].events.filter(({ kind }: AgentEvent) => kind === 'model-output'),
+    [
+      { kind: 'model-output', channel: 'answer', text: '我先查看说明。' },
+      { kind: 'model-output', channel: 'answer', text: '依照 README 运行 node index.mjs。' },
+    ],
+  )
+  assert.deepEqual(
     result.runs[0].events.filter(({ kind }: AgentEvent) => kind === 'usage'),
     [1, 2].map((request) => ({
       kind: 'usage',
@@ -698,7 +729,7 @@ test('Work 的 OpenAI 请求遇到临时限流可以重试，不会再次执行�
             messages.flatMap(({ type, call_id }) => (type === 'function_call_output' ? [call_id!] : [])),
           )
           if (outputs.length === 1)
-            return Response.json({
+            return responsesResult({
               status: 'completed',
               output: [
                 {
@@ -717,7 +748,7 @@ test('Work 的 OpenAI 请求遇到临时限流可以重试，不会再次执行�
                 headers: { 'retry-after': '0' },
               },
             )
-          return Response.json({
+          return responsesResult({
             status: 'completed',
             output: [{ type: 'message', content: [{ type: 'output_text', text: '读取完成。' }] }],
           })
@@ -732,6 +763,42 @@ test('Work 的 OpenAI 请求遇到临时限流可以重试，不会再次执行�
   assert.deepEqual(outputs, [[], ['read-once'], ['read-once']])
   assert.equal(run?.status, 'answer')
   assert.equal(run.events.filter(({ kind }) => kind === 'result').length, 1)
+})
+
+test('推理摘要未获授权时保留原推理档位并继续流式回答', async (context) => {
+  const requests: unknown[] = []
+  const runtime = await createRuntime({
+    ...base,
+    plugins: {
+      modelProvider: openAIPlugin(() => ({ apiKey: 'fixture-key' }), {
+        async fetch(input, init) {
+          const { reasoning, stream } = await new Request(input, init).json()
+          requests.push({ reasoning, stream })
+          if (reasoning?.summary) {
+            return Response.json(
+              { error: { param: 'reasoning.summary', message: 'Reasoning summaries require verification.' } },
+              { status: 403 },
+            )
+          }
+          return responsesResult({
+            status: 'completed',
+            output: [{ type: 'message', content: [{ type: 'output_text', text: '回复完成。' }] }],
+          })
+        },
+      }),
+    },
+  })
+  context.onTestFinished(() => runtime.close())
+  const session = runtime.sessions.create()
+  await runtime.start(session, '给我一份总结', 'gpt-6.2-astra', { reasoningEffort: 'high' }).done
+  assert.deepEqual(requests, [
+    { stream: true, reasoning: { effort: 'high', summary: 'auto' } },
+    { stream: true, reasoning: { effort: 'high' } },
+  ])
+  assert.deepEqual(runtime.sessions.get(session)?.runs[0]?.events.at(-1), {
+    kind: 'answer',
+    text: '回复完成。',
+  })
 })
 
 test('GPT-6.2 通过 Responses 保持本轮强度、工具结果及加密推理上下文', { timeout: 8000 }, async (context) => {
@@ -760,7 +827,8 @@ test('GPT-6.2 通过 Responses 保持本轮强度、工具结果及加密推理�
   const requests: {
     model: string
     store: boolean
-    reasoning?: { effort: string }
+    reasoning?: { effort?: string; summary?: string }
+    stream?: boolean
     input: { type?: string; call_id?: string; role?: string; phase?: string; output?: string }[]
     tools: { type: string; name: string; strict: boolean }[]
   }[] = []
@@ -773,7 +841,7 @@ test('GPT-6.2 通过 Responses 保持本轮强度、工具结果及加密推理�
           assert.equal(request.url, 'https://api.openai.com/v1/responses')
           requests.push(await request.json())
           if (requests.length === 1)
-            return Response.json({
+            return responsesResult({
               status: 'completed',
               output: [reasoning, message('commentary', '读取说明'), call],
               usage: {
@@ -785,11 +853,11 @@ test('GPT-6.2 通过 Responses 保持本轮强度、工具结果及加密推理�
               },
             })
           if (requests.length === 2)
-            return Response.json({
+            return responsesResult({
               status: 'completed',
               output: [message('commentary', '正在整理'), message('final_answer', '运行 node index.mjs。')],
             })
-          return Response.json({
+          return responsesResult({
             status: 'incomplete',
             incomplete_details: { reason: 'max_output_tokens' },
             output: [message('final_answer', '尚未完成')],
@@ -868,7 +936,8 @@ test('GPT-6.2 通过 Responses 保持本轮强度、工具结果及加密推理�
   for (const request of requests) {
     assert.equal(request.model, 'gpt-6.2-astra')
     assert.equal(request.store, false)
-    assert.deepEqual(request.reasoning, { effort: 'max' })
+    assert.equal(request.stream, true)
+    assert.deepEqual(request.reasoning, { effort: 'max', summary: 'auto' })
     assert.ok(
       request.tools.some((tool) => tool.name === 'read_file' && tool.type === 'function' && !tool.strict),
     )
@@ -887,7 +956,7 @@ test('GPT-6.2 通过 Responses 保持本轮强度、工具结果及加密推理�
   assert.match(continuation.at(-1)!.output!, /node index.mjs/)
 
   await runtime.start(session, '再确认一次', 'gpt-6.2-sol').done
-  assert.equal(requests[2].reasoning, undefined)
+  assert.deepEqual(requests[2].reasoning, { summary: 'auto' })
   assert.ok(requests[2].input.some((item) => item.phase === 'final_answer'))
   assert.ok(
     requests[2].input.some((item) => item.type === 'function_call_output' && item.call_id === call.call_id),

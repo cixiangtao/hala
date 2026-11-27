@@ -77,9 +77,18 @@ it('pairs each result by call ID and expands its arguments', () => {
   expect(within(button.parentElement!).queryByText('来自 B')).toBeNull()
 })
 
-it('renders command text as code while leaving file evidence literal', () => {
+it('renders command text as code while leaving file evidence literal', async () => {
   render(<Markdown>{'运行 `node index.mjs`。'}</Markdown>)
-  expect(screen.getByText('node index.mjs').tagName).toBe('CODE')
+  expect((await screen.findByText('node index.mjs')).tagName).toBe('CODE')
+})
+
+it('renders unfinished Markdown and skips model-supplied HTML and image requests', async () => {
+  const { rerender } = render(<Markdown streaming>{'**第一步'}</Markdown>)
+  expect((await screen.findByText('第一步')).getAttribute('data-streamdown')).toBe('strong')
+  rerender(<Markdown>{'<div>隐藏的 HTML</div>\n\n![图片描述](https://example.com/pixel.png)'}</Markdown>)
+  expect(screen.queryByText('隐藏的 HTML')).toBeNull()
+  expect(screen.queryByRole('img')).toBeNull()
+  expect(screen.getByText('图片描述')).toBeTruthy()
 })
 
 it('opens a Work progress summary without replacing the original tool trace', () => {

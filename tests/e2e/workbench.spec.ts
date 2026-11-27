@@ -60,6 +60,83 @@ async function chooseSetting(page: Page, field: Locator, name: string) {
   await page.getByRole('listbox').getByRole('option', { name, exact: true }).click()
 }
 
+for (const mode of ['chat', 'work'] as const) {
+  test.concurrent(`${mode} 在模型完成前渲染 Markdown 和推理摘要，刷新后继续接收正文`, async ({
+    page,
+    onTestFinished,
+  }) => {
+    const gate = new EventEmitter()
+    const next = once(gate, 'next')
+    const finish = once(gate, 'finish')
+    const runtime = await createRuntime({
+      directory: 'examples/notes',
+      database: ':memory:',
+      profile: 'model',
+      plugins: {
+        modelProvider: {
+          provide: ['modelProvider'],
+          apply(ctx) {
+            ctx.provide('modelProvider', {
+              current: () => ({
+                name: 'fixture-stream',
+                service: {
+                  async decide(_messages, _tools, _signal, _instructions, _usage, reportOutput) {
+                    reportOutput?.({ channel: 'reasoning', text: '先检查项目入口。' })
+                    reportOutput?.({ channel: 'commentary', text: '我会列出启动步骤。' })
+                    reportOutput?.({ channel: 'answer', text: '**第一步' })
+                    await next
+                    reportOutput?.({ channel: 'answer', text: '**\n\n运行 `node index.mjs`。' })
+                    await finish
+                    return { kind: 'answer', text: '**第一步**\n\n运行 `node index.mjs`。' }
+                  },
+                },
+              }),
+            } satisfies ModelProvider)
+          },
+        },
+      },
+    })
+    const server = webServer(runtime, join(process.cwd(), 'apps/web/dist'))
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    onTestFinished(async () => {
+      gate.emit('next')
+      gate.emit('finish')
+      const closed = once(server, 'close')
+      server.close()
+      server.closeAllConnections()
+      await Promise.all([closed, runtime.close()])
+    })
+    const session = mode === 'chat' ? runtime.sessions.create() : crypto.randomUUID()
+    const prompt = '写启动说明'
+    const run =
+      mode === 'chat'
+        ? runtime.start(session, prompt, 'fixture-stream')
+        : runtime.createWork({ taskId: session, prompt, model: 'fixture-stream' })
+    await page.goto(
+      `http://127.0.0.1:${(server.address() as AddressInfo).port}/?mode=${mode}&session=${session}`,
+    )
+
+    const draft = page.locator('[data-streamdown="strong"]').filter({ hasText: /^第一步$/ })
+    await expect(draft).toBeVisible()
+    await expect(page.getByText('我会列出启动步骤。')).toBeVisible()
+    await page.getByRole('button', { name: '推理摘要', exact: true }).click()
+    await expect(page.getByText('先检查项目入口。')).toBeVisible()
+    expect(runtime.sessions.get(session)?.runs[0]?.status).toBe('running')
+
+    await page.reload()
+    await expect(draft).toBeVisible()
+    gate.emit('next')
+    const command = page.locator('code').filter({ hasText: /^node index\.mjs$/ })
+    await expect(command).toBeVisible()
+    expect(runtime.sessions.get(session)?.runs[0]?.status).toBe('running')
+    gate.emit('finish')
+    await run.done
+    await expect(command).toHaveCount(1)
+    expect(runtime.sessions.get(session)?.runs[0]?.status).toBe('answer')
+  })
+}
+
 test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onTestFinished }) => {
   const directory = await mkdtemp(join(tmpdir(), 'hala-work-e2e-'))
   const project = join(directory, '项目甲')

@@ -9,6 +9,7 @@
 @import './workbench.css';
 
 @source '.';
+@source '../node_modules/streamdown/dist/*.js';
 @custom-variant dark (&:where([data-hala-theme='dark'], [data-hala-theme='dark'] *));
 
 @theme {

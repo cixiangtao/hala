@@ -12,7 +12,7 @@ export default defineConfig({
         id === 'cn' ||
         id === '@hala/protocol' ||
         id === 'lucide-react' ||
-        id === 'react-markdown',
+        id === 'streamdown',
     },
   },
 })

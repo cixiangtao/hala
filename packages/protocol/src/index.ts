@@ -42,9 +42,17 @@ export interface ToolApproval {
   target: ToolApprovalTarget
   canAlwaysAllow?: boolean
 }
+/** A user-visible text fragment from the current model request. */
+export interface ModelOutputDelta {
+  /** The reasoning channel contains a provider-supplied summary. */
+  channel: 'answer' | 'commentary' | 'reasoning'
+  text: string
+}
+
 /** Tool request batches keep the exact pairing needed to reconstruct model history. */
 export type AgentEvent = (
   | { kind: 'step'; text: string }
+  | ({ kind: 'model-output' } & ModelOutputDelta)
   | { kind: 'work-start'; text: string; model?: string; reasoningEffort?: ReasoningEffort }
   | { kind: 'work-summary'; text: string; throughRequest: number; summary: string }
   | { kind: 'tool-started'; text: string; callId: string }

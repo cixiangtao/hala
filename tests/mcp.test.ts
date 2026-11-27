@@ -11,6 +11,7 @@ import { mcpPlugin } from '@hala/plugin-mcp'
 import { openAIPlugin } from '@hala/plugin-openai'
 import { skillsPlugin } from '@hala/plugin-skills'
 import { expect, test } from 'vitest'
+import { responsesResult } from './fixtures/model-stream.ts'
 
 test('MCP stdio 在模型需要时才启动，并复用连接调用搜索到的工具', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'hala-mcp-'))
@@ -166,7 +167,7 @@ for await (const line of createInterface({ input: process.stdin })) {
             phase: 'final_answer',
             content: [{ type: 'output_text', text: '已读取窗口。' }],
           }
-          return Response.json({ status: 'completed', output: [responses.length === 1 ? call : answer] })
+          return responsesResult({ status: 'completed', output: [responses.length === 1 ? call : answer] })
         },
       }),
     },

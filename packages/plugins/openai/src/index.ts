@@ -1,7 +1,10 @@
 import { LocalizedError, messageText, type MessageReference } from '@hala/protocol'
 import type { Component } from 'cordis'
 import OpenAI from 'openai'
-import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions'
+import type {
+  ChatCompletionCreateParamsNonStreaming,
+  ChatCompletionMessageParam,
+} from 'openai/resources/chat/completions'
 import type { Message, ModelProvider, ModelService, ReasoningEffort, ToolDescription } from '@hala/core'
 import { responsesModel } from './responses.ts'
 import { combineInstructions, contextAnalyzer } from './context.ts'
@@ -66,19 +69,26 @@ const serializeTool = ({ name, description, parameters }: ToolDescription) => ({
 function chatModel(client: OpenAI, model: string, reasoningEffort?: ReasoningEffort): ModelService {
   return {
     analyzeContext: contextAnalyzer(model, instructions, serialize, serializeTool),
-    async decide(messages, tools, signal, contextInstructions, reportUsage) {
-      const completion = await client.chat.completions.create(
-        {
-          model,
-          reasoning_effort: reasoningEffort,
-          messages: [
-            { role: 'system', content: combineInstructions(instructions, contextInstructions) },
-            ...messages.map(serialize),
-          ],
-          tools: tools.length ? tools.map(serializeTool) : undefined,
-        },
-        { signal },
-      )
+    async decide(messages, tools, signal, contextInstructions, reportUsage, reportOutput) {
+      const request = {
+        model,
+        reasoning_effort: reasoningEffort,
+        messages: [
+          { role: 'system', content: combineInstructions(instructions, contextInstructions) },
+          ...messages.map(serialize),
+        ],
+        tools: tools.length ? tools.map(serializeTool) : undefined,
+      } satisfies ChatCompletionCreateParamsNonStreaming
+      const completion = reportOutput
+        ? await client.chat.completions
+            .stream({ ...request, stream_options: { include_usage: true } }, { signal })
+            .on('chunk', ({ choices }) => {
+              const delta = choices.find(({ index }) => index === 0)?.delta
+              const text = delta?.content ?? delta?.refusal
+              if (text) reportOutput({ channel: 'answer', text })
+            })
+            .finalChatCompletion()
+        : await client.chat.completions.create(request, { signal })
       if (completion.usage) {
         const {
           prompt_tokens,

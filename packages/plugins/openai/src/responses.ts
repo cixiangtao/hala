@@ -1,6 +1,7 @@
-import { LocalizedError } from '@hala/protocol'
+import { LocalizedError, type ModelOutputDelta } from '@hala/protocol'
+import { APIError } from 'openai'
 import type OpenAI from 'openai'
-import type { ResponseInput } from 'openai/resources/responses/responses'
+import type { ResponseCreateParamsNonStreaming, ResponseInput } from 'openai/resources/responses/responses'
 import { toResponseInputItems } from 'openai/lib/responses/ResponseInputItems'
 import type { Message, ModelService, ReasoningEffort, ToolDescription } from '@hala/core'
 import { combineInstructions, contextAnalyzer } from './context.ts'
@@ -52,6 +53,76 @@ const serializeTool = ({ name, description, parameters }: ToolDescription) => ({
   parameters,
 })
 
+function summaryUnavailable(error: unknown) {
+  return (
+    error instanceof APIError &&
+    (error.status === 400 || error.status === 403) &&
+    (error.param === 'reasoning.summary' || /\breasoning summar(?:y|ies|izer)\b/i.test(error.message))
+  )
+}
+
+/** Streams display text and returns the provider's complete response for tool calls and usage. */
+async function readResponse(
+  client: OpenAI,
+  request: ResponseCreateParamsNonStreaming,
+  signal: AbortSignal,
+  reportOutput?: (delta: ModelOutputDelta) => void,
+) {
+  const options = { signal, timeout: 300_000 }
+  if (!reportOutput) return await client.responses.create(request, options)
+
+  const open = (reasoning: typeof request.reasoning) =>
+    client.responses.create({ ...request, reasoning, stream: true }, options)
+  let stream
+  if (request.reasoning?.effort === 'none') stream = await open(request.reasoning)
+  else {
+    try {
+      stream = await open({ ...request.reasoning, summary: 'auto' })
+    } catch (error) {
+      if (!summaryUnavailable(error)) throw error
+      stream = await open(request.reasoning)
+    }
+  }
+  const commentary = new Set<number>()
+  const lastParts = new Map<ModelOutputDelta['channel'], string>()
+  function report(channel: ModelOutputDelta['channel'], part: string, text: string) {
+    if (!text) return
+    const previous = lastParts.get(channel)
+    lastParts.set(channel, part)
+    reportOutput?.({ channel, text: previous !== undefined && previous !== part ? '\n\n' + text : text })
+  }
+  for await (const event of stream) {
+    if (event.type === 'response.output_item.added' && event.item.type === 'message') {
+      if (event.item.phase === 'commentary') commentary.add(event.output_index)
+    }
+    if (event.type === 'response.output_text.delta' || event.type === 'response.refusal.delta') {
+      report(
+        commentary.has(event.output_index) ? 'commentary' : 'answer',
+        `${event.output_index}:${event.content_index}`,
+        event.delta,
+      )
+    }
+    if (event.type === 'response.reasoning_summary_text.delta') {
+      report('reasoning', `${event.output_index}:${event.summary_index}`, event.delta)
+    }
+    if (
+      event.type === 'response.completed' ||
+      event.type === 'response.incomplete' ||
+      event.type === 'response.failed'
+    ) {
+      if (!lastParts.has('reasoning') && event.type === 'response.completed') {
+        const summary = event.response.output
+          .flatMap((item) => (item.type === 'reasoning' ? item.summary.map(({ text }) => text) : []))
+          .join('\n\n')
+        if (summary) reportOutput({ channel: 'reasoning', text: summary })
+      }
+      return event.response
+    }
+  }
+  signal.throwIfAborted()
+  throw new APIError(undefined, undefined, 'The model stream ended before its terminal response.', undefined)
+}
+
 /** Keeps native response items in memory for the tool loop of one run. */
 export function responsesModel(
   client: OpenAI,
@@ -62,13 +133,14 @@ export function responsesModel(
   const nativeBatches = new WeakMap<Extract<Message, { role: 'request' }>['calls'], ResponseInput>()
   return {
     analyzeContext: contextAnalyzer(model, instructions, serialize, serializeTool, highDetailImageTokens),
-    async decide(messages, tools, signal, contextInstructions, reportUsage) {
+    async decide(messages, tools, signal, contextInstructions, reportUsage, reportOutput) {
       const input = messages.flatMap((message) =>
         message.role === 'request'
           ? (nativeBatches.get(message.calls) ?? serialize(message))
           : serialize(message),
       )
-      const response = await client.responses.create(
+      const response = await readResponse(
+        client,
         {
           model,
           instructions: combineInstructions(instructions, contextInstructions),
@@ -77,7 +149,8 @@ export function responsesModel(
           input,
           tools: tools.length ? tools.map(serializeTool) : undefined,
         },
-        { signal, timeout: 300_000 },
+        signal,
+        reportOutput,
       )
       if (response.usage) {
         const { input_tokens, output_tokens, total_tokens, input_tokens_details, output_tokens_details } =

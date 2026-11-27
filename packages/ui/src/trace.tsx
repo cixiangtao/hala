@@ -124,6 +124,7 @@ export function RunTimeline({ run }: { run?: Run }) {
         {run.events.map((e, i) => {
           if (
             e.kind === 'result' ||
+            e.kind === 'model-output' ||
             e.kind === 'brief' ||
             e.kind === 'work-start' ||
             e.kind === 'tool-started'
