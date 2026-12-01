@@ -12,7 +12,25 @@ Hala 用 TypeScript 和 Cordis 组合智能体的运行循环、模型适配器�
 
 ## 快速开始
 
-准备 Node.js 24 或更新版本和 Corepack。仓库通过 `packageManager` 固定 pnpm 10.34.9。在仓库根目录安装依赖并启动服务。
+### macOS 桌面版
+
+打开 Hala 的 `.dmg`，把 `Hala.app` 拖到「应用程序」。打开应用后，本机服务和工作台会一起启动。初次体验可选择「本地测试模式」并点击「浏览目录」。配置模型后可以在 Work 中执行任务。
+
+从源代码开发时，准备 Node.js 24 或更新版本和 Corepack。仓库通过 `packageManager` 固定 pnpm 10.34.9。在仓库根目录运行：
+
+```sh
+corepack pnpm install --frozen-lockfile
+corepack pnpm desktop:dev
+corepack pnpm desktop:package
+```
+
+`desktop:dev` 打开桌面开发窗口。`desktop:package` 生成当前 macOS 架构的测试 `.dmg`，产物保存在 `apps/desktop/dist/test-packages/`。本地测试包使用 ad hoc 签名。
+
+桌面版默认使用 `127.0.0.1:4393`，会话、模型配置和默认工作目录位于 Hala 的应用数据目录。开发时可用 `HALA_DESKTOP_PORT` 覆盖端口。
+
+### 浏览器工作台
+
+在仓库根目录安装依赖并启动服务。
 
 ```sh
 corepack pnpm install --frozen-lockfile

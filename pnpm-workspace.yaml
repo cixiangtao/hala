@@ -3,5 +3,6 @@ packages:
   - packages/*
   - packages/plugins/*
 onlyBuiltDependencies:
+  - electron
   - esbuild
   - '@tailwindcss/oxide'

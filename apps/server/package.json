@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/http.ts"
+    ".": "./src/http.ts",
+    "./start": "./src/start.ts"
   },
   "scripts": {
     "start": "node --env-file-if-exists=../../.env src/main.ts",

@@ -1,0 +1,25 @@
+{
+  "name": "@hala/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "files": [
+    "dist/*.js"
+  ],
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "start": "electron .",
+    "package": "node scripts/package.ts"
+  },
+  "devDependencies": {
+    "@electron-forge/core": "8.0.1",
+    "@hala/server": "workspace:*",
+    "electron": "45.7.0",
+    "esbuild": "0.28.2"
+  },
+  "optionalDependencies": {
+    "@trycua/cua-driver": "0.73.7"
+  },
+  "productName": "Hala"
+}
