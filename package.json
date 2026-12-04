@@ -11,6 +11,7 @@
     "desktop:build": "corepack pnpm run build && corepack pnpm --filter @hala/desktop run build",
     "desktop:dev": "corepack pnpm run desktop:build && corepack pnpm --filter @hala/desktop start",
     "desktop:package": "corepack pnpm run desktop:build && corepack pnpm --filter @hala/desktop run package",
+    "cli:build": "corepack pnpm run build && corepack pnpm --filter @hala/cli run build",
     "fmt": "oxfmt --write .",
     "lint": "oxlint .",
     "check": "oxfmt --check . && oxlint --type-aware --type-check .",

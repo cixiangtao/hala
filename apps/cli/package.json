@@ -1,0 +1,39 @@
+{
+  "name": "@hala/cli",
+  "version": "0.1.0",
+  "description": "Launch the Hala local agent workbench from your terminal",
+  "homepage": "https://cixiangtao.github.io/hala/",
+  "bugs": {
+    "url": "https://github.com/cixiangtao/hala/issues"
+  },
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cixiangtao/hala.git",
+    "directory": "apps/cli"
+  },
+  "bin": {
+    "hala": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "node scripts/build.ts"
+  },
+  "devDependencies": {
+    "@hala/server": "workspace:*",
+    "esbuild": "0.28.2"
+  },
+  "optionalDependencies": {
+    "@trycua/cua-driver": "0.73.7"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

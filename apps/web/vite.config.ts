@@ -6,6 +6,7 @@ export default defineConfig(({ command }) => {
   const port = process.env.PORT || loadEnv('development', root, 'PORT').PORT || '4392'
   return {
     plugins: [tailwind()],
+    build: { license: { fileName: 'THIRD_PARTY_WEB.md' } },
     resolve: {
       alias:
         command === 'serve'
