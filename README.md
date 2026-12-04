@@ -24,7 +24,7 @@ corepack pnpm desktop:dev
 corepack pnpm desktop:package
 ```
 
-`desktop:dev` 打开桌面开发窗口。`desktop:package` 生成当前 macOS 架构的测试 `.dmg`，产物保存在 `apps/desktop/dist/test-packages/`。本地测试包使用 ad hoc 签名。
+`desktop:dev` 打开桌面开发窗口。`desktop:package` 生成当前 macOS 架构的测试 `.dmg`，产物保存在 `apps/desktop/dist/test-packages/`。磁盘映像校验通过后，打包脚本对当前架构保留最近两份测试包。本地测试包使用 ad hoc 签名。
 
 桌面版默认使用 `127.0.0.1:4393`，会话、模型配置和默认工作目录位于 Hala 的应用数据目录。开发时可用 `HALA_DESKTOP_PORT` 覆盖端口。
 

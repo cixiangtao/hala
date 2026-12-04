@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { api, utils } from '@electron-forge/core'
 import manifest from '../package.json' with { type: 'json' }
+import { pruneTestPackages } from './test-packages.ts'
 
 if (process.platform !== 'darwin') throw new Error('Hala test packages currently target macOS')
 
@@ -67,6 +68,7 @@ try {
     'Hala-' + manifest.version + '-mac-' + process.arch + '-' + timestamp + '.dmg',
   )
   await rename(image, artifact)
+  await pruneTestPackages(output, process.arch)
   console.log(artifact)
 } finally {
   utils.unregisterForgeConfigForDirectory(project)
