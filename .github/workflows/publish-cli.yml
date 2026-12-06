@@ -1,0 +1,62 @@
+name: Publish Hala CLI
+
+on:
+  push:
+    tags: ['cli-v*']
+
+concurrency:
+  group: npm-hala-cli
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: Validate package and tag
+        run: |
+          node --input-type=module <<'EOF_NODE'
+          import manifest from './apps/cli/package.json' with { type: 'json' }
+          if (manifest.name !== '@hala/cli' || process.env.GITHUB_REF_NAME !== 'cli-v' + manifest.version) {
+            throw new Error('The release tag must match the @hala/cli manifest version.')
+          }
+          EOF_NODE
+
+      - name: Build and check
+        run: |
+          corepack pnpm install --frozen-lockfile
+          corepack pnpm check
+          corepack pnpm test
+          corepack pnpm cli:build
+
+      - name: Pack and smoke-test from a clean directory
+        id: pack
+        run: |
+          package_dir="$(mktemp -d)"
+          corepack pnpm --filter @hala/cli pack --pack-destination "$package_dir"
+          archive="$(find "$package_dir" -maxdepth 1 -type f -name '*.tgz' -print -quit)"
+          test -n "$archive"
+          cd "$package_dir"
+          npm exec --yes --package "$archive" -- hala --version
+          npm exec --yes --package "$archive" -- node "$GITHUB_WORKSPACE/apps/cli/scripts/smoke.ts"
+          printf 'archive=%s\n' "$archive" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the verified tarball
+        run: npm publish "$CLI_ARCHIVE" --access public
+        env:
+          CLI_ARCHIVE: ${{ steps.pack.outputs.archive }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
