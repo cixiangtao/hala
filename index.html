@@ -4,34 +4,34 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#faf8ff" />
-    <title>Hala · 本地智能体工作台</title>
+    <title>Lohu · 本地智能体工作台</title>
     <meta
       name="description"
-      content="Hala 是一个看得见执行过程的本地智能体工作台。用 Chat 读懂项目，用 Work 执行任务、审阅工具调用和交付文件。"
+      content="Lohu 是一个看得见执行过程的本地智能体工作台。用 Chat 读懂项目，用 Work 执行任务、审阅工具调用和交付文件。"
     />
-    <link rel="canonical" href="https://cixiangtao.github.io/hala/" />
-    <link rel="icon" type="image/svg+xml" href="./assets/hala.svg" />
+    <link rel="canonical" href="https://cixiangtao.github.io/lohu/" />
+    <link rel="icon" type="image/svg+xml" href="./assets/lohu.svg" />
     <link rel="stylesheet" href="./styles.css" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="zh_CN" />
-    <meta property="og:title" content="Hala · 本地智能体工作台" />
+    <meta property="og:title" content="Lohu · 本地智能体工作台" />
     <meta property="og:description" content="用 Chat 读懂项目，用 Work 执行任务，逐步查看智能体做了什么。" />
-    <meta property="og:url" content="https://cixiangtao.github.io/hala/" />
-    <meta property="og:image" content="https://cixiangtao.github.io/hala/assets/chat.png" />
-    <meta property="og:image:alt" content="Hala Chat 的示例会话和执行轨迹" />
+    <meta property="og:url" content="https://cixiangtao.github.io/lohu/" />
+    <meta property="og:image" content="https://cixiangtao.github.io/lohu/assets/chat.png" />
+    <meta property="og:image:alt" content="Lohu Chat 的示例会话和执行轨迹" />
   </head>
   <body>
     <a class="skip-link" href="#main">跳到正文</a>
     <header class="site-header">
       <div class="container header-inner">
-        <a class="wordmark" href="./" aria-label="Hala 首页">
-          <img src="./assets/hala.svg" alt="" width="30" height="30" />
-          <span>Hala</span>
+        <a class="wordmark" href="./" aria-label="Lohu 首页">
+          <img src="./assets/lohu.svg" alt="" width="30" height="30" />
+          <span>Lohu</span>
         </a>
         <nav aria-label="主导航">
           <a href="#workbench">工作台</a>
           <a href="#start">上手</a>
-          <a class="header-source" href="https://github.com/cixiangtao/hala">GitHub</a>
+          <a class="header-source" href="https://github.com/cixiangtao/lohu">GitHub</a>
         </nav>
       </div>
     </header>
@@ -41,10 +41,10 @@
         <div class="container hero-grid">
           <div class="hero-copy">
             <h1 id="hero-title">和你的项目对话，<br />把任务做完。</h1>
-            <p>Hala 是一个看得见执行过程的本地智能体工作台。读文件、梳理思路、交付成果，每一步都能回看。</p>
+            <p>Lohu 是一个看得见执行过程的本地智能体工作台。读文件、梳理思路、交付成果，每一步都能回看。</p>
             <div class="actions">
               <a class="action primary-action" href="#start">从源码体验</a>
-              <a class="action text-action" href="https://github.com/cixiangtao/hala">查看源码</a>
+              <a class="action text-action" href="https://github.com/cixiangtao/lohu">查看源码</a>
             </div>
           </div>
           <figure class="hero-preview">
@@ -54,7 +54,7 @@
                 width="1360"
                 height="760"
                 fetchpriority="high"
-                alt="Hala Chat 根据示例项目的 README 给出启动步骤，右侧展开了目录工具的参数和返回值。"
+                alt="Lohu Chat 根据示例项目的 README 给出启动步骤，右侧展开了目录工具的参数和返回值。"
               />
               <span class="preview-action" aria-hidden="true">查看大图</span>
             </a>
@@ -77,7 +77,7 @@
                 height="760"
                 loading="lazy"
                 decoding="async"
-                alt="Hala Work 示例列出生成的上手指南，右侧显示读文件、请求确认和写入文件的执行记录。"
+                alt="Lohu Work 示例列出生成的上手指南，右侧显示读文件、请求确认和写入文件的执行记录。"
               />
               <span class="preview-action" aria-hidden="true">查看大图</span>
             </a>
@@ -103,16 +103,16 @@
       <section class="start" id="start" aria-labelledby="start-title">
         <div class="container start-grid">
           <div>
-            <h2 id="start-title">在本机试试 Hala</h2>
+            <h2 id="start-title">在本机试试 Lohu</h2>
             <p>macOS 桌面版正在测试。你也可以从源码启动工作台，在浏览器里选择「本地测试模式」，点「浏览目录」跑通第一轮。</p>
-            <a class="action plain-action" href="https://github.com/cixiangtao/hala#快速开始">
+            <a class="action plain-action" href="https://github.com/cixiangtao/lohu#快速开始">
               阅读上手指南
             </a>
           </div>
           <div class="start-commands">
             <p>需要 Node.js 24 或更新版本，以及 Corepack。</p>
-            <pre aria-label="启动工作台的终端命令"><code>git clone https://github.com/cixiangtao/hala.git
-cd hala
+            <pre aria-label="启动工作台的终端命令"><code>git clone https://github.com/cixiangtao/lohu.git
+cd lohu
 corepack pnpm install --frozen-lockfile
 corepack pnpm start</code></pre>
             <p>启动后打开 <a href="http://127.0.0.1:4392">127.0.0.1:4392</a>。</p>
@@ -123,13 +123,13 @@ corepack pnpm start</code></pre>
 
     <footer class="site-footer">
       <div class="container footer-inner">
-        <a class="wordmark" href="./" aria-label="Hala 首页">
-          <img src="./assets/hala.svg" alt="" width="24" height="24" />
-          <span>Hala</span>
+        <a class="wordmark" href="./" aria-label="Lohu 首页">
+          <img src="./assets/lohu.svg" alt="" width="24" height="24" />
+          <span>Lohu</span>
         </a>
         <nav aria-label="页脚导航">
-          <a href="https://github.com/cixiangtao/hala">源代码</a>
-          <a href="https://github.com/cixiangtao/hala/issues">问题反馈</a>
+          <a href="https://github.com/cixiangtao/lohu">源代码</a>
+          <a href="https://github.com/cixiangtao/lohu/issues">问题反馈</a>
         </nav>
       </div>
     </footer>
