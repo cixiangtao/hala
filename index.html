@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#faf8ff" />
+    <title>Hala · 本地智能体工作台</title>
+    <meta
+      name="description"
+      content="Hala 是一个看得见执行过程的本地智能体工作台。用 Chat 读懂项目，用 Work 执行任务、审阅工具调用和交付文件。"
+    />
+    <link rel="canonical" href="https://cixiangtao.github.io/hala/" />
+    <link rel="icon" type="image/svg+xml" href="./assets/hala.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content="Hala · 本地智能体工作台" />
+    <meta property="og:description" content="用 Chat 读懂项目，用 Work 执行任务，逐步查看智能体做了什么。" />
+    <meta property="og:url" content="https://cixiangtao.github.io/hala/" />
+    <meta property="og:image" content="https://cixiangtao.github.io/hala/assets/chat.png" />
+    <meta property="og:image:alt" content="Hala Chat 的示例会话和执行轨迹" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到正文</a>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="wordmark" href="./" aria-label="Hala 首页">
+          <img src="./assets/hala.svg" alt="" width="30" height="30" />
+          <span>Hala</span>
+        </a>
+        <nav aria-label="主导航">
+          <a href="#workbench">工作台</a>
+          <a href="#start">上手</a>
+          <a class="header-source" href="https://github.com/cixiangtao/hala">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <h1 id="hero-title">和你的项目对话，<br />把任务做完。</h1>
+            <p>Hala 是一个看得见执行过程的本地智能体工作台。读文件、梳理思路、交付成果，每一步都能回看。</p>
+            <div class="actions">
+              <a class="action primary-action" href="#start">从源码体验</a>
+              <a class="action text-action" href="https://github.com/cixiangtao/hala">查看源码</a>
+            </div>
+          </div>
+          <figure class="hero-preview">
+            <a class="preview-link" href="./assets/chat.png" aria-label="查看 Chat 工作台大图">
+              <img
+                src="./assets/chat.png"
+                width="1360"
+                height="760"
+                fetchpriority="high"
+                alt="Hala Chat 根据示例项目的 README 给出启动步骤，右侧展开了目录工具的参数和返回值。"
+              />
+              <span class="preview-action" aria-hidden="true">查看大图</span>
+            </a>
+            <figcaption>在虚构项目「青禾笔记」中，Chat 根据项目文件回答问题，右侧可查看工具参数和返回值。</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="container workbench" id="workbench" aria-labelledby="workbench-title">
+        <div class="section-heading">
+          <h2 id="workbench-title">从项目问题<br class="compact-break" />到可审阅的交付</h2>
+          <p>在 Chat 中梳理需求，再把任务交给 Work。交接时会沿用原来的工作区。</p>
+        </div>
+        <div class="work-grid">
+          <figure class="work-preview">
+            <a class="preview-link" href="./assets/work.png" aria-label="查看 Work 工作台大图">
+              <img
+                src="./assets/work.png"
+                width="1360"
+                height="760"
+                loading="lazy"
+                decoding="async"
+                alt="Hala Work 示例列出生成的上手指南，右侧显示读文件、请求确认和写入文件的执行记录。"
+              />
+              <span class="preview-action" aria-hidden="true">查看大图</span>
+            </a>
+            <figcaption>示例任务根据 README 生成上手指南，文件与执行记录保存在同一页。</figcaption>
+          </figure>
+          <dl class="work-details">
+            <div>
+              <dt>核对每次调用</dt>
+              <dd>展开执行轨迹，查看工具名、入参、原始结果和运行状态。</dd>
+            </div>
+            <div>
+              <dt>确认关键操作</dt>
+              <dd>写入文件或调用外部 MCP 工具时，可以查看目标和参数，再决定是否执行。</dd>
+            </div>
+            <div>
+              <dt>中断后继续做</dt>
+              <dd>Work 保存进度和已完成的工具结果。继续执行后，可以审阅交付文件和编辑差异。</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="start" id="start" aria-labelledby="start-title">
+        <div class="container start-grid">
+          <div>
+            <h2 id="start-title">在本机试试 Hala</h2>
+            <p>macOS 桌面版正在测试。你也可以从源码启动工作台，在浏览器里选择「本地测试模式」，点「浏览目录」跑通第一轮。</p>
+            <a class="action plain-action" href="https://github.com/cixiangtao/hala#快速开始">
+              阅读上手指南
+            </a>
+          </div>
+          <div class="start-commands">
+            <p>需要 Node.js 24 或更新版本，以及 Corepack。</p>
+            <pre aria-label="启动工作台的终端命令"><code>git clone https://github.com/cixiangtao/hala.git
+cd hala
+corepack pnpm install --frozen-lockfile
+corepack pnpm start</code></pre>
+            <p>启动后打开 <a href="http://127.0.0.1:4392">127.0.0.1:4392</a>。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <a class="wordmark" href="./" aria-label="Hala 首页">
+          <img src="./assets/hala.svg" alt="" width="24" height="24" />
+          <span>Hala</span>
+        </a>
+        <nav aria-label="页脚导航">
+          <a href="https://github.com/cixiangtao/hala">源代码</a>
+          <a href="https://github.com/cixiangtao/hala/issues">问题反馈</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
