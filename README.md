@@ -14,36 +14,17 @@ Lohu 用 TypeScript 和 Cordis 组合智能体的运行循环、模型适配器�
 
 ## 快速开始
 
-### macOS 桌面版
+### 用 npm 启动 Web 版
 
-打开 Lohu 的 `.dmg`，把 `Lohu.app` 拖到「应用程序」。打开应用后，本机服务和工作台会一起启动。初次体验可选择「本地测试模式」并点击「浏览目录」。配置模型后可以在 Work 中执行任务。
-
-从源代码开发时，准备 Node.js 24 或更新版本和 Corepack。仓库通过 `packageManager` 固定 pnpm 10.34.9。在仓库根目录运行：
+需要 Node.js 24 或更新版本。在终端运行下面的命令。
 
 ```sh
-corepack pnpm install --frozen-lockfile
-corepack pnpm desktop:dev
-corepack pnpm desktop:package
+npx @lohu/cli web
 ```
 
-`desktop:dev` 打开桌面开发窗口。`desktop:package` 生成当前 macOS 架构的测试 `.dmg`，产物保存在 `apps/desktop/dist/test-packages/`。磁盘映像校验通过后，打包脚本对当前架构保留最近两份测试包。本地测试包使用 ad hoc 签名。
+用浏览器打开终端显示的地址，默认是 [127.0.0.1:4392](http://127.0.0.1:4392)。在输入框左下角选择「本地测试模式」，点击「浏览目录」试跑第一轮。这个示例无需 API Key。配置模型后，可以切换到 Work 执行任务。
 
-桌面版默认使用 `127.0.0.1:4393`，会话、模型配置和默认工作目录位于 Lohu 的应用数据目录。开发时可用 `LOHU_DESKTOP_PORT` 覆盖端口。
-
-### 浏览器工作台
-
-在仓库根目录安装依赖并启动服务。
-
-```sh
-corepack pnpm install --frozen-lockfile
-corepack pnpm start
-```
-
-打开 [Lohu 工作台](http://127.0.0.1:4392)，在输入框左下角选中「本地测试模式」，点击「浏览目录」。内置循环会检查当前会话的目录，并显示工具调用和运行结果。也可以通过工作区列表里的「选择文件夹…」打开现有项目。整个示例无需 API Key。
-
-### 命令行启动
-
-从仓库运行 `corepack pnpm cli:build` 生成 CLI 和工作台文件。用 `node apps/cli/dist/cli.js web` 启动，再打开终端显示的地址。npm 发布后可用 `npx @lohu/cli web` 启动同一个工作台。CLI 默认将数据保存到 `~/.lohu`。 [CLI 用法](apps/cli/README.md)
+[npm 包](https://www.npmjs.com/package/@lohu/cli) · [CLI 参数和数据目录](apps/cli/README.md)
 
 ### 界面语言
 
@@ -85,7 +66,7 @@ Work 可以直接回复，也可以操作工作区文件。`create_document` 新
 
 ### 工作区和本机数据
 
-未选择目录时，新建 Chat 或独立 Work 会在 Lohu 根目录下使用 `.lohu/YYYY-MM-DD/<会话或任务 ID>/`，日期按本机时间生成。各会话和任务将新文件保存到自己的目录，续聊和重启后仍可继续使用。已有记录沿用原绑定目录，从 Chat 交接的 Work 则继承该 Chat 的目录。
+未选择目录时，新建 Chat 或独立 Work 会自动分配工作目录。npm CLI 默认使用 `~/.lohu/workspaces/`，从源码启动 Web 版时默认使用仓库里的 `.lohu/`。目录按本机日期和会话或任务 ID 划分。已有记录沿用原绑定目录，从 Chat 交接的 Work 会继承该 Chat 的目录。
 
 要操作现有项目，可在输入框上方的工作区列表选择已有目录。在 macOS 上也可以点「选择文件夹…」打开系统选择器，Lohu 会登记并选中该目录。
 
@@ -93,15 +74,15 @@ Work 可以直接回复，也可以操作工作区文件。`create_document` 新
 
 Chat 和 Work 都可以列目录（`list_files`）、按 `*`、`?`、`**` 模式找文件（`find_files`）、搜索正文（`search_text`）以及读 UTF-8 文本（`read_file`）。搜索支持最大 256 KiB 的单个文本文件。读文件可用 `start_line` 和 `line_count` 指定范围，从第 1 行起算。整文件读取上限是 32 KiB，按行读取支持最大 2 MiB 的文件，每次最多返回 200 行。
 
-默认工具的访问范围限于工作区，跳过隐藏文件和常见依赖、构建目录。服务监听本机回环地址。需要调整路径或端口时，可复制 [`.env.example`](.env.example) 为 `.env`，修改参数后重启。
+默认工具的访问范围限于工作区，跳过隐藏文件和常见依赖、构建目录。服务监听本机回环地址。从源码启动 Web 版时，可复制 [`.env.example`](.env.example) 为 `.env`，修改参数后重启。
 
 | 环境变量         | 默认值  | 用途                                        |
 | ---------------- | ------- | ------------------------------------------- |
 | `LOHU_WORKSPACE` | 未设置  | 将新会话和 Work 的默认目录指定为固定路径    |
 | `LOHU_DATA_DIR`  | `.data` | 保存会话数据库 `sessions.sqlite` 和模型设置 |
+| `PORT`           | `4392`  | 本机 HTTP 服务端口                          |
 
 从 Hala 升级时，Lohu 会继续读取已有的本地会话和配置。旧的 `HALA_*` 环境变量仍有效，同一项设置优先使用 `LOHU_*`。
-| `PORT` | `4392` | 本机 HTTP 服务端口 |
 
 相对路径以仓库根目录为基准。
 
@@ -302,7 +283,31 @@ POST 使用 `application/json`。提交任务时传入 `prompt` 和可选的 `mo
 
 ## 开发与验证
 
+### 从源码运行 Web 版
+
+准备 Node.js 24 或更新版本和 Corepack。仓库通过 `packageManager` 固定 pnpm 10.34.9。在仓库根目录运行下面的命令。
+
+```sh
+corepack pnpm install --frozen-lockfile
+corepack pnpm start
+```
+
 `corepack pnpm dev` 启动 Vite 工作台和本机服务。开发页面位于 [127.0.0.1:4391](http://127.0.0.1:4391)，通过 Vite 代理访问 API。已有构建产物可用 `corepack pnpm serve` 直接启动。
+
+从源码调试 CLI 时，先运行 `corepack pnpm cli:build`，再用 `node apps/cli/dist/cli.js web` 启动。
+
+### macOS 桌面版开发
+
+```sh
+corepack pnpm desktop:dev
+corepack pnpm desktop:package
+```
+
+`desktop:dev` 打开桌面开发窗口。`desktop:package` 生成当前 macOS 架构的测试 `.dmg`，保存在 `apps/desktop/dist/test-packages/`。磁盘映像校验通过后，打包脚本保留当前架构最近两份测试包。测试包使用 ad hoc 签名。
+
+桌面版默认使用 `127.0.0.1:4393`，会话、模型配置和默认工作目录位于 Lohu 的应用数据目录。开发时可用 `LOHU_DESKTOP_PORT` 覆盖端口。
+
+### 检查与测试
 
 ```sh
 corepack pnpm check                    # Oxfmt、类型感知 Oxlint 和 TypeScript 检查
