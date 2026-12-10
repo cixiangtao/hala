@@ -48,8 +48,8 @@ export { Textarea } from './components/textarea.js'
 export type Theme = 'light' | 'dark' | (string & {})
 
 interface AccentStyle extends CSSProperties {
-  '--hala-palette-light': string
-  '--hala-palette-dark': string
+  '--lohu-palette-light': string
+  '--lohu-palette-dark': string
 }
 
 /** Portalled children inherit this scope's CSS variables, including custom themes. */
@@ -66,15 +66,15 @@ export function ThemeScope({
   const paletteStyle = useMemo((): AccentStyle | undefined => {
     if (!custom) return undefined
     const { light, dark } = customAccentPalette(custom)
-    return { '--hala-palette-light': light, '--hala-palette-dark': dark }
+    return { '--lohu-palette-light': light, '--lohu-palette-dark': dark }
   }, [custom])
   const palette = custom ? 'custom' : accent !== 'default' && !accent.startsWith('#') ? accent : undefined
   return (
     <div
       {...rest}
       ref={setContainer}
-      data-hala-theme={theme}
-      data-hala-accent={palette}
+      data-lohu-theme={theme}
+      data-lohu-accent={palette}
       className={cn('ha-root', className)}
       style={paletteStyle ? { ...paletteStyle, ...style } : style}
     >
@@ -204,7 +204,7 @@ export function Dialog({
 }
 const brandPetalColors = ['#874efe', '#7c3aed', '#6d28d9', '#a78bfa', '#c4b5fd', '#9f7aea']
 
-/** Six separate keys form the Hala mark. */
+/** Six separate keys form the Lohu mark. */
 export function BrandMark({ size = 30 }: { size?: number }) {
   const id = useId()
   return (

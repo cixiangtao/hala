@@ -1,5 +1,5 @@
-import type { ModelOption } from '@hala/ui'
-import type { ReasoningEffort } from '@hala/protocol'
+import type { ModelOption } from '@lohu/ui'
+import type { ReasoningEffort } from '@lohu/protocol'
 
 const standard = ['low', 'medium', 'high', 'xhigh', 'max'] as const satisfies readonly ReasoningEffort[]
 const withNone = ['none', ...standard] as const satisfies readonly ReasoningEffort[]

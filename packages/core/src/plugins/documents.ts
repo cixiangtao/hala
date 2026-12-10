@@ -1,4 +1,4 @@
-import { LocalizedError, messageText, type WorkFileChange } from '@hala/protocol'
+import { LocalizedError, messageText, type WorkFileChange } from '@lohu/protocol'
 import { createTwoFilesPatch } from 'diff'
 import { constants, type BigIntStats } from 'node:fs'
 import { access, chmod, link, lstat, mkdtemp, open, realpath, rename, rm, writeFile } from 'node:fs/promises'
@@ -66,7 +66,7 @@ async function publishTextFile(
   if (Buffer.byteLength(text) > writableTextBytes) throw new LocalizedError({ code: 'DOCUMENT_TOO_LARGE' })
   validateWorkspaceText(text)
   signal?.throwIfAborted()
-  const staging = await mkdtemp(join(folder, '.hala-'))
+  const staging = await mkdtemp(join(folder, '.lohu-'))
   try {
     const draft = join(staging, 'document')
     await writeFile(draft, text, { encoding: 'utf8', signal })

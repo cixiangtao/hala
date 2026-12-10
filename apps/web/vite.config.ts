@@ -12,11 +12,11 @@ export default defineConfig(({ command }) => {
         command === 'serve'
           ? [
               {
-                find: '@hala/ui/styles.css',
+                find: '@lohu/ui/styles.css',
                 replacement: fileURLToPath(new URL('../../packages/ui/src/styles.css', import.meta.url)),
               },
               {
-                find: /^@hala\/ui$/,
+                find: /^@lohu\/ui$/,
                 replacement: fileURLToPath(new URL('../../packages/ui/src/index.ts', import.meta.url)),
               },
             ]

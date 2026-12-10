@@ -1,6 +1,6 @@
 import { readFile, rename, rm, writeFile } from 'node:fs/promises'
-import { listOpenAIModels, type OpenAIConfig } from '@hala/plugin-openai'
-import { isModelId, LocalizedError, type ModelCatalog, type ModelSettings } from '@hala/protocol'
+import { listOpenAIModels, type OpenAIConfig } from '@lohu/plugin-openai'
+import { isModelId, LocalizedError, type ModelCatalog, type ModelSettings } from '@lohu/protocol'
 
 export class ModelSettingsError extends LocalizedError {}
 

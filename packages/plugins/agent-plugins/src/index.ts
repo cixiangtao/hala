@@ -1,9 +1,9 @@
 import { constants } from 'node:fs'
 import { lstat, mkdir, open, realpath, stat } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
-import { objectOf, type McpServer } from '@hala/plugin-mcp'
-import type { SkillRoot } from '@hala/plugin-skills'
-import { LocalizedError, type MessageReference } from '@hala/protocol'
+import { objectOf, type McpServer } from '@lohu/plugin-mcp'
+import type { SkillRoot } from '@lohu/plugin-skills'
+import { LocalizedError, type MessageReference } from '@lohu/protocol'
 
 const schema = 'https://agent-plugins.org/schemas/1.0.0/'
 const packageName = /^(?=.{1,64}$)(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/
@@ -11,7 +11,7 @@ const maxConfigBytes = 128 * 1024
 const metadata = ['version', 'description', 'homepage', 'repository', 'license'] as const
 const manifestFields = ['$schema', 'name', ...metadata, 'author', 'keywords', 'extensions']
 
-/** A validated package mounted into Hala's existing Skill and MCP loaders. */
+/** A validated package mounted into Lohu's existing Skill and MCP loaders. */
 export interface AgentPluginPackage {
   name: string
   directory: string

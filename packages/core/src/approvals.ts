@@ -1,4 +1,4 @@
-import { messageText, type ComputerAccess, type MessageReference, type ToolApproval } from '@hala/protocol'
+import { messageText, type ComputerAccess, type MessageReference, type ToolApproval } from '@lohu/protocol'
 import type { SessionStore, ToolRequest } from './contracts.ts'
 
 /** The host's persisted grant for built-in desktop tools. */

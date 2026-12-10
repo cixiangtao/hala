@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import type { ToolApproval, ToolRequest } from '@hala/protocol'
+import type { ToolApproval, ToolRequest } from '@lohu/protocol'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './components/collapsible.js'
 import { ChevronDown } from 'lucide-react'
 import { useLocale } from './locale.js'

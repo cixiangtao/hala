@@ -1,4 +1,4 @@
-@layer theme, base, components, utilities, hala;
+@layer theme, base, components, utilities, lohu;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @import 'tw-animate-css';
@@ -10,7 +10,7 @@
 
 @source '.';
 @source '../node_modules/streamdown/dist/*.js';
-@custom-variant dark (&:where([data-hala-theme='dark'], [data-hala-theme='dark'] *));
+@custom-variant dark (&:where([data-lohu-theme='dark'], [data-lohu-theme='dark'] *));
 
 @theme {
   --font-sans:
@@ -44,7 +44,7 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
-  --color-ring: var(--hala-accent-primary, var(--ring));
+  --color-ring: var(--lohu-accent-primary, var(--ring));
   --color-input: var(--input);
   --color-input-fill: var(--input-fill);
   --color-border: var(--border);
@@ -56,10 +56,10 @@
   --color-muted: var(--muted);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--hala-accent-foreground, var(--primary-foreground));
-  --color-primary: var(--hala-accent-primary, var(--primary));
-  --color-primary-hover: color-mix(in srgb, var(--hala-accent-primary, var(--primary)) 90%, black);
-  --color-primary-ink: var(--hala-accent-primary, var(--primary-ink));
+  --color-primary-foreground: var(--lohu-accent-foreground, var(--primary-foreground));
+  --color-primary: var(--lohu-accent-primary, var(--primary));
+  --color-primary-hover: color-mix(in srgb, var(--lohu-accent-primary, var(--primary)) 90%, black);
+  --color-primary-ink: var(--lohu-accent-primary, var(--primary-ink));
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -75,10 +75,10 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Hala's shadcn/ui palette. */
+/* Lohu's shadcn/ui palette. */
 @layer theme {
   :root,
-  [data-hala-theme='light'] {
+  [data-lohu-theme='light'] {
     --background: #fff;
     --foreground: #171717;
     --card: #fff;
@@ -119,7 +119,7 @@
   }
 
   .dark,
-  [data-hala-theme='dark'] {
+  [data-lohu-theme='dark'] {
     --background: #11141b;
     --foreground: #f0f2f7;
     --card: #1b202a;
@@ -161,28 +161,28 @@
 
 /* Accent colors offered by the appearance menu. */
 @layer theme {
-  [data-hala-accent='blue'] {
-    --hala-palette-light: #1d4ed8;
-    --hala-palette-dark: #93c5fd;
+  [data-lohu-accent='blue'] {
+    --lohu-palette-light: #1d4ed8;
+    --lohu-palette-dark: #93c5fd;
   }
 
-  [data-hala-accent='violet'] {
-    --hala-palette-light: #6d28d9;
-    --hala-palette-dark: #c4b5fd;
+  [data-lohu-accent='violet'] {
+    --lohu-palette-light: #6d28d9;
+    --lohu-palette-dark: #c4b5fd;
   }
 
-  [data-hala-accent='teal'] {
-    --hala-palette-light: #0f6a57;
-    --hala-palette-dark: #73d8bb;
+  [data-lohu-accent='teal'] {
+    --lohu-palette-light: #0f6a57;
+    --lohu-palette-dark: #73d8bb;
   }
 
-  [data-hala-accent='amber'] {
-    --hala-palette-light: #894700;
-    --hala-palette-dark: #f2c277;
+  [data-lohu-accent='amber'] {
+    --lohu-palette-light: #894700;
+    --lohu-palette-dark: #f2c277;
   }
 
-  [data-hala-accent='rose'] {
-    --hala-palette-light: #a21c59;
-    --hala-palette-dark: #f7a3c2;
+  [data-lohu-accent='rose'] {
+    --lohu-palette-light: #a21c59;
+    --lohu-palette-dark: #f7a3c2;
   }
 }

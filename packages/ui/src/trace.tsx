@@ -8,7 +8,7 @@ import {
   type Run,
   type ToolRequest,
   type ToolSummary,
-} from '@hala/protocol'
+} from '@lohu/protocol'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './components/collapsible.js'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/tabs.js'
 import { ContextBudgetDetails } from './context-preview.js'

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useId, useState, type ComponentProps, type ReactNode } from 'react'
 import { BookOpen, Network, Package, Palette, Plug, Settings, SlidersHorizontal } from 'lucide-react'
-import type { ComputerAccess, Locale } from '@hala/protocol'
+import type { ComputerAccess, Locale } from '@lohu/protocol'
 import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from './components/field.js'
 import {
   Select,
@@ -311,7 +311,7 @@ function AccentSwatch({ accent }: { accent: ThemeAccent }) {
   return (
     <span
       className="ha-accent-swatch"
-      data-hala-accent={custom ? undefined : accent}
+      data-lohu-accent={custom ? undefined : accent}
       style={custom ? { backgroundColor: custom } : undefined}
       aria-hidden="true"
     />

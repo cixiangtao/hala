@@ -1,6 +1,6 @@
-import { selectToolImages, ToolOutcomeUnknown, type ToolProvider, type ToolService } from '@hala/core'
-import { objectOf } from '@hala/plugin-mcp'
-import { LocalizedError } from '@hala/protocol'
+import { selectToolImages, ToolOutcomeUnknown, type ToolProvider, type ToolService } from '@lohu/core'
+import { objectOf } from '@lohu/plugin-mcp'
+import { LocalizedError } from '@lohu/protocol'
 import type { CuaDriver } from '@trycua/cua-driver'
 
 type DesktopDriver = Pick<CuaDriver, 'listToolsJson' | 'callTool' | 'shutdown' | 'uniffiDestroy'>

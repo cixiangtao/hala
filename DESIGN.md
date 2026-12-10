@@ -1,5 +1,5 @@
 ---
-name: Hala
+name: Lohu
 description: 可逐步查看智能体工具调用的本地工作台
 colors:
   background: '#fff'
@@ -131,15 +131,15 @@ components:
     padding: '9px'
 ---
 
-# Hala 设计系统
+# Lohu 设计系统
 
 ## Overview
 
-**Creative North Star: "Hala 本地工作台"**
+**Creative North Star: "Lohu 本地工作台"**
 
 工作台使用 shadcn/ui Base UI Maia 组件，默认操作和选中状态统一使用紫色。左侧导航显示项目与会话，运行详情按需在右侧展开。首页把标题、输入框、工作区和快捷任务放在同一条左对齐的阅读列。进入会话后，记录独立滚动，后续输入固定在底部。
 
-Hala 果标由六块紫色果瓣构成，出现在顶栏与会话导航抽屉。界面使用线形图标和中性配色。
+Lohu 的标志由六块紫色图形构成，出现在顶栏与会话导航抽屉。界面使用线形图标和中性配色。
 
 **Key Characteristics:**
 

@@ -8,22 +8,22 @@ importers:
 
   .:
     devDependencies:
-      '@hala/core':
+      '@lohu/core':
         specifier: workspace:*
         version: link:packages/core
-      '@hala/plugin-mcp':
+      '@lohu/plugin-mcp':
         specifier: workspace:*
         version: link:packages/plugins/mcp
-      '@hala/plugin-openai':
+      '@lohu/plugin-openai':
         specifier: workspace:*
         version: link:packages/plugins/openai
-      '@hala/plugin-skills':
+      '@lohu/plugin-skills':
         specifier: workspace:*
         version: link:packages/plugins/skills
-      '@hala/protocol':
+      '@lohu/protocol':
         specifier: workspace:*
         version: link:packages/protocol
-      '@hala/server':
+      '@lohu/server':
         specifier: workspace:*
         version: link:apps/server
       '@types/node':
@@ -53,7 +53,7 @@ importers:
 
   apps/cli:
     devDependencies:
-      '@hala/server':
+      '@lohu/server':
         specifier: workspace:*
         version: link:../server
       esbuild:
@@ -69,7 +69,7 @@ importers:
       '@electron-forge/core':
         specifier: 8.0.1
         version: 8.0.1(@types/react@19.3.3)
-      '@hala/server':
+      '@lohu/server':
         specifier: workspace:*
         version: link:../server
       electron:
@@ -85,22 +85,22 @@ importers:
 
   apps/server:
     dependencies:
-      '@hala/core':
+      '@lohu/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@hala/plugin-agent-plugins':
+      '@lohu/plugin-agent-plugins':
         specifier: workspace:*
         version: link:../../packages/plugins/agent-plugins
-      '@hala/plugin-mcp':
+      '@lohu/plugin-mcp':
         specifier: workspace:*
         version: link:../../packages/plugins/mcp
-      '@hala/plugin-openai':
+      '@lohu/plugin-openai':
         specifier: workspace:*
         version: link:../../packages/plugins/openai
-      '@hala/plugin-skills':
+      '@lohu/plugin-skills':
         specifier: workspace:*
         version: link:../../packages/plugins/skills
-      '@hala/protocol':
+      '@lohu/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
     optionalDependencies:
@@ -110,10 +110,10 @@ importers:
 
   apps/web:
     dependencies:
-      '@hala/protocol':
+      '@lohu/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
-      '@hala/ui':
+      '@lohu/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       react:
@@ -141,7 +141,7 @@ importers:
 
   packages/core:
     dependencies:
-      '@hala/protocol':
+      '@lohu/protocol':
         specifier: workspace:*
         version: link:../protocol
       cordis:
@@ -153,22 +153,22 @@ importers:
 
   packages/plugins/agent-plugins:
     dependencies:
-      '@hala/plugin-mcp':
+      '@lohu/plugin-mcp':
         specifier: workspace:*
         version: link:../mcp
-      '@hala/plugin-skills':
+      '@lohu/plugin-skills':
         specifier: workspace:*
         version: link:../skills
-      '@hala/protocol':
+      '@lohu/protocol':
         specifier: workspace:*
         version: link:../../protocol
 
   packages/plugins/mcp:
     dependencies:
-      '@hala/core':
+      '@lohu/core':
         specifier: workspace:*
         version: link:../../core
-      '@hala/protocol':
+      '@lohu/protocol':
         specifier: workspace:*
         version: link:../../protocol
       '@modelcontextprotocol/sdk':
@@ -180,10 +180,10 @@ importers:
 
   packages/plugins/openai:
     dependencies:
-      '@hala/core':
+      '@lohu/core':
         specifier: workspace:*
         version: link:../../core
-      '@hala/protocol':
+      '@lohu/protocol':
         specifier: workspace:*
         version: link:../../protocol
       cordis:
@@ -198,10 +198,10 @@ importers:
 
   packages/plugins/skills:
     dependencies:
-      '@hala/core':
+      '@lohu/core':
         specifier: workspace:*
         version: link:../../core
-      '@hala/protocol':
+      '@lohu/protocol':
         specifier: workspace:*
         version: link:../../protocol
       cordis:
@@ -224,7 +224,7 @@ importers:
       '@fontsource/space-mono':
         specifier: ^5.3.1
         version: 5.3.1
-      '@hala/protocol':
+      '@lohu/protocol':
         specifier: workspace:*
         version: link:../protocol
       class-variance-authority:

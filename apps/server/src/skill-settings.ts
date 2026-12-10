@@ -1,5 +1,5 @@
-import { LocalizedError, type Workspace } from '@hala/protocol'
-import { createSkillCatalog, type SkillRoot } from '@hala/plugin-skills'
+import { LocalizedError, type Workspace } from '@lohu/protocol'
+import { createSkillCatalog, type SkillRoot } from '@lohu/plugin-skills'
 import { extensionStore, readExtensionSettings } from './extension-store.ts'
 
 type Preferences = Record<string, string[]>

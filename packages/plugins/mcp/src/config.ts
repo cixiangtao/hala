@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
-import type { Mode } from '@hala/core'
+import type { Mode } from '@lohu/core'
 
 export interface McpServer {
   name: string
@@ -80,7 +80,7 @@ export async function readMcpConfig(
 ): Promise<Record<string, unknown> & { mcpServers: Record<string, unknown> }> {
   const text = await readFile(path, 'utf8').catch((error: NodeJS.ErrnoException) => {
     if (!required && error.code === 'ENOENT') return undefined
-    throw new Error('无法读取 Hala MCP 配置。')
+    throw new Error('无法读取 Lohu MCP 配置。')
   })
   if (text === undefined) return { mcpServers: {} as Record<string, unknown> }
   let document
@@ -94,7 +94,7 @@ export async function readMcpConfig(
   return { ...document, mcpServers: entries }
 }
 
-/** Loads active MCP connections supplied by the local Hala operator. */
+/** Loads active MCP connections supplied by the local Lohu operator. */
 export async function loadMcpConfig(path: string, required: boolean) {
   const { mcpServers: entries } = await readMcpConfig(path, required)
   const servers: McpServer[] = []

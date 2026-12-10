@@ -11,7 +11,7 @@ export default defineConfig({
         id.startsWith('@base-ui/react/') ||
         id === 'class-variance-authority' ||
         id === 'cn' ||
-        id === '@hala/protocol' ||
+        id === '@lohu/protocol' ||
         id === 'lucide-react' ||
         id === 'streamdown',
     },

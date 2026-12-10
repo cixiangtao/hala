@@ -6,8 +6,8 @@ import {
   parseMcpServer,
   readMcpConfig,
   type McpServer,
-} from '@hala/plugin-mcp'
-import { LocalizedError, type McpConnection, type Mode } from '@hala/protocol'
+} from '@lohu/plugin-mcp'
+import { LocalizedError, type McpConnection, type Mode } from '@lohu/protocol'
 import { extensionStore } from './extension-store.ts'
 
 /** Keeps manual MCP settings in the existing file and shares live connections with the runtime. */

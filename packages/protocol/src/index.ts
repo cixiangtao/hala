@@ -73,7 +73,7 @@ export type AgentEvent = (
   | { kind: 'answer' | 'error' | 'cancelled' | 'paused' | 'resumed'; text: string }
 ) & { notice?: MessageReference }
 
-/** Resolves Hala-owned events while preserving saved content from older runs or plugins. */
+/** Resolves Lohu-owned events while preserving saved content from older runs or plugins. */
 export function eventText(event: AgentEvent, locale: Locale): string {
   return event.notice ? messageText(event.notice, locale) : event.text
 }

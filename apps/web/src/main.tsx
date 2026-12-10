@@ -18,8 +18,8 @@ import type {
   SkillSummary,
   Workspace,
   WorkRequest,
-} from '@hala/protocol'
-import { isReasoningEffort, LocalizedError, runStatusForEvent, type Locale } from '@hala/protocol'
+} from '@lohu/protocol'
+import { isReasoningEffort, LocalizedError, runStatusForEvent, type Locale } from '@lohu/protocol'
 import {
   ThemeScope,
   parseHexColor,
@@ -51,13 +51,14 @@ import {
   WorkAction,
   WorkTask,
   WorkspacePicker,
-} from '@hala/ui'
-import '@hala/ui/styles.css'
+} from '@lohu/ui'
+import '@lohu/ui/styles.css'
 import { api, applyChange } from './api'
 import { openAIModels } from './model-catalog'
 import { useContextPreview } from './context-preview'
 import { loadLocale, saveLocale, setDocumentLocale } from './locale'
 
+// These keys belong to existing workbench profiles.
 const effortPreferenceKey = 'hala.reasoningEfforts'
 const accentPreferenceKey = 'hala.themeAccent'
 const customAccentPreferenceKey = 'hala.customThemeAccent'

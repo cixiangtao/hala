@@ -1,4 +1,4 @@
-import { LocalizedError, messageText, type McpCatalogTool, type MessageReference } from '@hala/protocol'
+import { LocalizedError, messageText, type McpCatalogTool, type MessageReference } from '@lohu/protocol'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
@@ -10,7 +10,7 @@ import {
   type ToolImage,
   type ToolProvider,
   type ToolService,
-} from '@hala/core'
+} from '@lohu/core'
 import { loadMcpConfig, objectOf, type McpServer } from './config.ts'
 
 const startupTimeout = 10_000
@@ -97,7 +97,7 @@ export function createMcpController(readServers: () => readonly McpServer[]) {
   function connectionFor(server: McpServer) {
     const existing = connections.get(server.name)
     if (existing) return existing
-    const client = new Client({ name: 'hala', version: '0.1.0' })
+    const client = new Client({ name: 'lohu', version: '0.1.0' })
     const transport =
       'url' in server.transport
         ? new StreamableHTTPClientTransport(server.transport.url, {

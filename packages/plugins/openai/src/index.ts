@@ -1,11 +1,11 @@
-import { LocalizedError, messageText, type MessageReference } from '@hala/protocol'
+import { LocalizedError, messageText, type MessageReference } from '@lohu/protocol'
 import type { Component } from 'cordis'
 import OpenAI from 'openai'
 import type {
   ChatCompletionCreateParamsNonStreaming,
   ChatCompletionMessageParam,
 } from 'openai/resources/chat/completions'
-import type { Message, ModelProvider, ModelService, ReasoningEffort, ToolDescription } from '@hala/core'
+import type { Message, ModelProvider, ModelService, ReasoningEffort, ToolDescription } from '@lohu/core'
 import { responsesModel } from './responses.ts'
 import { combineInstructions, contextAnalyzer } from './context.ts'
 
@@ -44,7 +44,7 @@ function serialize(message: Message): ChatCompletionMessageParam {
   if (message.role === 'tool') {
     const { id, text, images } = message
     const content = images?.length
-      ? `${text}\n[Tool images require a Responses model in Hala, such as GPT-6.2.]`
+      ? `${text}\n[Tool images require a Responses model in Lohu, such as GPT-6.2.]`
       : text
     return { role: 'tool', tool_call_id: id, content }
   }

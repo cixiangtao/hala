@@ -1,9 +1,9 @@
-import { LocalizedError, type ModelOutputDelta } from '@hala/protocol'
+import { LocalizedError, type ModelOutputDelta } from '@lohu/protocol'
 import { APIError } from 'openai'
 import type OpenAI from 'openai'
 import type { ResponseCreateParamsNonStreaming, ResponseInput } from 'openai/resources/responses/responses'
 import { toResponseInputItems } from 'openai/lib/responses/ResponseInputItems'
-import type { Message, ModelService, ReasoningEffort, ToolDescription } from '@hala/core'
+import type { Message, ModelService, ReasoningEffort, ToolDescription } from '@lohu/core'
 import { combineInstructions, contextAnalyzer } from './context.ts'
 
 // Image tokens are estimated separately from the base64 transport encoding.

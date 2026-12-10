@@ -1,8 +1,8 @@
 import { realpath, rmdir } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
-import { loadAgentPlugin, type AgentPluginPackage } from '@hala/plugin-agent-plugins'
-import { objectOf } from '@hala/plugin-mcp'
-import { LocalizedError, type AgentPluginSummary, type MessageReference } from '@hala/protocol'
+import { loadAgentPlugin, type AgentPluginPackage } from '@lohu/plugin-agent-plugins'
+import { objectOf } from '@lohu/plugin-mcp'
+import { LocalizedError, type AgentPluginSummary, type MessageReference } from '@lohu/protocol'
 import { extensionStore, readExtensionSettings } from './extension-store.ts'
 
 interface Registration {

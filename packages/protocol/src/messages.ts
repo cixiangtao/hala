@@ -3,8 +3,8 @@ import { formatTokenCount } from './token-format.ts'
 
 const messages = {
   MANAGED_WORKSPACE_UNAVAILABLE: [
-    '无法创建默认工作目录。请检查项目根目录下的 .hala 目录。',
-    'Could not create the default working folder. Check the .hala directory at the project root.',
+    '无法创建默认工作目录。请检查该目录的位置和权限。',
+    'Could not create the default working folder. Check its location and permissions.',
   ],
   INVALID_MCP_CONNECTION: [
     'MCP 连接配置无效。请检查名称、地址或启动参数。',
@@ -139,7 +139,7 @@ const messages = {
     '无法打开系统文件夹选择器，请在 macOS 桌面会话中重试。',
     'Cannot open the folder picker. Try again from a macOS desktop session.',
   ],
-  WORKSPACE_PICK_PROMPT: ['选择 Hala 的工作区文件夹', 'Choose a workspace folder for Hala'],
+  WORKSPACE_PICK_PROMPT: ['选择 Lohu 的工作区文件夹', 'Choose a workspace folder for Lohu'],
   INVALID_SESSION: ['会话格式无效。', 'Invalid conversation request.'],
   SESSION_MODE_MISMATCH: ['请为当前模式选择有效的会话。', 'Select a conversation for the current mode.'],
   SESSION_BUSY: ['该会话已有运行中的任务', 'This conversation already has a task running.'],
@@ -169,7 +169,7 @@ const messages = {
   NOT_FOUND: ['未找到', 'Not found.'],
   INTERNAL_ERROR: ['服务处理失败', 'The service could not process the request.'],
   REQUEST_FAILED: ['服务暂时不可用', 'The service is temporarily unavailable.'],
-  CONNECTION_FAILED: ['暂时无法连接 Hala 服务，请重试。', 'Cannot reach Hala. Try again.'],
+  CONNECTION_FAILED: ['暂时无法连接 Lohu 服务，请重试。', 'Cannot reach Lohu. Try again.'],
   RUN_CANCELLED: ['本次运行已停止。', 'This run was stopped.'],
   RUN_INTERRUPTED: ['服务退出，本次运行已中断。', 'The service shut down and interrupted this run.'],
   WORK_PAUSED_INTERRUPTED: [
@@ -197,8 +197,8 @@ const messages = {
     'The model service is temporarily unavailable. Progress is saved. Resume when the service is available.',
   ],
   WORK_PAUSED_UNCERTAIN_TOOL: [
-    '「{tool}」的执行结果不明确。请核对实际状态后再继续，Hala 会跳过这次调用。',
-    'The outcome of {tool} is unknown. Check what happened before continuing. Hala will skip this call.',
+    '「{tool}」的执行结果不明确。请核对实际状态后再继续，Lohu 会跳过这次调用。',
+    'The outcome of {tool} is unknown. Check what happened before continuing. Lohu will skip this call.',
   ],
   WORK_RESUMED: ['从已保存的进度继续执行。', 'Continuing from saved progress.'],
   RUN_FAILED: ['运行失败', 'The run failed.'],
@@ -376,7 +376,7 @@ const messages = {
 export type MessageCode = keyof typeof messages
 export type MessageParams = Record<string, string | number | MessageReference>
 
-/** Stable identifier and interpolation values for Hala-owned user-facing text. */
+/** Stable identifier and interpolation values for Lohu-owned user-facing text. */
 export interface MessageReference {
   code: MessageCode
   params?: MessageParams

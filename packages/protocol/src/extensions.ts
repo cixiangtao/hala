@@ -38,7 +38,7 @@ export interface SkillSummary {
   shadowed?: true
 }
 
-/** Installed Agent Plugins package and the components recognized by Hala. */
+/** Installed Agent Plugins package and the components recognized by Lohu. */
 export interface AgentPluginSummary {
   id: string
   name: string

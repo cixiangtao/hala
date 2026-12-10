@@ -7,8 +7,8 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
-import { createRuntime, type ModelProvider, type ToolProvider } from '@hala/core'
-import { webServer } from '@hala/server'
+import { createRuntime, type ModelProvider, type ToolProvider } from '@lohu/core'
+import { webServer } from '@lohu/server'
 import type {
   ContextPreviewRequest,
   DirectWorkRequest,
@@ -17,14 +17,14 @@ import type {
   RunRequest,
   RuntimeInfo,
   WorkRequest,
-} from '@hala/protocol'
+} from '@lohu/protocol'
 import { openModelSettings } from '../../apps/server/src/model-settings.ts'
 import { openPluginSettings } from '../../apps/server/src/plugin-settings.ts'
 import { openSkillSettings } from '../../apps/server/src/skill-settings.ts'
 import { openMcpSettings } from '../../apps/server/src/mcp-settings.ts'
 import { openComputerAccess } from '../../apps/server/src/computer-access.ts'
-import { mcpPlugin } from '@hala/plugin-mcp'
-import { skillsPlugin } from '@hala/plugin-skills'
+import { mcpPlugin } from '@lohu/plugin-mcp'
+import { skillsPlugin } from '@lohu/plugin-skills'
 
 let browser: Browser
 
@@ -138,7 +138,7 @@ for (const mode of ['chat', 'work'] as const) {
 }
 
 test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onTestFinished }) => {
-  const directory = await mkdtemp(join(tmpdir(), 'hala-work-e2e-'))
+  const directory = await mkdtemp(join(tmpdir(), 'lohu-work-e2e-'))
   const project = join(directory, '项目甲')
   const file = 'getting-started.zh.md'
   const target = join(project, file)
@@ -497,9 +497,9 @@ test('切换 Chat 和 Work、直接执行及从对话交接', async ({ page, onT
 })
 
 test.concurrent('默认 Chat 创建独立工作目录并在刷新后显示原路径', async ({ page, onTestFinished }) => {
-  const root = await realpath(await mkdtemp(join(tmpdir(), 'hala-e2e-managed-')))
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'lohu-e2e-managed-')))
   const examples = join(root, 'notes')
-  const managedWorkspaceRoot = join(root, '.hala')
+  const managedWorkspaceRoot = join(root, '.lohu')
   await mkdir(examples)
   const runtime = await createRuntime({
     directory: examples,
@@ -635,7 +635,7 @@ test.concurrent('手机独立面板、主题与键盘退出', async ({ page }) =
   const settings = page.getByRole('dialog', { name: '设置', exact: true })
   await settings.getByRole('tab', { name: '主题' }).click()
   await chooseSetting(page, settings.getByRole('combobox', { name: '外观' }), '深色')
-  await expect(page.locator('[data-hala-theme]')).toHaveAttribute('data-hala-theme', 'dark')
+  await expect(page.locator('[data-lohu-theme]')).toHaveAttribute('data-lohu-theme', 'dark')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('button', { name: '打开会话导航' })).toBeFocused()
@@ -662,7 +662,7 @@ test.concurrent('手机独立面板、主题与键盘退出', async ({ page }) =
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('button', { name: '打开运行详情' })).toBeFocused()
   await page.reload()
-  await expect(page.locator('[data-hala-theme]')).toHaveAttribute('data-hala-theme', 'dark')
+  await expect(page.locator('[data-lohu-theme]')).toHaveAttribute('data-lohu-theme', 'dark')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
@@ -791,7 +791,7 @@ test.concurrent('设置中的 MCP 连接实时限制运行模式，并测试和�
 })
 
 test.concurrent('按工作区启停 Skill，并把启用项放入草稿', async ({ page, onTestFinished }) => {
-  const directory = await mkdtemp(join(tmpdir(), 'hala-e2e-skills-'))
+  const directory = await mkdtemp(join(tmpdir(), 'lohu-e2e-skills-'))
   onTestFinished(() => rm(directory, { recursive: true, force: true }))
   const skill = join(directory, '.agents', 'skills', 'weekly-notes')
   await mkdir(skill, { recursive: true })
@@ -836,7 +836,7 @@ test.concurrent('Work 文件写入等待一次性确认，刷新后可以处理�
   page,
   onTestFinished,
 }) => {
-  const directory = await mkdtemp(join(tmpdir(), 'hala-e2e-approvals-'))
+  const directory = await mkdtemp(join(tmpdir(), 'lohu-e2e-approvals-'))
   const provider: ModelProvider = {
     current: () => ({
       service: {
@@ -913,7 +913,7 @@ test.concurrent('Work 文件写入等待一次性确认，刷新后可以处理�
 })
 
 test.concurrent('长 Work 自动执行 21 步，服务重启后仍可继续同一轮', async ({ page, onTestFinished }) => {
-  const directory = await mkdtemp(join(tmpdir(), 'hala-e2e-work-resume-'))
+  const directory = await mkdtemp(join(tmpdir(), 'lohu-e2e-work-resume-'))
   const inFlight = new EventEmitter()
   const filenames = ['progress.md', 'report.md']
   const progress = Array.from({ length: 19 }, (_, index) => `待核对条目 ${index + 1}`).join('\n')
@@ -1054,7 +1054,7 @@ test.concurrent('长 Work 自动执行 21 步，服务重启后仍可继续同�
 })
 
 test.concurrent('桌面完全访问在重启后保留，并可在通用设置撤销', async ({ page, onTestFinished }) => {
-  const directory = await mkdtemp(join(tmpdir(), 'hala-e2e-desktop-access-'))
+  const directory = await mkdtemp(join(tmpdir(), 'lohu-e2e-desktop-access-'))
   const calls: string[] = []
   const closeHosts: (() => Promise<void>)[] = []
   onTestFinished(async () => {
@@ -1182,7 +1182,7 @@ test.concurrent('桌面完全访问在重启后保留，并可在通用设置撤
 })
 
 test.concurrent('从插件设置导入并启用标准包，组件随启停生效', async ({ page, onTestFinished }) => {
-  const directory = await mkdtemp(join(tmpdir(), 'hala-e2e-plugins-'))
+  const directory = await mkdtemp(join(tmpdir(), 'lohu-e2e-plugins-'))
   const source = join(directory, 'portable')
   const skill = join(source, 'skills', 'release-guide')
   const globalSkill = join(directory, 'global-skills', 'release-guide')
@@ -1461,7 +1461,7 @@ baseTest(
     const page = await browserContext.newPage()
     await page.goto('/')
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-    await expect(page).toHaveTitle('Hala · Agent workbench')
+    await expect(page).toHaveTitle('Lohu · Agent workbench')
     await expect(page.getByRole('heading', { name: 'Start a task' })).toBeVisible()
     const composer = page.getByRole('textbox', { name: 'Task prompt' })
     await composer.fill('Read missing file')

@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { Runtime } from '@hala/core'
+import type { Runtime } from '@lohu/core'
 import {
   eventText,
   isModelId,
@@ -19,9 +19,9 @@ import {
   type DirectWorkRequest,
   type RunRequest,
   type WorkRequest,
-} from '@hala/protocol'
+} from '@lohu/protocol'
 import { follow } from './stream.ts'
-import { ModelUnavailable, SessionBusy, WorkspaceError } from '@hala/core'
+import { ModelUnavailable, SessionBusy, WorkspaceError } from '@lohu/core'
 import { ModelSettingsError, type ModelSettingsStore } from './model-settings.ts'
 import { FolderPickerError, pickWorkspaceDirectory } from './folder-picker.ts'
 import type { McpSettings } from './mcp-settings.ts'

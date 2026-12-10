@@ -1,5 +1,5 @@
 import { countTokens } from 'gpt-tokenizer/encoding/o200k_base'
-import type { ContextAnalysis, Message, ModelContextInput, ToolDescription } from '@hala/core'
+import type { ContextAnalysis, Message, ModelContextInput, ToolDescription } from '@lohu/core'
 
 // Published API context windows for the curated model aliases.
 // https://developers.openai.com/api/docs/models

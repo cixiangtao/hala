@@ -16,10 +16,10 @@ import type {
   WorkFileChange,
   ToolApprovalTarget,
   ContextAnalysis,
-} from '@hala/protocol'
-export type { Profile, ToolRequest, Run, Session, AgentEvent } from '@hala/protocol'
+} from '@lohu/protocol'
+export type { Profile, ToolRequest, Run, Session, AgentEvent } from '@lohu/protocol'
 import type { Context } from 'cordis'
-import { LocalizedError, messageText, type MessageReference } from '@hala/protocol'
+import { LocalizedError, messageText, type MessageReference } from '@lohu/protocol'
 
 export interface ToolDescription {
   name: string

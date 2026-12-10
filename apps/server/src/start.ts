@@ -2,9 +2,9 @@ import { once } from 'node:events'
 import { mkdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { createRuntime, type ToolScope } from '@hala/core'
-import { openAIPlugin } from '@hala/plugin-openai'
-import { skillsPlugin } from '@hala/plugin-skills'
+import { createRuntime, type ToolScope } from '@lohu/core'
+import { openAIPlugin } from '@lohu/plugin-openai'
+import { skillsPlugin } from '@lohu/plugin-skills'
 import { openComputerAccess } from './computer-access.ts'
 import { openComputerUse } from './computer-use.ts'
 import { webServer } from './http.ts'
@@ -25,7 +25,7 @@ interface ServerOptions {
 }
 
 /** Starts the shared workbench on loopback. Pass port zero to let the OS choose a port. */
-export async function startHalaServer(options: ServerOptions) {
+export async function startLohuServer(options: ServerOptions) {
   const {
     assets,
     data,
@@ -64,7 +64,7 @@ export async function startHalaServer(options: ServerOptions) {
         async apply(ctx) {
           ctx.effect(() => mcp.controller.close)
           const computer = await openComputerUse().catch((error: unknown) => {
-            console.warn('Hala Computer Use:', error instanceof Error ? error.message : 'SDK unavailable')
+            console.warn('Lohu Computer Use:', error instanceof Error ? error.message : 'SDK unavailable')
           })
           if (computer) ctx.effect(() => computer.close)
           ctx.provide('toolProvider', {
@@ -82,7 +82,7 @@ export async function startHalaServer(options: ServerOptions) {
     server.listen(options.port, '127.0.0.1')
     await once(server, 'listening')
     const address = server.address()
-    if (!address || typeof address === 'string') throw new Error('Hala did not bind a local TCP port')
+    if (!address || typeof address === 'string') throw new Error('Lohu did not bind a local TCP port')
     return { port: address.port, profile: runtime.profile, close }
   } catch (error) {
     await close()

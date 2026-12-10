@@ -1,19 +1,19 @@
 {
-  "name": "@hala/cli",
+  "name": "@lohu/cli",
   "version": "0.1.0",
-  "description": "Launch the Hala local agent workbench from your terminal",
-  "homepage": "https://cixiangtao.github.io/hala/",
+  "description": "Launch the Lohu local agent workbench from your terminal",
+  "homepage": "https://cixiangtao.github.io/lohu/",
   "bugs": {
-    "url": "https://github.com/cixiangtao/hala/issues"
+    "url": "https://github.com/cixiangtao/lohu/issues"
   },
   "license": "UNLICENSED",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/cixiangtao/hala.git",
+    "url": "git+https://github.com/cixiangtao/lohu.git",
     "directory": "apps/cli"
   },
   "bin": {
-    "hala": "dist/cli.js"
+    "lohu": "dist/cli.js"
   },
   "files": [
     "dist"
@@ -27,7 +27,7 @@
     "build": "node scripts/build.ts"
   },
   "devDependencies": {
-    "@hala/server": "workspace:*",
+    "@lohu/server": "workspace:*",
     "esbuild": "0.28.2"
   },
   "optionalDependencies": {

@@ -1,12 +1,14 @@
-# Hala
+# Lohu
+
+[官网](https://cixiangtao.github.io/lohu/)
 
 **一个看得见执行过程的本地智能体工作台。**
 
-Hala 用 TypeScript 和 Cordis 组合智能体的运行循环、模型适配器、工具与会话存储。在浏览器里运行任务，可以回看每次工具调用的参数和结果。想研究或扩展智能体，也可以独立使用核心，逐个替换这些组件。
+Lohu 用 TypeScript 和 Cordis 组合智能体的运行循环、模型适配器、工具与会话存储。在浏览器里运行任务，可以回看每次工具调用的参数和结果。想研究或扩展智能体，也可以独立使用核心，逐个替换这些组件。
 
 [快速开始](#快速开始) · [架构](#架构) · [插件开发](#插件开发) · [开发与验证](#开发与验证)
 
-![Hala 的 Chat 工作台，显示示例回答和工具调用的执行轨迹](docs/screenshots/chat.png)
+![Lohu 的 Chat 工作台，显示示例回答和工具调用的执行轨迹](docs/screenshots/chat.png)
 
 截图中的「青禾笔记」是虚构的示例工作区。
 
@@ -14,7 +16,7 @@ Hala 用 TypeScript 和 Cordis 组合智能体的运行循环、模型适配器�
 
 ### macOS 桌面版
 
-打开 Hala 的 `.dmg`，把 `Hala.app` 拖到「应用程序」。打开应用后，本机服务和工作台会一起启动。初次体验可选择「本地测试模式」并点击「浏览目录」。配置模型后可以在 Work 中执行任务。
+打开 Lohu 的 `.dmg`，把 `Lohu.app` 拖到「应用程序」。打开应用后，本机服务和工作台会一起启动。初次体验可选择「本地测试模式」并点击「浏览目录」。配置模型后可以在 Work 中执行任务。
 
 从源代码开发时，准备 Node.js 24 或更新版本和 Corepack。仓库通过 `packageManager` 固定 pnpm 10.34.9。在仓库根目录运行：
 
@@ -26,7 +28,7 @@ corepack pnpm desktop:package
 
 `desktop:dev` 打开桌面开发窗口。`desktop:package` 生成当前 macOS 架构的测试 `.dmg`，产物保存在 `apps/desktop/dist/test-packages/`。磁盘映像校验通过后，打包脚本对当前架构保留最近两份测试包。本地测试包使用 ad hoc 签名。
 
-桌面版默认使用 `127.0.0.1:4393`，会话、模型配置和默认工作目录位于 Hala 的应用数据目录。开发时可用 `HALA_DESKTOP_PORT` 覆盖端口。
+桌面版默认使用 `127.0.0.1:4393`，会话、模型配置和默认工作目录位于 Lohu 的应用数据目录。开发时可用 `LOHU_DESKTOP_PORT` 覆盖端口。
 
 ### 浏览器工作台
 
@@ -37,17 +39,17 @@ corepack pnpm install --frozen-lockfile
 corepack pnpm start
 ```
 
-打开 [Hala 工作台](http://127.0.0.1:4392)，在输入框左下角选中「本地测试模式」，点击「浏览目录」。内置循环会检查当前会话的目录，并显示工具调用和运行结果。也可以通过工作区列表里的「选择文件夹…」打开现有项目。整个示例无需 API Key。
+打开 [Lohu 工作台](http://127.0.0.1:4392)，在输入框左下角选中「本地测试模式」，点击「浏览目录」。内置循环会检查当前会话的目录，并显示工具调用和运行结果。也可以通过工作区列表里的「选择文件夹…」打开现有项目。整个示例无需 API Key。
 
 ### 命令行启动
 
-从仓库运行 `corepack pnpm cli:build` 生成 CLI 和工作台文件。用 `node apps/cli/dist/cli.js web` 启动，再打开终端显示的地址。npm 发布后可用 `npx @hala/cli web` 启动同一个工作台。CLI 默认将数据保存到 `~/.hala`。 [CLI 用法](apps/cli/README.md)
+从仓库运行 `corepack pnpm cli:build` 生成 CLI 和工作台文件。用 `node apps/cli/dist/cli.js web` 启动，再打开终端显示的地址。npm 发布后可用 `npx @lohu/cli web` 启动同一个工作台。CLI 默认将数据保存到 `~/.lohu`。 [CLI 用法](apps/cli/README.md)
 
 ### 界面语言
 
-工作台支持简体中文和英文，首次打开时按浏览器的语言偏好选择。也可以从侧栏底部打开「设置」，在「通用」里切换界面语言，在「主题」里切换浅色和深色外观。选择会保存在当前浏览器中。Hala 的界面提示、内置工具说明和运行状态会随设置切换，模型回答继续遵循对话内容。
+工作台支持简体中文和英文，首次打开时按浏览器的语言偏好选择。也可以从侧栏底部打开「设置」，在「通用」里切换界面语言，在「主题」里切换浅色和深色外观。选择会保存在当前浏览器中。Lohu 的界面提示、内置工具说明和运行状态会随设置切换，模型回答继续遵循对话内容。
 
-直接请求本地 API 时，可以发送 `Accept-Language: en` 或 `Accept-Language: zh-CN`，默认返回简体中文。Hala 自身的错误包含供程序识别的 `code`、可选的 `params`，以及本地化的 `error` 文案。会话快照和事件流也会按请求语言返回 Hala 生成的运行提示。
+直接请求本地 API 时，可以发送 `Accept-Language: en` 或 `Accept-Language: zh-CN`，默认返回简体中文。Lohu 自身的错误包含供程序识别的 `code`、可选的 `params`，以及本地化的 `error` 文案。会话快照和事件流也会按请求语言返回 Lohu 生成的运行提示。
 
 ### 使用 OpenAI
 
@@ -63,7 +65,7 @@ Chat 和 Work 会在模型生成时逐段呈现 Markdown 正文，并显示模�
 
 顶栏的 Chat 和 Work 可以随时切换。选择 Work 后可以直接输入交付要求并发送。侧边栏显示当前模式的记录，也可以从那里新建任务。
 
-选择已配置的模型，在对话里明确交付物，例如「根据 README 生成中文上手指南，保存为 `getting-started.zh.md`」。回答完成后点击「去 Work 执行」。Hala 会新建 Work 任务，用最近的对话生成任务说明并开始执行。任务页保留原对话入口，并显示工具确认创建的文件路径。
+选择已配置的模型，在对话里明确交付物，例如「根据 README 生成中文上手指南，保存为 `getting-started.zh.md`」。回答完成后点击「去 Work 执行」。Lohu 会新建 Work 任务，用最近的对话生成任务说明并开始执行。任务页保留原对话入口，并显示工具确认创建的文件路径。
 
 在同一个 Work 任务里，可以继续追问结果、补齐资料或追加修改要求。每轮沿用任务的工作区，使用已完成的对话和已确认的交付记录作为上下文。任务说明和交付文件会在顶部汇总，每轮都有独立的执行轨迹。
 
@@ -73,7 +75,7 @@ Work 会在同一轮中把较早、已完成的工具批次整理成进度摘要
 
 如果某个工具已发出但没有留下结果，例如服务中断或 MCP 调用失去连接，工作台会提示核对实际状态。继续后会跳过该调用和本轮中参数相同的重试。未发出的调用可在恢复后继续，仍会按当前权限请求确认。恢复时会使用已保存的文字结果，桌面和 MCP 的截图需要重新采集。
 
-![Hala 的 Work 任务，显示示例交付文件和写入确认记录](docs/screenshots/work.png)
+![Lohu 的 Work 任务，显示示例交付文件和写入确认记录](docs/screenshots/work.png)
 
 点开「交付文件」可按轮次查看保存时的内容。编辑记录还提供行级 diff，文件审阅内可展开对应工具的参数和返回值。预览以写入时的快照为准，旧任务的路径记录也会保留。
 
@@ -83,9 +85,9 @@ Work 可以直接回复，也可以操作工作区文件。`create_document` 新
 
 ### 工作区和本机数据
 
-未选择目录时，新建 Chat 或独立 Work 会在 Hala 根目录下使用 `.hala/YYYY-MM-DD/<会话或任务 ID>/`，日期按本机时间生成。各会话和任务将新文件保存到自己的目录，续聊和重启后仍可继续使用。已有记录沿用原绑定目录，从 Chat 交接的 Work 则继承该 Chat 的目录。
+未选择目录时，新建 Chat 或独立 Work 会在 Lohu 根目录下使用 `.lohu/YYYY-MM-DD/<会话或任务 ID>/`，日期按本机时间生成。各会话和任务将新文件保存到自己的目录，续聊和重启后仍可继续使用。已有记录沿用原绑定目录，从 Chat 交接的 Work 则继承该 Chat 的目录。
 
-要操作现有项目，可在输入框上方的工作区列表选择已有目录。在 macOS 上也可以点「选择文件夹…」打开系统选择器，Hala 会登记并选中该目录。
+要操作现有项目，可在输入框上方的工作区列表选择已有目录。在 macOS 上也可以点「选择文件夹…」打开系统选择器，Lohu 会登记并选中该目录。
 
 侧栏按工作区归组。默认工作区按最近一轮的发送日期分为「今天」「昨天」「最近 7 天」和「更早」，没有日期的历史记录归入「更早」。
 
@@ -95,15 +97,17 @@ Chat 和 Work 都可以列目录（`list_files`）、按 `*`、`?`、`**` 模式
 
 | 环境变量         | 默认值  | 用途                                        |
 | ---------------- | ------- | ------------------------------------------- |
-| `HALA_WORKSPACE` | 未设置  | 将新会话和 Work 的默认目录指定为固定路径    |
-| `HALA_DATA_DIR`  | `.data` | 保存会话数据库 `sessions.sqlite` 和模型设置 |
-| `PORT`           | `4392`  | 本机 HTTP 服务端口                          |
+| `LOHU_WORKSPACE` | 未设置  | 将新会话和 Work 的默认目录指定为固定路径    |
+| `LOHU_DATA_DIR`  | `.data` | 保存会话数据库 `sessions.sqlite` 和模型设置 |
+
+从 Hala 升级时，Lohu 会继续读取已有的本地会话和配置。旧的 `HALA_*` 环境变量仍有效，同一项设置优先使用 `LOHU_*`。
+| `PORT` | `4392` | 本机 HTTP 服务端口 |
 
 相对路径以仓库根目录为基准。
 
 ### 接入 MCP 工具
 
-打开「设置 → MCP 连接」添加服务，选择传输方式和可用模式。保存后可以测试连接、查看发现的工具，并随时启停。修改后下一轮生效。Hala 把设置保存到本机数据目录（默认 `.data/`）的 `mcp.json`。也可以先手工准备该文件，并用 `HALA_MCP_CONFIG` 指定另一份配置。
+打开「设置 → MCP 连接」添加服务，选择传输方式和可用模式。保存后可以测试连接、查看发现的工具，并随时启停。修改后下一轮生效。Lohu 把设置保存到本机数据目录（默认 `.data/`）的 `mcp.json`。也可以先手工准备该文件，并用 `LOHU_MCP_CONFIG` 指定另一份配置。
 
 ```json
 {
@@ -124,17 +128,17 @@ Chat 和 Work 都可以列目录（`list_files`）、按 `*`、`?`、`**` 模式
 
 Streamable HTTP 用 `url` 和可选 `headers`。本地 stdio 用 `command`、`args`、可选 `env` 和 `cwd`。相对工作目录以配置文件所在目录为基准。省略 `modes` 时两种模式均可用，`enabled: false` 可暂时关闭一个服务。
 
-MCP 规范定义传输和消息协议，本机连接的配置路径和字段由各客户端管理。Hala 当前使用官方 TypeScript SDK v1，支持 `2025-11-25` 及 SDK 可协商的更早协议版本。插件包内的连接使用 Agent Plugins 1.0 的便携配置格式。[MCP 传输规范](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) · [官方 SDK 版本说明](https://ts.sdk.modelcontextprotocol.io/)
+MCP 规范定义传输和消息协议，本机连接的配置路径和字段由各客户端管理。Lohu 当前使用官方 TypeScript SDK v1，支持 `2025-11-25` 及 SDK 可协商的更早协议版本。插件包内的连接使用 Agent Plugins 1.0 的便携配置格式。[MCP 传输规范](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) · [官方 SDK 版本说明](https://ts.sdk.modelcontextprotocol.io/)
 
-选择模型后，可以直接要求它通过某个 MCP 服务处理任务。「可用工具」显示 `mcp_search_tools` 和 `mcp_call_tool`。Hala 按服务搜索工具定义，再转发实际调用。客户端在首次搜索或调用时连接，后续复用，Hala 退出时关闭连接。工具结果支持文本和结构化 JSON。使用 OpenAI Responses 模型时，本轮工具返回的图片也可以交给模型。HTTP 鉴权可配置请求头。
+选择模型后，可以直接要求它通过某个 MCP 服务处理任务。「可用工具」显示 `mcp_search_tools` 和 `mcp_call_tool`。Lohu 按服务搜索工具定义，再转发实际调用。客户端在首次搜索或调用时连接，后续复用，Lohu 退出时关闭连接。工具结果支持文本和结构化 JSON。使用 OpenAI Responses 模型时，本轮工具返回的图片也可以交给模型。HTTP 鉴权可配置请求头。
 
 ### 在 Work 中使用本机桌面
 
-Hala 的依赖包含 Cua Driver SDK。安装依赖并启动 Hala 后，打开 Work 的「可用工具」，可看到 `computer_list_apps`、`computer_get_window_state` 等桌面工具。它们操作的是 **Hala 服务所在电脑的桌面**。 [Cua Driver 平台支持](https://cua.ai/docs/cua-driver/concepts/platform-support)
+Lohu 的依赖包含 Cua Driver SDK。安装依赖并启动 Lohu 后，打开 Work 的「可用工具」，可看到 `computer_list_apps`、`computer_get_window_state` 等桌面工具。它们操作的是 **Lohu 服务所在电脑的桌面**。 [Cua Driver 平台支持](https://cua.ai/docs/cua-driver/concepts/platform-support)
 
-在 macOS 上，去「系统设置 → 隐私与安全性」，为启动 Hala 的宿主应用（例如终端或 IDE）开启「辅助功能」和「屏幕与系统音频录制」，再重启相应应用和 Hala。可以在 Work 中用 `computer_check_permissions` 查看系统识别的宿主及权限状态。 [进程内权限归属](https://cua.ai/docs/cua-driver/guides/use-the-sdk)
+在 macOS 上，去「系统设置 → 隐私与安全性」，为启动 Lohu 的宿主应用（例如终端或 IDE）开启「辅助功能」和「屏幕与系统音频录制」，再重启相应应用和 Lohu。可以在 Work 中用 `computer_check_permissions` 查看系统识别的宿主及权限状态。 [进程内权限归属](https://cua.ai/docs/cua-driver/guides/use-the-sdk)
 
-打开本机计算器，在 Work 中选 GPT-6.2 Astra 或 Sol，输入「使用 Hala 的桌面工具读取计算器窗口截图，告诉我显示区里的数字」，检查调用的目标窗口并确认。截图作为工具结果发给所选的 OpenAI 模型。Hala 在当前一轮中保留最近的截图，执行轨迹保存文字和图片数量。使用 Chat Completions 的模型可以读取工具的文字结果。
+打开本机计算器，在 Work 中选 GPT-6.2 Astra 或 Sol，输入「使用 Lohu 的桌面工具读取计算器窗口截图，告诉我显示区里的数字」，检查调用的目标窗口并确认。截图作为工具结果发给所选的 OpenAI 模型。Lohu 在当前一轮中保留最近的截图，执行轨迹保存文字和图片数量。使用 Chat Completions 的模型可以读取工具的文字结果。
 
 桌面操作默认每次询问。需要连续操作时，可以在确认卡片里点「始终允许桌面操作」，或在「设置 → 通用 → 桌面操作权限」选择「完全访问」。授权保存在本机，重启后仍适用于所有 Work 任务的内置桌面工具。切回「每次询问」即可撤销。文件写入和外部 MCP 调用仍各自确认。
 
@@ -142,7 +146,7 @@ Hala 的依赖包含 Cua Driver SDK。安装依赖并启动 Hala 后，打开 Wo
 
 将通用 Skill 放在 `~/.agents/skills/<名称>/SKILL.md`，或将项目专用 Skill 放在当前工作区的 `.agents/skills/<名称>/SKILL.md`。目录名与 YAML 头部的 `name` 一致，`description` 描述适用情况。项目内同名 Skill 优先，新增或修改后下一轮生效。[Agent Skills 客户端发现指南](https://agentskills.io/client-implementation/adding-skills-support#where-to-scan)
 
-已有的 `<HALA_DATA_DIR>/skills/` 仍作为兼容来源，同名时优先使用 `~/.agents/skills/` 中的版本。全局目录支持通过符号链接引用本机安装的 Skill。设置 `HALA_SKILLS_DIR` 会用指定目录覆盖这两个默认全局来源。
+已有的 `<LOHU_DATA_DIR>/skills/` 仍作为兼容来源，同名时优先使用 `~/.agents/skills/` 中的版本。全局目录支持通过符号链接引用本机安装的 Skill。设置 `LOHU_SKILLS_DIR` 会用指定目录覆盖这两个默认全局来源。
 
 「设置 → Skills」分区显示工作区、全局和已启用插件提供的 Skill。同名项会标明被覆盖的版本。启停只作用于当前工作区，未创建会话时修改「默认工作区」会设置之后新建默认会话的初始状态。点「在对话中使用」可以把 `$名称` 加入草稿。执行轨迹会记录显式读取的 Skill，以及 MCP 调用对应的服务和工具名称。
 
@@ -155,11 +159,11 @@ description: 从本周任务和变更整理项目周报
 先查本周已完成的事项，再核对仍在阻塞的任务。按完成、风险、下周计划输出。
 ```
 
-选择模型后可以直接提出任务，让模型查看目录并选择 Skill。输入 `$weekly-report 汇总本周任务` 可以明确指定。模型通过 `read_skill` 读取正文和 Skill 目录内的 UTF-8 资料。Skill 的流程可以调用本轮已经接入的 MCP 工具。当前 Skill 支持指令和文本资料，可用工具由 Hala 提供。
+选择模型后可以直接提出任务，让模型查看目录并选择 Skill。输入 `$weekly-report 汇总本周任务` 可以明确指定。模型通过 `read_skill` 读取正文和 Skill 目录内的 UTF-8 资料。Skill 的流程可以调用本轮已经接入的 MCP 工具。当前 Skill 支持指令和文本资料，可用工具由 Lohu 提供。
 
 ### 导入标准插件
 
-在「设置 → 插件」中从本机选择一个包含根级 `plugin.json` 的目录。Hala 按 Agent Plugins 1.0 校验清单，并从固定位置读取 `skills/` 和 `mcp.json`。插件内的 `mcp.json` 使用对应的 `$schema`，并为每个服务声明 `type`。导入会登记目录并显示识别到的组件，启用后才会加入工作台。移除登记会保留原目录和插件的持久数据。[Agent Plugins 1.0 规范](https://agent-plugins.org/specification)
+在「设置 → 插件」中从本机选择一个包含根级 `plugin.json` 的目录。Lohu 按 Agent Plugins 1.0 校验清单，并从固定位置读取 `skills/` 和 `mcp.json`。插件内的 `mcp.json` 使用对应的 `$schema`，并为每个服务声明 `type`。导入会登记目录并显示识别到的组件，启用后才会加入工作台。移除登记会保留原目录和插件的持久数据。[Agent Plugins 1.0 规范](https://agent-plugins.org/specification)
 
 导入的 MCP 连接以 `插件名称/服务名称` 显示在「MCP 连接」，可在那里调整运行模式、停用或测试。插件 MCP 支持 stdio 与 Streamable HTTP。stdio 子进程使用本机账号运行，插件只有在测试连接或工具发现时才会启动。Skills 的优先级依次为工作区、全局、插件。
 
@@ -167,21 +171,21 @@ description: 从本周任务和变更整理项目周报
 
 ```mermaid
 flowchart TB
-    accTitle: Hala 架构
+    accTitle: Lohu 架构
     accDescr: 浏览器通过 HTTP 和 SSE 连接本机服务。Cordis 运行时装配会话存储、模型循环、工作区工具、MCP 和 Skill。
-    Web["浏览器 · @hala/web<br/>界面组件 · @hala/ui"]
-    Server["本机 HTTP 服务<br/>@hala/server"]
+    Web["浏览器 · @lohu/web<br/>界面组件 · @lohu/ui"]
+    Server["本机 HTTP 服务<br/>@lohu/server"]
     Settings[("模型设置")]
-    Runtime["Cordis 运行时 · @hala/core"]
+    Runtime["Cordis 运行时 · @lohu/core"]
     Loop["本地测试循环 / 模型循环"]
     Store[("SQLite · 会话与事件")]
-    Adapter["@hala/plugin-openai"]
+    Adapter["@lohu/plugin-openai"]
     Tools["工作区工具"]
-    MCP["@hala/plugin-mcp"]
-    Skills["@hala/plugin-skills"]
-    Packages["Agent Plugins 1.0<br/>@hala/plugin-agent-plugins"]
+    MCP["@lohu/plugin-mcp"]
+    Skills["@lohu/plugin-skills"]
+    Packages["Agent Plugins 1.0<br/>@lohu/plugin-agent-plugins"]
 
-    Web <-->|"HTTP / SSE<br/>@hala/protocol"| Server
+    Web <-->|"HTTP / SSE<br/>@lohu/protocol"| Server
     Server <-->|"读写"| Settings
     Server <-->|"任务与会话"| Runtime
     Runtime <-->|"持久化"| Store
@@ -199,7 +203,7 @@ flowchart TB
 
 ### 一轮任务如何完成
 
-发送前可在输入区打开上下文分析，查看首次模型请求的估算 Token 数、各项输入来源和已知模型窗口。每次模型请求最多分配 96,000 个估算输入 Token，模型窗口已知时同时受窗口 80% 限制，其中历史最多使用 32,000 个估算 Token。较早的轮次超出预算时，Hala 保留近期轮次，并在剩余预算内摘录较早的提问和回答。较长的工具结果保留首尾供模型参考，完整内容仍保存在执行轨迹里。
+发送前可在输入区打开上下文分析，查看首次模型请求的估算 Token 数、各项输入来源和已知模型窗口。每次模型请求最多分配 96,000 个估算输入 Token，模型窗口已知时同时受窗口 80% 限制，其中历史最多使用 32,000 个估算 Token。较早的轮次超出预算时，Lohu 保留近期轮次，并在剩余预算内摘录较早的提问和回答。较长的工具结果保留首尾供模型参考，完整内容仍保存在执行轨迹里。
 
 执行轨迹会显示发生过的上下文调整，包括保留或省略了多少轮、留下的摘录和截短的工具结果。Work 的进度摘要请求也计入本段执行预算。OpenAI 返回用量时，轨迹同时展示每次请求实际使用的输入和输出 Token，以及接口提供的缓存和推理细分。输入预览仍是本地估算。
 
@@ -211,15 +215,15 @@ flowchart TB
 
 | 包                                                             | 职责                                                     |
 | -------------------------------------------------------------- | -------------------------------------------------------- |
-| [`@hala/web`](apps/web)                                        | Vite 工作台，管理会话导航、模型选择和 SSE 连接           |
-| [`@hala/ui`](packages/ui)                                      | 基于 shadcn/ui 的独立 React 组件包，提供输入区和运行轨迹 |
-| [`@hala/server`](apps/server)                                  | 装配运行时，提供本机 HTTP API、模型配置和事件推送        |
-| [`@hala/core`](packages/core)                                  | 定义 Cordis 服务契约，实现智能体循环、工具与会话         |
-| [`@hala/plugin-openai`](packages/plugins/openai)               | 实现 OpenAI 模型适配、函数调用映射和连接测试             |
-| [`@hala/plugin-mcp`](packages/plugins/mcp)                     | 连接 MCP Server，并按需搜索和调用工具                    |
-| [`@hala/plugin-skills`](packages/plugins/skills)               | 发现 Agent Skills，提供按需加载和文本资源读取            |
-| [`@hala/plugin-agent-plugins`](packages/plugins/agent-plugins) | 校验标准插件包并提供 Skills 和 MCP 配置                  |
-| [`@hala/protocol`](packages/protocol)                          | 定义客户端和服务端共享的事件、会话快照与配置结构         |
+| [`@lohu/web`](apps/web)                                        | Vite 工作台，管理会话导航、模型选择和 SSE 连接           |
+| [`@lohu/ui`](packages/ui)                                      | 基于 shadcn/ui 的独立 React 组件包，提供输入区和运行轨迹 |
+| [`@lohu/server`](apps/server)                                  | 装配运行时，提供本机 HTTP API、模型配置和事件推送        |
+| [`@lohu/core`](packages/core)                                  | 定义 Cordis 服务契约，实现智能体循环、工具与会话         |
+| [`@lohu/plugin-openai`](packages/plugins/openai)               | 实现 OpenAI 模型适配、函数调用映射和连接测试             |
+| [`@lohu/plugin-mcp`](packages/plugins/mcp)                     | 连接 MCP Server，并按需搜索和调用工具                    |
+| [`@lohu/plugin-skills`](packages/plugins/skills)               | 发现 Agent Skills，提供按需加载和文本资源读取            |
+| [`@lohu/plugin-agent-plugins`](packages/plugins/agent-plugins) | 校验标准插件包并提供 Skills 和 MCP 配置                  |
+| [`@lohu/protocol`](packages/protocol)                          | 定义客户端和服务端共享的事件、会话快照与配置结构         |
 
 ## 插件开发
 
@@ -233,7 +237,7 @@ flowchart TB
 安装依赖后，将下面的示例保存为仓库根目录的 `example.ts`，运行 `node example.ts` 即可查看一轮任务的完整事件。
 
 ```ts
-import { createRuntime } from '@hala/core'
+import { createRuntime } from '@lohu/core'
 
 const runtime = await createRuntime({
   profile: 'scripted',
@@ -253,7 +257,7 @@ try {
 
 ### 复用界面组件
 
-`@hala/ui` 可通过 `corepack pnpm --filter @hala/ui build` 独立构建，输出 ESM、类型声明和 CSS。使用方需要 React 19、React DOM 19，并导入 `@hala/ui/styles.css`。基础组件使用 shadcn/ui 的 Base UI 版本，样式使用 Tailwind CSS 与 `cn`。`ThemeScope` 将主题变量传给对话框、抽屉和浮层。[Hala 设计系统](DESIGN.md)
+`@lohu/ui` 可通过 `corepack pnpm --filter @lohu/ui build` 独立构建，输出 ESM、类型声明和 CSS。使用方需要 React 19、React DOM 19，并导入 `@lohu/ui/styles.css`。基础组件使用 shadcn/ui 的 Base UI 版本，样式使用 Tailwind CSS 与 `cn`。`ThemeScope` 将主题变量传给对话框、抽屉和浮层。[Lohu 设计系统](DESIGN.md)
 
 在 `packages/ui` 下运行 `corepack pnpm dlx shadcn@4.24.1 add <组件名>` 添加基础组件。CLI 读取 [components.json](packages/ui/components.json)，并将源码写入 [src/components](packages/ui/src/components)。会话输入区、模型接入和运行详情在组件包内复用这些基础组件。
 
@@ -261,7 +265,7 @@ try {
 
 在 shadcn 配置指向的 [styles.css](packages/ui/src/styles.css) 里修改全局变量。浅色和深色分别使用 `:root` 与 `.dark` 变量块，`--primary` 和 `--primary-foreground` 控制主按钮底色和文字，`--radius` 控制 Maia 的基础圆角。字体在同一个文件的 `@theme` 块中配置。
 
-分享配色和圆角时，可以把浅色、深色变量块复制到其他 shadcn 项目。Hala 的「主题色」选为「默认」时使用文件中的主色，选用其他主题色时，主按钮和焦点会使用该设置。
+分享配色和圆角时，可以把浅色、深色变量块复制到其他 shadcn 项目。Lohu 的「主题色」选为「默认」时使用文件中的主色，选用其他主题色时，主按钮和焦点会使用该设置。
 
 <details>
 <summary>本地 HTTP API</summary>
@@ -312,6 +316,6 @@ corepack pnpm test:e2e                 # Vitest 运行 Playwright 桌面和移�
 
 ## 设计参考
 
-Hala 的名字来自由许多楔形果块组成的 Hala 果，对应项目以插件组合智能体的设计。[Hala 果的形态](https://www3.ctahr.hawaii.edu/hawnprop/plants/pan-tect.htm)
+Lohu 的名字取自 low 和 hue，取意于夜里一抹柔和的光。
 
 项目参考了 DeepSeek Harness 的插件装配、工作区导航和运行轨迹，以及 Pi 的智能体循环与事件设计。[DeepSeek Harness 架构](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md) · [DeepSeek Harness 界面](https://www.deepseek.com/en/harness/) · [Pi 智能体核心](https://github.com/earendil-works/pi/blob/main/packages/agent/README.md)

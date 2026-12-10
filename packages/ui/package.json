@@ -1,5 +1,5 @@
 {
-  "name": "@hala/ui",
+  "name": "@lohu/ui",
   "version": "0.1.0",
   "private": true,
   "files": [
@@ -29,7 +29,7 @@
     "@base-ui/react": "^1.9.0",
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource/space-mono": "^5.3.1",
-    "@hala/protocol": "workspace:*",
+    "@lohu/protocol": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "cn": "0.5.2",
     "lucide-react": "^0.577.0",

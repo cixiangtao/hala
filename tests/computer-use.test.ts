@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { tmpdir } from 'node:os'
-import { createRuntime, type ModelService, type ToolImage } from '@hala/core'
+import { createRuntime, type ModelService, type ToolImage } from '@lohu/core'
 import { expect, test } from 'vitest'
 import { openComputerUse } from '../apps/server/src/computer-use.ts'
 

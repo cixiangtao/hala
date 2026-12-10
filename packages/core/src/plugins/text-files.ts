@@ -1,4 +1,4 @@
-import { LocalizedError } from '@hala/protocol'
+import { LocalizedError } from '@lohu/protocol'
 
 /** Maximum size of a text file that Work can create or edit. */
 export const writableTextBytes = 256 * 1024

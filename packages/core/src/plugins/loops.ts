@@ -8,7 +8,7 @@ import {
   type ModelOutputDelta,
   type ModelUsage,
   type WorkFileChange,
-} from '@hala/protocol'
+} from '@lohu/protocol'
 import { runNotice, service, ToolOutcomeUnknown, toolImageLimits } from '../contracts.ts'
 import type {
   AgentEvent,

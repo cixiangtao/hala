@@ -16,12 +16,12 @@ import {
   type ModelProvider,
   type RuntimeConfig,
   type ToolProvider,
-} from '@hala/core'
-import { listOpenAIModels, openAIPlugin } from '@hala/plugin-openai'
-import { webServer } from '@hala/server'
-import { SessionBusy } from '@hala/core'
-import type { AgentEvent } from '@hala/core'
-import type { ContextAnalysis, ContextPreviewRequest, Run, RuntimeInfo } from '@hala/protocol'
+} from '@lohu/core'
+import { listOpenAIModels, openAIPlugin } from '@lohu/plugin-openai'
+import { webServer } from '@lohu/server'
+import { SessionBusy } from '@lohu/core'
+import type { AgentEvent } from '@lohu/core'
+import type { ContextAnalysis, ContextPreviewRequest, Run, RuntimeInfo } from '@lohu/protocol'
 import { openModelSettings } from '../apps/server/src/model-settings.ts'
 import { createWorkspaceTools } from '../packages/core/src/plugins/tools.ts'
 import { editTextFile, writeDocument } from '../packages/core/src/plugins/documents.ts'
@@ -31,7 +31,7 @@ const directory = fileURLToPath(new URL('../examples/notes/', import.meta.url))
 const base: RuntimeConfig = { directory, database: ':memory:', profile: 'scripted' }
 
 test('旧数据库保留已有 Chat 会话及其 Work 交接记录，并迁移到默认工作区', async (context) => {
-  const temp = await mkdtemp(join(tmpdir(), 'hala-work-modes-'))
+  const temp = await mkdtemp(join(tmpdir(), 'lohu-work-modes-'))
   context.onTestFinished(() => rm(temp, { recursive: true, force: true }))
   const database = join(temp, 'sessions.sqlite')
   const config: RuntimeConfig = {
@@ -94,7 +94,7 @@ test('旧数据库保留已有 Chat 会话及其 Work 交接记录，并迁移�
 })
 
 test('默认 Chat 和独立 Work 各自分配日期目录，交接、重试和重启保留原绑定', async (context) => {
-  const root = await realpath(await mkdtemp(join(tmpdir(), 'hala-managed-')))
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'lohu-managed-')))
   context.onTestFinished(() => rm(root, { recursive: true, force: true }))
   const manual = join(root, 'manual')
   await mkdir(manual)
@@ -103,7 +103,7 @@ test('默认 Chat 和独立 Work 各自分配日期目录，交接、重试和�
   const legacyId = legacy.createSession()
   const legacyWorkspace = legacy.sessions.get(legacyId)?.workspace
   await legacy.close()
-  const managedWorkspaceRoot = join(root, '.hala')
+  const managedWorkspaceRoot = join(root, '.lohu')
   const provider: ModelProvider = {
     current: () => ({
       service: {
@@ -190,21 +190,21 @@ test('默认 Chat 和独立 Work 各自分配日期目录，交接、重试和�
 })
 
 test('默认工作区不会沿符号链接写入根目录之外', async (context) => {
-  const root = await realpath(await mkdtemp(join(tmpdir(), 'hala-managed-link-')))
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'lohu-managed-link-')))
   context.onTestFinished(() => rm(root, { recursive: true, force: true }))
   const outside = join(root, 'outside')
   await mkdir(outside)
-  const managedWorkspaceRoot = join(root, '.hala')
+  const managedWorkspaceRoot = join(root, '.lohu')
   await symlink(outside, managedWorkspaceRoot, 'dir')
   await assert.rejects(createRuntime({ ...base, managedWorkspaceRoot }), /无法创建默认工作目录/)
   assert.deepEqual(await readdir(outside), [])
 })
 
 test('停用内置工作区后保留旧会话，也可以手动重新登记原目录', async (context) => {
-  const root = await realpath(await mkdtemp(join(tmpdir(), 'hala-retired-workspace-')))
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'lohu-retired-workspace-')))
   context.onTestFinished(() => rm(root, { recursive: true, force: true }))
   const legacyDefaultWorkspace = join(root, 'notes')
-  const managedWorkspaceRoot = join(root, '.hala')
+  const managedWorkspaceRoot = join(root, '.lohu')
   const manual = join(root, 'manual')
   const database = join(root, 'sessions.sqlite')
   const config: RuntimeConfig = {
@@ -264,7 +264,7 @@ test('停用内置工作区后保留旧会话，也可以手动重新登记原�
 })
 
 test('Chat 使用绑定的目录，服务重启和默认目录调整后继续使用原目录', async (context) => {
-  const temp = await mkdtemp(join(tmpdir(), 'hala-workspaces-'))
+  const temp = await mkdtemp(join(tmpdir(), 'lohu-workspaces-'))
   context.onTestFinished(() => rm(temp, { recursive: true, force: true }))
   const project = join(temp, 'project')
   await mkdir(project)
@@ -309,7 +309,7 @@ test('Chat 使用绑定的目录，服务重启和默认目录调整后继续使
 })
 
 test('工作区工具查找文件、分段读取大文件，并保留原有的读取结果与访问边界', async (context) => {
-  const temp = await mkdtemp(join(tmpdir(), 'hala-read-tools-'))
+  const temp = await mkdtemp(join(tmpdir(), 'lohu-read-tools-'))
   context.onTestFinished(() => rm(temp, { recursive: true, force: true }))
   const root = await realpath(temp)
   for (const folder of ['src/nested', '.private', 'node_modules'])
@@ -347,7 +347,7 @@ test('工作区工具查找文件、分段读取大文件，并保留原有的�
 })
 
 test('Work 原子创建工作区文档，保留同名文件并拒绝越界写入', async (context) => {
-  const temp = await mkdtemp(join(tmpdir(), 'hala-work-files-'))
+  const temp = await mkdtemp(join(tmpdir(), 'lohu-work-files-'))
   context.onTestFinished(() => rm(temp, { recursive: true, force: true }))
   const workspace = join(temp, 'workspace')
   await mkdir(workspace)
@@ -369,7 +369,7 @@ test('Work 原子创建工作区文档，保留同名文件并拒绝越界写入
 })
 
 test('Work 安全编辑唯一原文，保留编码和权限并拒绝冲突写入', async (context) => {
-  const temp = await mkdtemp(join(tmpdir(), 'hala-edit-tools-'))
+  const temp = await mkdtemp(join(tmpdir(), 'lohu-edit-tools-'))
   context.onTestFinished(() => rm(temp, { recursive: true, force: true }))
   const workspace = join(temp, 'workspace')
   const document = join(workspace, 'guide.md')
@@ -405,7 +405,7 @@ test('Work 安全编辑唯一原文，保留编码和权限并拒绝冲突写入
 })
 
 test('工作区工具按 UTF-8 内容新建、查找、读取和编辑 SVG 及其他文本', async (context) => {
-  const workspace = await mkdtemp(join(tmpdir(), 'hala-text-file-types-'))
+  const workspace = await mkdtemp(join(tmpdir(), 'lohu-text-file-types-'))
   context.onTestFinished(() => rm(workspace, { recursive: true, force: true }))
   const tools = createWorkspaceTools(await realpath(workspace))
   const execute = (name: string, args: Record<string, unknown>) =>
@@ -460,7 +460,7 @@ function close(server: Server) {
 }
 
 test('固定循环的工具证据在重启后仍然存在', async (context) => {
-  const temp = await mkdtemp(join(tmpdir(), 'hala-'))
+  const temp = await mkdtemp(join(tmpdir(), 'lohu-'))
   context.onTestFinished(() => rm(temp, { recursive: true, force: true }))
   const config = { ...base, database: join(temp, 'sessions.sqlite') }
   const runtime = await createRuntime(config)
@@ -482,7 +482,7 @@ test('固定循环的工具证据在重启后仍然存在', async (context) => {
 })
 
 test('网页选择每轮的 OpenAI 模型，当前工具批次使用同一模型和密钥', { timeout: 8000 }, async (context) => {
-  const temp = await mkdtemp(join(tmpdir(), 'hala-model-'))
+  const temp = await mkdtemp(join(tmpdir(), 'lohu-model-'))
   const settingsPath = join(temp, '.model-settings.json')
   const gate = new EventEmitter()
   const firstRequest = once(gate, 'request')
@@ -1060,7 +1060,7 @@ test('上下文预览与请求共用预算，保留最近的完整轮次和在�
   assert.deepEqual(inputs[1].at(-2), { role: 'request', calls: [call], text: '' })
   const result = inputs[1].at(-1)
   assert.ok(result?.role === 'tool' && result.id === call.id)
-  assert.match(result.text, /^FIRST[\s\S]+Tool output clipped by Hala[\s\S]+LAST$/)
+  assert.match(result.text, /^FIRST[\s\S]+Tool output clipped by Lohu[\s\S]+LAST$/)
   assert.ok(result.text.length <= 4_000)
   assert.equal(run.events.find(({ kind }) => kind === 'result')?.text, toolText)
 
@@ -1073,7 +1073,7 @@ test('上下文预览与请求共用预算，保留最近的完整轮次和在�
 })
 
 test('旧版设置的密钥可以迁移，启用过的模型保留为默认项', async (context) => {
-  const temp = await mkdtemp(join(tmpdir(), 'hala-model-legacy-'))
+  const temp = await mkdtemp(join(tmpdir(), 'lohu-model-legacy-'))
   context.onTestFinished(() => rm(temp, { recursive: true, force: true }))
   const path = join(temp, '.model-settings.json')
   for (const enabled of [false, true]) {
@@ -1152,7 +1152,7 @@ test('自定义循环和工具可通过 Cordis 装配到同一会话服务', asy
 })
 
 test('Cordis 增量工具按工作区和模式接入，并与预览和工具列表保持一致', async (context) => {
-  const temp = await mkdtemp(join(tmpdir(), 'hala-tool-provider-'))
+  const temp = await mkdtemp(join(tmpdir(), 'lohu-tool-provider-'))
   context.onTestFinished(() => rm(temp, { recursive: true, force: true }))
   const project = await realpath(temp)
   await writeFile(join(project, 'README.md'), '绑定工作区中的内容')

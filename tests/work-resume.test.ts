@@ -6,10 +6,10 @@ import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { setTimeout } from 'node:timers/promises'
 import { expect, test } from 'vitest'
-import { createRuntime, SessionBusy, type ModelService, type ToolProvider } from '@hala/core'
+import { createRuntime, SessionBusy, type ModelService, type ToolProvider } from '@lohu/core'
 
 test('进程崩溃后保留已确认结果、跳过结果不明的调用并执行尚未发出的调用', async ({ onTestFinished }) => {
-  const directory = await mkdtemp(join(tmpdir(), 'hala-work-crash-'))
+  const directory = await mkdtemp(join(tmpdir(), 'lohu-work-crash-'))
   const database = join(directory, 'sessions.sqlite')
   const log = join(directory, 'operations.log')
   const taskId = crypto.randomUUID()
@@ -215,7 +215,7 @@ test.each(['token', 'time'] as const)(
 )
 
 test('Work 在相同参数和结果的工具批次连续重复时暂停', async ({ onTestFinished }) => {
-  const directory = await mkdtemp(join(tmpdir(), 'hala-work-repeated-'))
+  const directory = await mkdtemp(join(tmpdir(), 'lohu-work-repeated-'))
   const model: ModelService = {
     async decide(messages) {
       const attempts = messages.filter((message) => message.role === 'tool').length
@@ -251,7 +251,7 @@ test('Work 在相同参数和结果的工具批次连续重复时暂停', async 
 })
 
 test('Work 压缩老批次后在重启及续聊时使用摘要，保留近期原文和已确认的文件', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'hala-work-summary-'))
+  const directory = await mkdtemp(join(tmpdir(), 'lohu-work-summary-'))
   const database = join(directory, 'sessions.sqlite')
   const taskId = crypto.randomUUID()
   const reached = new EventEmitter()
@@ -286,7 +286,7 @@ test('Work 压缩老批次后在重启及续聊时使用摘要，保留近期原
     async decide(messages, tools, signal, instructions, reportUsage) {
       if (!tools.length) {
         summaryRequests++
-        expect(instructions).toContain('Summarize completed Hala Work progress')
+        expect(instructions).toContain('Summarize completed Lohu Work progress')
         const { files, evidence: source } = JSON.parse(messages.at(-1)!.text) as {
           files: string
           evidence: string

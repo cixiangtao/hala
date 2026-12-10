@@ -12,7 +12,7 @@ import {
   Search,
   SquarePen,
 } from 'lucide-react'
-import type { Mode, SessionSummary, Workspace } from '@hala/protocol'
+import type { Mode, SessionSummary, Workspace } from '@lohu/protocol'
 import { useMediaQuery } from './hooks/use-media-query.js'
 import { Alert as AlertRoot, AlertDescription } from './components/alert.js'
 import { InputGroup, InputGroupAddon, InputGroupInput } from './components/input-group.js'
@@ -39,7 +39,7 @@ export function Navigation({
     <div className="ha-nav">
       <div className="ha-brand">
         <BrandMark size={26} />
-        <b>Hala</b>
+        <b>Lohu</b>
       </div>
       <div className="ha-nav-body">
         <Button className="ha-new" onClick={onNew}>
@@ -314,7 +314,7 @@ export function SplitLayout({
           {onHome && (
             <Button className="ha-home-link" variant="ghost" aria-label={t('home')} onClick={onHome}>
               <BrandMark size={23} />
-              <span>Hala</span>
+              <span>Lohu</span>
             </Button>
           )}
         </div>

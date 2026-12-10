@@ -2,7 +2,7 @@ import { readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const keep = 2
-const packageName = /^Hala-[\w.+-]+-mac-(\w+)-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.\d{3}Z)\.dmg$/
+const packageName = /^Lohu-[\w.+-]+-mac-(\w+)-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.\d{3}Z)\.dmg$/
 
 /** Retains the two most recently built test images for the given architecture. */
 export async function pruneTestPackages(directory: string, architecture: string) {

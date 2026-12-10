@@ -1,4 +1,4 @@
-import { type ContextAnalysis, type ContextBudget, type MessageReference } from '@hala/protocol'
+import { type ContextAnalysis, type ContextBudget, type MessageReference } from '@lohu/protocol'
 import type { Message, ModelContextInput, ModelService } from '../contracts.ts'
 
 const maxInputTokens = 96_000
@@ -58,7 +58,7 @@ function limitToolResults(messages: readonly Message[], limit: number) {
   const bounded = messages.map((message) => {
     if (message.role !== 'tool' || message.text.length <= limit) return message
     clipped++
-    return { ...message, text: excerpt(message.text, limit, '\n\n[Tool output clipped by Hala]\n\n') }
+    return { ...message, text: excerpt(message.text, limit, '\n\n[Tool output clipped by Lohu]\n\n') }
   })
   return { messages: bounded, clipped }
 }

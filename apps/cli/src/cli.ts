@@ -4,19 +4,20 @@ import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { reuseLocalPath } from '@lohu/server/local-paths'
 import manifest from '../package.json' with { type: 'json' }
 
-const help = `Usage: hala web [options]
+const help = `Usage: lohu web [options]
 
-Start the Hala workbench on this computer.
+Start the Lohu workbench on this computer.
 
   -p, --port <port>          Port to listen on (default: 4392, or 0 for any free port)
   -w, --workspace <path>     Use an existing directory as the default workspace
   -h, --help                 Show this help
   -v, --version              Print the CLI version
 
-HALA_DATA_DIR stores sessions, settings, and managed workspaces (default: ~/.hala).
-HALA_WORKSPACE and PORT supply defaults for --workspace and --port.
+LOHU_DATA_DIR stores sessions, settings, and managed workspaces (default: ~/.lohu).
+LOHU_WORKSPACE and PORT supply defaults for --workspace and --port.
 `
 
 async function run() {
@@ -31,7 +32,7 @@ async function run() {
   })
   const [command, extra] = positionals
   if (extra || (command && command !== 'web')) {
-    throw new Error('Unknown command. Run hala --help for usage.')
+    throw new Error('Unknown command. Run lohu --help for usage.')
   }
   if (values.version) {
     console.log(manifest.version)
@@ -42,7 +43,7 @@ async function run() {
     return
   }
   if (Number(process.versions.node.split('.')[0]) < 24) {
-    throw new Error('Hala requires Node.js 24 or newer.')
+    throw new Error('Lohu requires Node.js 24 or newer.')
   }
 
   const rawPort = values.port ?? process.env.PORT ?? '4392'
@@ -50,11 +51,14 @@ async function run() {
   if (!/^\d{1,5}$/.test(rawPort) || port > 65_535) {
     throw new Error('The port must be an integer between 0 and 65535.')
   }
-  const workspace = values.workspace ?? process.env.HALA_WORKSPACE?.trim()
+  const workspace = values.workspace ?? (process.env.LOHU_WORKSPACE ?? process.env.HALA_WORKSPACE)?.trim()
   if (values.workspace !== undefined && !values.workspace.trim()) {
     throw new Error('--workspace requires a directory path.')
   }
-  const data = resolve(process.env.HALA_DATA_DIR || join(homedir(), '.hala'))
+  const configuredData = process.env.LOHU_DATA_DIR ?? process.env.HALA_DATA_DIR
+  const data = configuredData
+    ? resolve(configuredData)
+    : await reuseLocalPath(join(homedir(), '.lohu'), join(homedir(), '.hala'))
   await mkdir(data, { recursive: true, mode: 0o700 })
 
   const { DatabaseSync } = await import('node:sqlite')
@@ -65,13 +69,13 @@ async function run() {
       lock.exec('BEGIN EXCLUSIVE')
     } catch (error) {
       if (error instanceof Error && 'errcode' in error && error.errcode === 5) {
-        throw new Error('Another Hala CLI server is using ' + data + '.', { cause: error })
+        throw new Error('Another Lohu CLI server is using ' + data + '.', { cause: error })
       }
       throw error
     }
 
-    const { startHalaServer } = await import('@hala/server/start')
-    const server = await startHalaServer({
+    const { startLohuServer } = await import('@lohu/server/start')
+    const server = await startLohuServer({
       assets: fileURLToPath(new URL('./workbench/', import.meta.url)),
       data,
       managedWorkspaceRoot: join(data, 'workspaces'),
@@ -81,7 +85,7 @@ async function run() {
     await new Promise<void>((stop) => {
       process.once('SIGINT', stop)
       process.once('SIGTERM', stop)
-      console.log('Hala · http://127.0.0.1:' + server.port)
+      console.log('Lohu · http://127.0.0.1:' + server.port)
     })
     await server.close()
   } finally {
@@ -92,6 +96,6 @@ async function run() {
 try {
   await run()
 } catch (error) {
-  console.error('Hala:', error instanceof Error ? error.message : String(error))
+  console.error('Lohu:', error instanceof Error ? error.message : String(error))
   process.exitCode = 1
 }

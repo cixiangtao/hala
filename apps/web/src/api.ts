@@ -7,7 +7,7 @@ import {
   type Change,
   type Run,
   type Session,
-} from '@hala/protocol'
+} from '@lohu/protocol'
 
 export async function api<T>(route: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const headers = new Headers({ 'Accept-Language': preferredLocale([document.documentElement.lang]) })

@@ -1,4 +1,4 @@
-import { LocalizedError, messageText } from '@hala/protocol'
+import { LocalizedError, messageText } from '@lohu/protocol'
 import type { Context } from 'cordis'
 import { readdir, readFile, realpath, stat } from 'node:fs/promises'
 import { basename, resolve, relative, isAbsolute, join, posix, sep } from 'node:path'

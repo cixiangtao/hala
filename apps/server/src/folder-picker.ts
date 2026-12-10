@@ -4,7 +4,7 @@ import {
   messageText,
   type Locale,
   type MessageReference,
-} from '@hala/protocol'
+} from '@lohu/protocol'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 

@@ -1,4 +1,4 @@
-import type { ComputerAccess } from '@hala/protocol'
+import type { ComputerAccess } from '@lohu/protocol'
 import { extensionStore, readExtensionSettings } from './extension-store.ts'
 
 /** Persists the Work desktop grant in the host's local data directory. */

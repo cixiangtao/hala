@@ -1,7 +1,7 @@
 import { useLocale } from './locale.js'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown, Cpu, ExternalLink } from 'lucide-react'
-import type { ModelSettingsUpdate } from '@hala/protocol'
+import type { ModelSettingsUpdate } from '@lohu/protocol'
 import { Field, FieldDescription, FieldGroup, FieldLabel } from './components/field.js'
 import { Alert } from './layout.js'
 import { Button, Input } from './primitives.js'

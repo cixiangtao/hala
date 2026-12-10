@@ -1,5 +1,5 @@
 {
-  "name": "@hala/core",
+  "name": "@lohu/core",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -7,7 +7,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@hala/protocol": "workspace:*",
+    "@lohu/protocol": "workspace:*",
     "cordis": "4.0.0-rc.14",
     "diff": "^9.0.0"
   }

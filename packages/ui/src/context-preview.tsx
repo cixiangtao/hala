@@ -1,7 +1,7 @@
 import { useLocale } from './locale.js'
 import { useState } from 'react'
 import { ChartNoAxesColumnIncreasing, ChevronDown } from 'lucide-react'
-import type { ContextAnalysis, ContextBudget } from '@hala/protocol'
+import type { ContextAnalysis, ContextBudget } from '@lohu/protocol'
 import { Button, Popover } from './primitives.js'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './components/collapsible.js'
 import { TokenCount } from './token-count.js'

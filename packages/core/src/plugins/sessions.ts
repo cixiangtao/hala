@@ -13,7 +13,7 @@ import {
   type Run,
   type SessionStore,
 } from '../contracts.ts'
-import { runStatusForEvent, type Workspace, type WorkSource } from '@hala/protocol'
+import { runStatusForEvent, type Workspace, type WorkSource } from '@lohu/protocol'
 
 function workSource(row: { origin_session?: unknown; origin_run?: unknown }): WorkSource | undefined {
   if (typeof row.origin_session === 'string' && typeof row.origin_run === 'string')

@@ -2,13 +2,13 @@ import { strict as assert } from 'node:assert'
 import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createRuntime, type ModelProvider } from '@hala/core'
-import { skillsPlugin } from '@hala/plugin-skills'
+import { createRuntime, type ModelProvider } from '@lohu/core'
+import { skillsPlugin } from '@lohu/plugin-skills'
 import { test } from 'vitest'
 import { openSkillSettings } from '../apps/server/src/skill-settings.ts'
 
 test('Agent Skills 的目录、显式选择和资源访问随会话工作区解析', async () => {
-  const parent = await mkdtemp(join(tmpdir(), 'hala-skills-'))
+  const parent = await mkdtemp(join(tmpdir(), 'lohu-skills-'))
   const global = join(parent, 'global')
   const project = join(parent, 'project')
   const root = join(project, '.agents', 'skills')
@@ -103,7 +103,7 @@ test('Agent Skills 的目录、显式选择和资源访问随会话工作区解�
 })
 
 test('设置列出所有 Skill 来源，且启停不会影响其他工作区或已创建的默认会话', async ({ onTestFinished }) => {
-  const root = await realpath(await mkdtemp(join(tmpdir(), 'hala-skills-scope-')))
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'lohu-skills-scope-')))
   onTestFinished(() => rm(root, { recursive: true, force: true }))
   const project = join(root, 'project')
   const global = join(root, '.agents', 'skills')
@@ -134,7 +134,7 @@ test('设置列出所有 Skill 来源，且启停不会影响其他工作区或�
   const runtime = await createRuntime({
     directory: project,
     database: ':memory:',
-    managedWorkspaceRoot: join(root, '.hala'),
+    managedWorkspaceRoot: join(root, '.lohu'),
     profile: 'scripted',
     plugins: { skillProvider: skillsPlugin(settings.catalog) },
   })

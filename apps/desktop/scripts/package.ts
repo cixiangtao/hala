@@ -7,7 +7,7 @@ import { api, utils } from '@electron-forge/core'
 import manifest from '../package.json' with { type: 'json' }
 import { pruneTestPackages } from './test-packages.ts'
 
-if (process.platform !== 'darwin') throw new Error('Hala test packages currently target macOS')
+if (process.platform !== 'darwin') throw new Error('Lohu test packages currently target macOS')
 
 const run = promisify(execFile)
 const desktop = fileURLToPath(new URL('../', import.meta.url))
@@ -23,7 +23,7 @@ try {
     [
       'pnpm',
       '--filter',
-      '@hala/desktop',
+      '@lohu/desktop',
       '--config.node-linker=hoisted',
       'deploy',
       '--legacy',
@@ -38,8 +38,9 @@ try {
 
   utils.registerForgeConfigForDirectory(project, {
     packagerConfig: {
+      // Preserve the macOS application identity across the rename.
       appBundleId: 'io.github.cixiangtao.hala',
-      executableName: 'Hala',
+      executableName: 'Lohu',
       icon,
       prune: false,
       osxSign: {
@@ -55,17 +56,17 @@ try {
   const [build] = await api.package({ dir: project, outDir: join(staging, 'packaged') })
   const disk = join(staging, 'disk')
   await mkdir(disk)
-  await rename(join(build.packagedPath, 'Hala.app'), join(disk, 'Hala.app'))
+  await rename(join(build.packagedPath, 'Lohu.app'), join(disk, 'Lohu.app'))
   await symlink('/Applications', join(disk, 'Applications'))
-  await run('/usr/bin/codesign', ['--verify', '--deep', '--strict', join(disk, 'Hala.app')])
+  await run('/usr/bin/codesign', ['--verify', '--deep', '--strict', join(disk, 'Lohu.app')])
 
-  const image = join(staging, 'Hala.dmg')
-  await run('/usr/bin/hdiutil', ['create', '-volname', 'Hala', '-srcfolder', disk, '-format', 'UDZO', image])
+  const image = join(staging, 'Lohu.dmg')
+  await run('/usr/bin/hdiutil', ['create', '-volname', 'Lohu', '-srcfolder', disk, '-format', 'UDZO', image])
   await run('/usr/bin/hdiutil', ['verify', image])
   const timestamp = new Date().toISOString().replaceAll(':', '-')
   const artifact = join(
     output,
-    'Hala-' + manifest.version + '-mac-' + process.arch + '-' + timestamp + '.dmg',
+    'Lohu-' + manifest.version + '-mac-' + process.arch + '-' + timestamp + '.dmg',
   )
   await rename(image, artifact)
   await pruneTestPackages(output, process.arch)
@@ -77,7 +78,7 @@ try {
 
 async function makeIcon() {
   const favicon = join(project, 'workbench/favicon.svg')
-  const iconset = join(staging, 'Hala.iconset')
+  const iconset = join(staging, 'Lohu.iconset')
   await mkdir(iconset)
   for (const size of [16, 32, 128, 256, 512]) {
     for (const scale of [1, 2]) {
@@ -87,7 +88,7 @@ async function makeIcon() {
       await run('/usr/bin/sips', ['-s', 'format', 'png', '-z', pixels, pixels, favicon, '--out', png])
     }
   }
-  const icon = join(staging, 'Hala.icns')
+  const icon = join(staging, 'Lohu.icns')
   await run('/usr/bin/iconutil', ['-c', 'icns', '-o', icon, iconset])
   return icon
 }

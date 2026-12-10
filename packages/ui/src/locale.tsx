@@ -5,7 +5,7 @@ import {
   LocalizedError,
   messageText,
   type Locale,
-} from '@hala/protocol'
+} from '@lohu/protocol'
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 
 const copy = {
@@ -54,7 +54,7 @@ const copy = {
   ],
   pluginEmpty: ['还没有登记标准插件。', 'No portable plugins are registered.'],
   pluginMcpCount: ['{count} 个 MCP 连接', '{count} MCP connections'],
-  pluginRemoveConfirm: ['从 Hala 移除 {name}？', 'Remove {name} from Hala?'],
+  pluginRemoveConfirm: ['从 Lohu 移除 {name}？', 'Remove {name} from Lohu?'],
   mcpAddConnection: ['添加 MCP 连接', 'Add MCP connection'],
   mcpEditTitle: ['编辑 {name}', 'Edit {name}'],
   mcpEmpty: ['还没有 MCP 连接。', 'No MCP connections yet.'],
@@ -99,7 +99,7 @@ const copy = {
   newWork: ['新建 Work 任务', 'New Work task'],
   newConversation: ['新建会话', 'New conversation'],
   workspace: ['工作区', 'Workspace'],
-  home: ['Hala 首页', 'Hala home'],
+  home: ['Lohu 首页', 'Lohu home'],
   today: ['今天', 'Today'],
   yesterday: ['昨天', 'Yesterday'],
   recent: ['最近 7 天', 'Past 7 days'],
@@ -317,7 +317,7 @@ const copy = {
   connectionTest: ['测试连接', 'Test connection'],
   connectionSaving: ['正在保存…', 'Saving…'],
   connectionSave: ['保存连接', 'Save connection'],
-  appTitle: ['Hala · 智能体工作台', 'Hala · Agent workbench'],
+  appTitle: ['Lohu · 智能体工作台', 'Lohu · Agent workbench'],
   loadingTools: ['正在读取可用工具…', 'Loading tools…'],
   newTask: ['新建任务', 'New task'],
   conversation: ['会话', 'Conversation'],

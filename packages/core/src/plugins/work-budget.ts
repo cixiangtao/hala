@@ -1,4 +1,4 @@
-import type { MessageReference } from '@hala/protocol'
+import type { MessageReference } from '@lohu/protocol'
 
 /** Per-segment limits for a Work run. An explicit resume grants a new allowance. */
 export interface WorkExecutionLimits {

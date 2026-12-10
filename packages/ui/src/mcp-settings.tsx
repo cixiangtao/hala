@@ -6,7 +6,7 @@ import {
   type McpConnection,
   type McpConnectionInput,
   type Mode,
-} from '@hala/protocol'
+} from '@lohu/protocol'
 import { Field, FieldLabel } from './components/field.js'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './components/select.js'
 import { Alert } from './layout.js'

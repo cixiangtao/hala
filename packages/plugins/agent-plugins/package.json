@@ -1,5 +1,5 @@
 {
-  "name": "@hala/plugin-agent-plugins",
+  "name": "@lohu/plugin-agent-plugins",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -7,8 +7,8 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@hala/plugin-mcp": "workspace:*",
-    "@hala/plugin-skills": "workspace:*",
-    "@hala/protocol": "workspace:*"
+    "@lohu/plugin-mcp": "workspace:*",
+    "@lohu/plugin-skills": "workspace:*",
+    "@lohu/protocol": "workspace:*"
   }
 }

@@ -1,7 +1,7 @@
 import { realpath, stat } from 'node:fs/promises'
 import { basename, isAbsolute, resolve } from 'node:path'
 import { Context, type Component } from 'cordis'
-import { LocalizedError, runStatusForEvent } from '@hala/protocol'
+import { LocalizedError, runStatusForEvent } from '@lohu/protocol'
 import type {
   ContextPreviewRequest,
   ComputerAccess,
@@ -14,7 +14,7 @@ import type {
   WorkRequest,
   WorkSource,
   Workspace,
-} from '@hala/protocol'
+} from '@lohu/protocol'
 import {
   runNotice,
   service,
@@ -45,7 +45,7 @@ import { createToolApprovals, type ComputerAccessStore } from './approvals.ts'
 import { openManagedWorkspaceRoot } from './plugins/managed-workspace.ts'
 
 const isWork = (session: Session) => session.mode === 'work' || Boolean(session.work)
-const serviceShutdown = Symbol('Hala service shutdown')
+const serviceShutdown = Symbol('Lohu service shutdown')
 
 function temporaryModelError(error: unknown) {
   if (!(error instanceof Error) || !('status' in error)) return false

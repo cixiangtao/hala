@@ -1,5 +1,5 @@
 import { realpath } from 'node:fs/promises'
-import { LocalizedError, workArtifacts, workBrief, type ModelUsage } from '@hala/protocol'
+import { LocalizedError, workArtifacts, workBrief, type ModelUsage } from '@lohu/protocol'
 import type { AgentEvent, LoopService, ModelSelection, Run, ToolService } from '../contracts.ts'
 import { runNotice, transcript } from '../contracts.ts'
 import { contextOverflow, prepareContext } from './context.ts'

@@ -1,4 +1,4 @@
-/* Keep the reset inside Hala so other interfaces can host the component package. */
+/* Keep the reset inside Lohu so other interfaces can host the component package. */
 @layer base {
   :where(.ha-root, .ha-root *, [data-slot='button'], [data-slot='input'], [data-slot='textarea']) {
     box-sizing: border-box;
@@ -28,48 +28,48 @@
   }
 
   :where(.ha-root) :where(a, button, input, textarea, summary, pre):focus-visible {
-    outline: 2px solid color-mix(in oklab, var(--hala-ring) 50%, transparent);
+    outline: 2px solid color-mix(in oklab, var(--lohu-ring) 50%, transparent);
     outline-offset: 2px;
   }
 }
 
-@layer hala {
+@layer lohu {
   /* An embedded theme scope can start with its own accent preference. */
-  [data-hala-theme] {
-    --hala-accent-primary: initial;
-    --hala-accent-foreground: initial;
+  [data-lohu-theme] {
+    --lohu-accent-primary: initial;
+    --lohu-accent-foreground: initial;
   }
 
-  [data-hala-accent='default'] {
-    --hala-palette-light: var(--primary);
-    --hala-palette-dark: var(--primary);
+  [data-lohu-accent='default'] {
+    --lohu-palette-light: var(--primary);
+    --lohu-palette-dark: var(--primary);
   }
 
-  [data-hala-theme][data-hala-accent] {
-    --hala-accent-primary: var(--hala-palette-light);
-    --hala-accent-foreground: #fff;
+  [data-lohu-theme][data-lohu-accent] {
+    --lohu-accent-primary: var(--lohu-palette-light);
+    --lohu-accent-foreground: #fff;
   }
 
-  [data-hala-theme='dark'][data-hala-accent] {
-    --hala-accent-primary: var(--hala-palette-dark);
-    --hala-accent-foreground: #171717;
+  [data-lohu-theme='dark'][data-lohu-accent] {
+    --lohu-accent-primary: var(--lohu-palette-dark);
+    --lohu-accent-foreground: #171717;
   }
 
   .ha-root {
-    --hala-primary: var(--hala-accent-primary, var(--primary));
-    --hala-primary-ink: var(--hala-accent-primary, var(--primary-ink));
-    --hala-ring: var(--hala-accent-primary, var(--ring));
+    --lohu-primary: var(--lohu-accent-primary, var(--primary));
+    --lohu-primary-ink: var(--lohu-accent-primary, var(--primary-ink));
+    --lohu-ring: var(--lohu-accent-primary, var(--ring));
     @apply font-sans;
     isolation: isolate;
     color: var(--foreground);
     color-scheme: light;
     font-size: 15px;
     line-height: 1.55;
-    accent-color: var(--hala-primary);
-    caret-color: var(--hala-primary);
+    accent-color: var(--lohu-primary);
+    caret-color: var(--lohu-primary);
   }
 
-  .ha-root[data-hala-theme='dark'] {
+  .ha-root[data-lohu-theme='dark'] {
     color-scheme: dark;
   }
 
@@ -372,7 +372,7 @@
 
   .ha-session .ha-dot {
     margin-left: auto;
-    background: var(--hala-primary);
+    background: var(--lohu-primary);
   }
 
   .ha-muted {
@@ -703,7 +703,7 @@
     flex-shrink: 0;
     border-color: transparent;
     background: transparent;
-    color: var(--hala-primary-ink);
+    color: var(--lohu-primary-ink);
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -909,11 +909,11 @@
   }
 
   .ha-context-meter::-webkit-meter-optimum-value {
-    background: var(--hala-primary);
+    background: var(--lohu-primary);
   }
 
   .ha-context-meter::-moz-meter-bar {
-    background: var(--hala-primary);
+    background: var(--lohu-primary);
   }
 
   .ha-context-breakdown {
@@ -969,7 +969,7 @@
     align-items: center;
     gap: 5px;
     min-height: 32px;
-    color: var(--hala-primary-ink);
+    color: var(--lohu-primary-ink);
     font-size: 13px;
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -1275,7 +1275,7 @@
   }
 
   .ha-run-state[data-status='running'] .ha-dot {
-    background: var(--hala-primary);
+    background: var(--lohu-primary);
   }
 
   .ha-run-state[data-status='error'] .ha-dot {
@@ -1287,7 +1287,7 @@
   }
 
   .ha-inspect[aria-expanded='true'] {
-    border-color: color-mix(in srgb, var(--hala-primary) 28%, var(--card));
+    border-color: color-mix(in srgb, var(--lohu-primary) 28%, var(--card));
     color: var(--accent-foreground);
     background: var(--accent);
   }
@@ -1401,7 +1401,7 @@
   }
 
   .ha-trace-status[data-status='running'] .ha-dot {
-    background: var(--hala-primary);
+    background: var(--lohu-primary);
   }
 
   .ha-trace-status[data-status='cancelled'] .ha-dot {
@@ -1604,7 +1604,7 @@
   }
 
   .ha-settings-panel:focus-visible {
-    outline: 2px solid var(--hala-ring);
+    outline: 2px solid var(--lohu-ring);
     outline-offset: -2px;
   }
 
@@ -1772,14 +1772,14 @@
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    background-color: var(--hala-palette-light);
+    background-color: var(--lohu-palette-light);
     outline: 1px solid color-mix(in srgb, var(--foreground) 16%, transparent);
     outline-offset: -1px;
   }
 
   @supports (color: light-dark(white, black)) {
     .ha-accent-swatch {
-      background-color: light-dark(var(--hala-palette-light), var(--hala-palette-dark));
+      background-color: light-dark(var(--lohu-palette-light), var(--lohu-palette-dark));
     }
   }
 
@@ -1832,7 +1832,7 @@
   }
 
   .ha-color-picker-thumb[data-focus-visible] {
-    outline: 2px solid var(--hala-ring);
+    outline: 2px solid var(--lohu-ring);
     outline-offset: 2px;
   }
 
@@ -2005,7 +2005,7 @@
   .ha-settings-link {
     @apply inline-flex items-center gap-1;
     width: fit-content;
-    color: var(--hala-primary-ink);
+    color: var(--lohu-primary-ink);
     font-size: 12px;
     text-underline-offset: 2px;
   }
@@ -2082,7 +2082,7 @@
   }
 
   .ha-prose a {
-    color: var(--hala-primary-ink);
+    color: var(--lohu-primary-ink);
     text-underline-offset: 3px;
   }
 

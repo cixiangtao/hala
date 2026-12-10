@@ -1,11 +1,11 @@
-name: Publish Hala CLI
+name: Publish Lohu CLI
 
 on:
   push:
     tags: ['cli-v*']
 
 concurrency:
-  group: npm-hala-cli
+  group: npm-lohu-cli
   cancel-in-progress: false
 
 permissions:
@@ -31,8 +31,8 @@ jobs:
         run: |
           node --input-type=module <<'EOF_NODE'
           import manifest from './apps/cli/package.json' with { type: 'json' }
-          if (manifest.name !== '@hala/cli' || process.env.GITHUB_REF_NAME !== 'cli-v' + manifest.version) {
-            throw new Error('The release tag must match the @hala/cli manifest version.')
+          if (manifest.name !== '@lohu/cli' || process.env.GITHUB_REF_NAME !== 'cli-v' + manifest.version) {
+            throw new Error('The release tag must match the @lohu/cli manifest version.')
           }
           EOF_NODE
 
@@ -47,11 +47,11 @@ jobs:
         id: pack
         run: |
           package_dir="$(mktemp -d)"
-          corepack pnpm --filter @hala/cli pack --pack-destination "$package_dir"
+          corepack pnpm --filter @lohu/cli pack --pack-destination "$package_dir"
           archive="$(find "$package_dir" -maxdepth 1 -type f -name '*.tgz' -print -quit)"
           test -n "$archive"
           cd "$package_dir"
-          npm exec --yes --package "$archive" -- hala --version
+          npm exec --yes --package "$archive" -- lohu --version
           npm exec --yes --package "$archive" -- node "$GITHUB_WORKSPACE/apps/cli/scripts/smoke.ts"
           printf 'archive=%s\n' "$archive" >> "$GITHUB_OUTPUT"
 

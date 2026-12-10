@@ -43,7 +43,7 @@ it('opens a dialog inside its own theme scope', () => {
     </>,
   )
   fireEvent.click(screen.getByRole('button', { name: '打开' }))
-  expect(screen.getByRole('dialog').closest('[data-hala-theme]')?.getAttribute('data-hala-theme')).toBe(
+  expect(screen.getByRole('dialog').closest('[data-lohu-theme]')?.getAttribute('data-lohu-theme')).toBe(
     'dark',
   )
 })

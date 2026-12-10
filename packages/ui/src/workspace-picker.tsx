@@ -1,7 +1,7 @@
 import { useLocale } from './locale.js'
 import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, Folder, FolderOpen } from 'lucide-react'
-import type { Workspace } from '@hala/protocol'
+import type { Workspace } from '@lohu/protocol'
 import { Alert } from './layout.js'
 import { Button, Popover } from './primitives.js'
 

@@ -1,7 +1,7 @@
 import { useLocale, type CopyKey } from './locale.js'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { ArrowLeft, Check, ChevronDown, Cpu, Gauge, Plus, Search, Settings, Terminal } from 'lucide-react'
-import { isModelId, type ReasoningEffort } from '@hala/protocol'
+import { isModelId, type ReasoningEffort } from '@lohu/protocol'
 import { Field, FieldGroup, FieldLabel } from './components/field.js'
 import { InputGroup, InputGroupAddon, InputGroupInput } from './components/input-group.js'
 import {

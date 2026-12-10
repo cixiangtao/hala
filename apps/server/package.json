@@ -1,23 +1,24 @@
 {
-  "name": "@hala/server",
+  "name": "@lohu/server",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "exports": {
     ".": "./src/http.ts",
-    "./start": "./src/start.ts"
+    "./start": "./src/start.ts",
+    "./local-paths": "./src/local-paths.ts"
   },
   "scripts": {
     "start": "node --env-file-if-exists=../../.env src/main.ts",
     "dev": "node --watch --env-file-if-exists=../../.env src/main.ts"
   },
   "dependencies": {
-    "@hala/core": "workspace:*",
-    "@hala/plugin-agent-plugins": "workspace:*",
-    "@hala/plugin-mcp": "workspace:*",
-    "@hala/plugin-openai": "workspace:*",
-    "@hala/plugin-skills": "workspace:*",
-    "@hala/protocol": "workspace:*"
+    "@lohu/core": "workspace:*",
+    "@lohu/plugin-agent-plugins": "workspace:*",
+    "@lohu/plugin-mcp": "workspace:*",
+    "@lohu/plugin-openai": "workspace:*",
+    "@lohu/plugin-skills": "workspace:*",
+    "@lohu/protocol": "workspace:*"
   },
   "optionalDependencies": {
     "@trycua/cua-driver": "0.73.7"

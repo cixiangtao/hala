@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import type { ContextAnalysis, ContextPreviewRequest } from '@hala/protocol'
-import type { ContextPreviewState } from '@hala/ui'
+import type { ContextAnalysis, ContextPreviewRequest } from '@lohu/protocol'
+import type { ContextPreviewState } from '@lohu/ui'
 import { api } from './api'
 
 const typingDelay = 300

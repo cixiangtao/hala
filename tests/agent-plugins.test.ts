@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { access, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createRuntime } from '@hala/core'
-import { mcpPlugin } from '@hala/plugin-mcp'
-import { skillsPlugin } from '@hala/plugin-skills'
+import { createRuntime } from '@lohu/core'
+import { mcpPlugin } from '@lohu/plugin-mcp'
+import { skillsPlugin } from '@lohu/plugin-skills'
 import { test } from 'vitest'
 import { openPluginSettings } from '../apps/server/src/plugin-settings.ts'
 import { openMcpSettings } from '../apps/server/src/mcp-settings.ts'
@@ -13,7 +13,7 @@ import { openSkillSettings } from '../apps/server/src/skill-settings.ts'
 test('Agent Plugins 1.0 packages are inert until enabled, isolate invalid entries and mount into the existing providers', async ({
   onTestFinished,
 }) => {
-  const temp = await realpath(await mkdtemp(join(tmpdir(), 'hala-agent-plugin-')))
+  const temp = await realpath(await mkdtemp(join(tmpdir(), 'lohu-agent-plugin-')))
   const directory = join(temp, 'portable')
   const source = join(directory, 'skills', 'project-review')
   const invalidSkill = join(directory, 'skills', 'invalid-metadata')

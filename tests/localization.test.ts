@@ -3,9 +3,9 @@ import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { test } from 'vitest'
-import { createRuntime } from '@hala/core'
-import { messageText, preferredLocale, requestLocale, type Session, type ToolSummary } from '@hala/protocol'
-import { webServer } from '@hala/server'
+import { createRuntime } from '@lohu/core'
+import { messageText, preferredLocale, requestLocale, type Session, type ToolSummary } from '@lohu/protocol'
+import { webServer } from '@lohu/server'
 
 test('negotiates locale aliases, quality values, and the default', () => {
   assert.equal(preferredLocale(['fr-FR', 'en-GB']), 'en')

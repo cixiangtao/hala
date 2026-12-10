@@ -1,5 +1,5 @@
 {
-  "name": "@hala/web",
+  "name": "@lohu/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -8,8 +8,8 @@
     "build": "vite build"
   },
   "dependencies": {
-    "@hala/protocol": "workspace:*",
-    "@hala/ui": "workspace:*",
+    "@lohu/protocol": "workspace:*",
+    "@lohu/ui": "workspace:*",
     "react": "^19",
     "react-dom": "^19"
   },

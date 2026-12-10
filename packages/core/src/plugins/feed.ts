@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite'
-import type { Change, Profile } from '@hala/protocol'
+import type { Change, Profile } from '@lohu/protocol'
 
 /** The journal indexes existing payloads. Triggers commit each cursor with its originating write. */
 export function journal(db: DatabaseSync) {

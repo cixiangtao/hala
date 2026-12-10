@@ -1,8 +1,8 @@
-import { LocalizedError, messageText, type SkillSummary } from '@hala/protocol'
+import { LocalizedError, messageText, type SkillSummary } from '@lohu/protocol'
 import { constants } from 'node:fs'
 import { open, readdir, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
-import type { SkillContext, SkillProvider, ToolScope } from '@hala/core'
+import type { SkillContext, SkillProvider, ToolScope } from '@lohu/core'
 import type { Context } from 'cordis'
 import { parse } from 'yaml'
 

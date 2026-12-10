@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { LocalizedError } from '@hala/protocol'
+import { LocalizedError } from '@lohu/protocol'
 
 /** Reads operator-owned settings from a file that may not exist yet. */
 export async function readExtensionSettings(path: string): Promise<unknown> {

@@ -1,5 +1,13 @@
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, BrowserWindow, dialog, shell, utilityProcess, type UtilityProcess } from 'electron'
+
+const currentData = join(app.getPath('userData'), 'lohu')
+const legacyProfile = join(app.getPath('appData'), 'Hala')
+const legacyData = join(legacyProfile, 'hala')
+const useLegacyProfile = !existsSync(currentData) && existsSync(legacyData)
+// Keep the existing Electron profile before requesting its single-instance lock.
+if (useLegacyProfile) app.setPath('userData', legacyProfile)
 
 const startupTimeout = 20_000
 const shutdownTimeout = 5_000
@@ -63,15 +71,15 @@ async function start() {
   await app.whenReady()
   const root = app.getAppPath()
   const assets = app.isPackaged ? join(root, 'workbench') : join(root, '../web/dist')
-  const data = join(app.getPath('userData'), 'hala')
+  const data = useLegacyProfile ? legacyData : currentData
   const service = utilityProcess.fork(join(root, 'dist/server.js'), [assets, data], {
-    serviceName: 'Hala Agent',
+    serviceName: 'Lohu Agent',
   })
   worker = service
   service.once('exit', () => {
     worker = undefined
     if (address && !quitting) {
-      dialog.showErrorBox('Hala', 'The local service stopped unexpectedly. Restart Hala to resume your work.')
+      dialog.showErrorBox('Lohu', 'The local service stopped unexpectedly. Restart Lohu to resume your work.')
       app.quit()
     }
   })
@@ -81,7 +89,7 @@ async function start() {
 
 function reportStartupError(error: unknown) {
   if (quitting) return
-  dialog.showErrorBox('Hala', error instanceof Error ? error.message : 'The workbench could not be opened.')
+  dialog.showErrorBox('Lohu', error instanceof Error ? error.message : 'The workbench could not be opened.')
   app.quit()
 }
 

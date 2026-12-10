@@ -14,7 +14,7 @@ declare module 'vitest' {
 
 /** Starts the production HTTP entry point with an isolated database and a free port. */
 export default async function setup(project: TestProject) {
-  const data = await mkdtemp(join(tmpdir(), 'hala-e2e-'))
+  const data = await mkdtemp(join(tmpdir(), 'lohu-e2e-'))
   const home = join(data, 'home')
   const skill = join(home, '.agents', 'skills', 'shared-review')
   await mkdir(skill, { recursive: true })
@@ -27,9 +27,9 @@ export default async function setup(project: TestProject) {
     env: {
       ...process.env,
       PORT: '0',
-      HALA_DATA_DIR: data,
-      HALA_WORKSPACE: 'examples/notes',
-      HALA_SKILLS_DIR: '',
+      LOHU_DATA_DIR: data,
+      LOHU_WORKSPACE: 'examples/notes',
+      LOHU_SKILLS_DIR: '',
       HOME: home,
       USERPROFILE: home,
     },
@@ -56,16 +56,16 @@ export default async function setup(project: TestProject) {
   const output = createInterface({ input: server.stdout, signal })
   try {
     for await (const line of output) {
-      const baseURL = /^Hala · .* · (http:\/\/127\.0\.0\.1:[1-9]\d*)$/.exec(line)?.[1]
+      const baseURL = /^Lohu · .* · (http:\/\/127\.0\.0\.1:[1-9]\d*)$/.exec(line)?.[1]
       if (!baseURL) continue
       const response = await fetch(baseURL + '/api/config', { signal })
-      if (!response.ok) throw new Error('Hala e2e server returned HTTP ' + response.status)
+      if (!response.ok) throw new Error('Lohu e2e server returned HTTP ' + response.status)
       await response.body?.cancel()
       project.provide('e2eBaseURL', baseURL)
       return stop
     }
     throw (
-      launchError ?? new Error(signal.aborted ? 'Hala e2e startup timed out' : 'Hala e2e server exited early')
+      launchError ?? new Error(signal.aborted ? 'Lohu e2e startup timed out' : 'Lohu e2e server exited early')
     )
   } catch (error) {
     await stop()

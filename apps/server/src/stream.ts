@@ -1,6 +1,6 @@
-import { eventText, type Locale } from '@hala/protocol'
+import { eventText, type Locale } from '@lohu/protocol'
 import type { ServerResponse } from 'node:http'
-import type { Runtime } from '@hala/core'
+import type { Runtime } from '@lohu/core'
 
 /** Replays persisted changes before following new writes, including after automatic EventSource reconnects. */
 export function follow(runtime: Runtime, id: string, after: number, res: ServerResponse, locale: Locale) {

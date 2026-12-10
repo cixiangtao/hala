@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 
-const root = await mkdtemp(join(tmpdir(), 'hala-cli-smoke-'))
-const env = { ...process.env, HALA_DATA_DIR: join(root, 'data') }
-const child = spawn('hala', ['web', '--port', '0', '--workspace', root], {
+const root = await mkdtemp(join(tmpdir(), 'lohu-cli-smoke-'))
+const env = { ...process.env, LOHU_DATA_DIR: join(root, 'data') }
+const child = spawn('lohu', ['web', '--port', '0', '--workspace', root], {
   cwd: root,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -15,13 +15,13 @@ const child = spawn('hala', ['web', '--port', '0', '--workspace', root], {
 const closed = new Promise<void>((done) => child.once('close', () => done()))
 
 try {
-  await writeFile(join(root, 'README.md'), 'Hala packaged CLI smoke test\n')
+  await writeFile(join(root, 'README.md'), 'Lohu packaged CLI smoke test\n')
   const origin = await new Promise<string>((ready, fail) => {
-    const timer = setTimeout(() => fail(new Error('Timed out starting Hala')), 15_000)
+    const timer = setTimeout(() => fail(new Error('Timed out starting Lohu')), 15_000)
     child.once('error', fail)
     child.once('close', (code) => {
       clearTimeout(timer)
-      fail(new Error('Hala exited before starting: ' + code))
+      fail(new Error('Lohu exited before starting: ' + code))
     })
     let output = ''
     child.stdout?.setEncoding('utf8').on('data', (chunk: string) => {
@@ -34,8 +34,8 @@ try {
     })
   })
   await assert.rejects(
-    promisify(execFile)('hala', ['web', '--port', '0'], { cwd: root, env, timeout: 5000 }),
-    /Another Hala CLI server is using/,
+    promisify(execFile)('lohu', ['web', '--port', '0'], { cwd: root, env, timeout: 5000 }),
+    /Another Lohu CLI server is using/,
   )
 
   const get = (path: string) => fetch(origin + path, { signal: AbortSignal.timeout(8000) })
@@ -78,7 +78,7 @@ try {
   }
 
   console.log(
-    'Hala package smoke passed: startup, data-directory isolation, bundled Web assets, and a local run.',
+    'Lohu package smoke passed: startup, data-directory isolation, bundled Web assets, and a local run.',
   )
 } finally {
   child.kill('SIGTERM')

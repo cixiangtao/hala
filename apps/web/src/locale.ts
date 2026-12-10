@@ -1,6 +1,7 @@
-import { locales, preferredLocale, type Locale } from '@hala/protocol'
-import { copyFor } from '@hala/ui'
+import { locales, preferredLocale, type Locale } from '@lohu/protocol'
+import { copyFor } from '@lohu/ui'
 
+// Browser preferences remain readable across the product rename.
 const preferenceKey = 'hala.locale'
 
 /** Reuses the saved language or selects the first supported browser preference. */

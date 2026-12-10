@@ -13,7 +13,7 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"],
     "paths": {
-      "@hala/ui": ["./packages/ui/src/index.ts"]
+      "@lohu/ui": ["./packages/ui/src/index.ts"]
     }
   },
   "include": ["apps", "packages", "tests", "vitest.config.ts"],

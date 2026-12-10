@@ -1,5 +1,5 @@
 import { BookOpen } from 'lucide-react'
-import type { SkillSummary } from '@hala/protocol'
+import type { SkillSummary } from '@lohu/protocol'
 import { Alert } from './layout.js'
 import { useLocale } from './locale.js'
 import { Button } from './primitives.js'

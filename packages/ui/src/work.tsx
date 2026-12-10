@@ -1,7 +1,7 @@
 import { useLocale } from './locale.js'
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, ChevronRight, FileText } from 'lucide-react'
-import { workBrief, type Run, type AgentEvent, type ToolRequest } from '@hala/protocol'
+import { workBrief, type Run, type AgentEvent, type ToolRequest } from '@lohu/protocol'
 import { Markdown } from './markdown.js'
 import { Button, Dialog } from './primitives.js'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/tabs.js'

@@ -6,15 +6,15 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createRuntime, type ModelService } from '@hala/core'
-import { mcpPlugin } from '@hala/plugin-mcp'
-import { openAIPlugin } from '@hala/plugin-openai'
-import { skillsPlugin } from '@hala/plugin-skills'
+import { createRuntime, type ModelService } from '@lohu/core'
+import { mcpPlugin } from '@lohu/plugin-mcp'
+import { openAIPlugin } from '@lohu/plugin-openai'
+import { skillsPlugin } from '@lohu/plugin-skills'
 import { expect, test } from 'vitest'
 import { responsesResult } from './fixtures/model-stream.ts'
 
 test('MCP stdio 在模型需要时才启动，并复用连接调用搜索到的工具', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'hala-mcp-'))
+  const directory = await mkdtemp(join(tmpdir(), 'lohu-mcp-'))
   const config = join(directory, 'mcp.json')
   const script = join(directory, 'server.mjs')
   const log = join(directory, 'connections')
@@ -108,7 +108,7 @@ for await (const line of input) {
 })
 
 test('Work 将批准的 MCP 截图传给 Responses，并且后续轮次只回放文字', async (context) => {
-  const directory = await mkdtemp(join(tmpdir(), 'hala-mcp-image-'))
+  const directory = await mkdtemp(join(tmpdir(), 'lohu-mcp-image-'))
   const script = join(directory, 'driver.mjs')
   const config = join(directory, 'mcp.json')
   const image = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+WkZsAAAAASUVORK5CYII='
@@ -212,7 +212,7 @@ for await (const line of createInterface({ input: process.stdin })) {
 })
 
 test('Work 可以通过 Skill 调用 Streamable HTTP MCP 并保留请求头', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'hala-mcp-http-'))
+  const directory = await mkdtemp(join(tmpdir(), 'lohu-mcp-http-'))
   const config = join(directory, 'mcp.json')
   const skills = join(directory, '.agents', 'skills', 'service-status')
   await mkdir(skills, { recursive: true })
