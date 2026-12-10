@@ -43,7 +43,7 @@
             <h1 id="hero-title">和你的项目对话，<br />把任务做完。</h1>
             <p>Lohu 是一个看得见执行过程的本地智能体工作台。读文件、梳理思路、交付成果，每一步都能回看。</p>
             <div class="actions">
-              <a class="action primary-action" href="#start">从源码体验</a>
+              <a class="action primary-action" href="#start">用 npx 启动</a>
               <a class="action text-action" href="https://github.com/cixiangtao/lohu">查看源码</a>
             </div>
           </div>
@@ -104,18 +104,13 @@
         <div class="container start-grid">
           <div>
             <h2 id="start-title">在本机试试 Lohu</h2>
-            <p>macOS 桌面版正在测试。你也可以从源码启动工作台，在浏览器里选择「本地测试模式」，点「浏览目录」跑通第一轮。</p>
-            <a class="action plain-action" href="https://github.com/cixiangtao/lohu#快速开始">
-              阅读上手指南
-            </a>
+            <p>在终端启动后，在浏览器里选择「本地测试模式」，点「浏览目录」试试第一轮。</p>
+            <a class="action plain-action" href="https://www.npmjs.com/package/@lohu/cli">查看 npm 包</a>
           </div>
           <div class="start-commands">
-            <p>需要 Node.js 24 或更新版本，以及 Corepack。</p>
-            <pre aria-label="启动工作台的终端命令"><code>git clone https://github.com/cixiangtao/lohu.git
-cd lohu
-corepack pnpm install --frozen-lockfile
-corepack pnpm start</code></pre>
-            <p>启动后打开 <a href="http://127.0.0.1:4392">127.0.0.1:4392</a>。</p>
+            <p>需要 Node.js 24 或更新版本。</p>
+            <pre aria-label="启动工作台的终端命令"><code>npx @lohu/cli web</code></pre>
+            <p>打开终端显示的地址，默认是 <a href="http://127.0.0.1:4392">127.0.0.1:4392</a>。</p>
           </div>
         </div>
       </section>
